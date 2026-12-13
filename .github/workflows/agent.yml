@@ -1,12 +1,25 @@
 # The self-building part: on a schedule, Claude (Sonnet) plans one new util, a Haiku subagent builds it,
 # and the result is pushed, which then triggers the normal deploy.
-# Needs one repo secret: CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`) or ANTHROPIC_API_KEY.
+#
+# Needs ONE repo secret: CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`) or ANTHROPIC_API_KEY.
+# Without a secret every run exits early and harmlessly. Daily cap: agent-budget.json.
+# Test without spending anything: Actions > "Agent - add a new util" > Run workflow > dry_run = true.
 name: Agent - add a new util
+run-name: ${{ inputs.dry_run && 'Agent (dry run)' || 'Agent' }}
 
 on:
   schedule:
-    - cron: "0 */6 * * *"   # every 6 hours (4 per day). Change here to speed up or slow down.
+    - cron: "0 */6 * * *"   # every 6 hours (4 per day). The real limit is max_runs_per_day in agent-budget.json.
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Check everything except the Claude step (no tokens used)"
+        type: boolean
+        default: false
+      force:
+        description: "Ignore the daily run cap"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -23,6 +36,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 200
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -35,26 +50,58 @@ jobs:
           git config user.email "utils-agent@users.noreply.github.com"
       - id: before
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Credentials present?
+        id: auth
+        env:
+          OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          APIKEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$OAUTH" ] || [ -n "$APIKEY" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "**Credentials:** none set (add CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY). The agent step is skipped." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Daily cap
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force }}
+        run: python scripts/agent_gate.py
+
+      - name: Pre-flight (repo must build and pass checks before the agent touches it)
+        run: |
+          python scripts/check_js.py
+          OUT_DIR=_preflight SITE_URL=https://example.com/ python build.py
+
       - name: Run the agent (Sonnet plans, Haiku builds)
+        if: steps.auth.outputs.ok == 'true' && steps.gate.outputs.run == 'true' && github.event.inputs.dry_run != 'true'
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ github.token }}
           prompt: |
             Follow AGENT.md in this repository exactly and add ONE new util, then push to main.
             You are the planner. Delegate the build to a subagent with model "haiku" as AGENT.md says.
-            Use `python` (not a Windows path) for build.py and scripts/check_js.py.
+            Use `python` (not a Windows path) for build.py and scripts/*.py.
           claude_args: >-
             --model claude-sonnet-5-5
             --max-turns 40
             --allowedTools "Bash,Read,Write,Edit,Glob,Grep,Agent"
+
       - name: Trigger deploy if the agent pushed
+        if: github.event.inputs.dry_run != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git fetch origin main -q
           if [ "$(git rev-parse origin/main)" != "${{ steps.before.outputs.sha }}" ]; then
             gh workflow run deploy.yml --ref main
+            echo "**Deploy:** triggered (the agent pushed a new commit)." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "No new commit; nothing to deploy."
+            echo "**Deploy:** not needed (no new commit)." >> "$GITHUB_STEP_SUMMARY"
           fi

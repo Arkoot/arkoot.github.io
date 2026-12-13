@@ -1,0 +1,5 @@
+{
+  "max_runs_per_day": 4,
+  "min_hours_between_runs": 1,
+  "note": "Daily cap on agent runs. A run counts when it pushed a commit or failed. Measured cost on 2026-12-13: about 0.05% of a Claude Pro weekly pool per util, so 4 runs/day is about 0.2% per day. Raise or lower max_runs_per_day here; the schedule itself is the cron line in .github/workflows/agent.yml."
+}
