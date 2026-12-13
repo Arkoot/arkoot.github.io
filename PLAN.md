@@ -87,3 +87,9 @@ Whole day of building 64 utils (about 4.5M Haiku tokens plus planning in this se
 - Scheduled agent: `.github/workflows/agent.yml` is **disabled**. Needs a secret (API key with a spend cap recommended, or `claude setup-token`) and the token-budget gate from the plan above. User will give the limit later.
 - Search Console / Bing Webmaster: submit sitemap after the address change (user verifies ownership).
 - Polish ideas: SQL formatter CASE/END indentation; runway calculator shows whole months (6.7 -> 7).
+
+## Address change (2026-12-13)
+- Repo moved to the free GitHub org **Arkoot** and renamed `arkoot.github.io`: https://github.com/Arkoot/arkoot.github.io
+- Site is now at the root: **https://arkoot.github.io/** (canonical links, sitemap and robots.txt all use it; 67 URLs).
+- The old `srishidev10.github.io/ai-built-utils` URL does NOT redirect (404). It had no traffic yet, so nothing is lost.
+- Local git remote updated. Agent workflow still disabled. Remaining open items: site brand name (still "UtilNest" in config.json), Search Console / Bing sitemap submission, scheduled agent + token budget.
