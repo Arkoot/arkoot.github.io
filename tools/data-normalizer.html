@@ -1,0 +1,303 @@
+<div class="tool">
+  <label for="in">Your numbers (one per line, or separated by commas)</label>
+  <textarea id="in" placeholder="Example: 1, 2, 3, 4, 5&#10;or one number per line"></textarea>
+  <div class="row">
+    <label for="method">Method</label>
+    <select id="method">
+      <option value="minmax">Min-max to a range [a, b]</option>
+      <option value="zscore">Z-score standardization</option>
+      <option value="robust">Robust scaling (median and IQR)</option>
+      <option value="maxabs">Max-abs scaling</option>
+      <option value="log1p">log1p transform</option>
+    </select>
+    <label for="sd">Standard deviation</label>
+    <select id="sd">
+      <option value="sample">Sample (n-1)</option>
+      <option value="population">Population (n)</option>
+    </select>
+  </div>
+  <div class="row" id="opt-range">
+    <label for="lo">Range low a</label>
+    <input type="number" id="lo" value="0" step="any">
+    <label for="hi">Range high b</label>
+    <input type="number" id="hi" value="1" step="any">
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="s-n">-</b><span>Count</span></div>
+    <div class="stat"><b id="s-min">-</b><span>Min</span></div>
+    <div class="stat"><b id="s-max">-</b><span>Max</span></div>
+    <div class="stat"><b id="s-mean">-</b><span>Mean</span></div>
+    <div class="stat"><b id="s-sd">-</b><span id="sd-label">sample SD (n-1)</span></div>
+    <div class="stat"><b id="s-median">-</b><span>Median</span></div>
+    <div class="stat"><b id="s-iqr">-</b><span>IQR (Q3 minus Q1)</span></div>
+  </div>
+  <div class="row">
+    <button class="primary" id="copy-col">Copy scaled values</button>
+    <button id="copy-csv">Copy CSV</button>
+    <button id="dl-csv">Download CSV</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <table id="tbl">
+    <thead><tr><th>Original</th><th>Scaled</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p id="note"></p>
+</div>
+
+<section class="content">
+<h2>How to use the data normalizer</h2>
+<p>Paste your numbers into the box, one per line or separated by commas. Choose a method from the drop-down list. The statistics panel and the table update as you type. For min-max scaling, enter the lower and upper bounds of the target range; they default to 0 and 1. For z-score standardization, choose whether the standard deviation should use the sample formula (divide by n-1) or the population formula (divide by n). The table shows the original value next to the scaled value for the first 200 rows. Copy and download always include every row. Nothing you paste is uploaded, so the calculation runs entirely in your browser.</p>
+
+<h2>What each method does</h2>
+<ul>
+  <li><b>Min-max to [a, b]</b> maps the smallest value to a and the largest to b, with everything else placed in between by linear interpolation. The formula is a + (x - min) times (b - a) divided by (max - min).</li>
+  <li><b>Z-score</b> subtracts the mean and divides by the standard deviation, so the scaled values have mean 0 and standard deviation 1. The tool computes the standard deviation with a two-pass method: it first finds the mean, then sums the squared differences from that mean. This avoids the rounding errors that a one-pass shortcut can introduce.</li>
+  <li><b>Robust scaling</b> subtracts the median and divides by the interquartile range (IQR). Quartiles use linear interpolation between sorted values, the same default as numpy. Because the median and IQR are based on ranks, a few extreme values have little effect on them.</li>
+  <li><b>Max-abs scaling</b> divides every value by the largest absolute value. The result lies between minus 1 and 1, and zeros and signs are kept unchanged.</li>
+  <li><b>log1p transform</b> computes the natural log of 1 plus x. It compresses large positive values and handles zero safely. Every value must be greater than minus 1, because the log of a number at or below minus 1 is undefined.</li>
+</ul>
+
+<h2>When to use each method</h2>
+<p>Distance-based models such as k-nearest neighbors, k-means clustering and support vector machines with an RBF kernel compare raw distances, so a feature measured in large units can dominate the others. Scaling puts features on comparable ranges. Gradient descent also tends to converge faster when features have similar scales. Min-max scaling is useful when you need bounded output, such as pixel intensities or values for a neural network activation with a fixed range. Its weakness is that one extreme value sets the minimum or maximum and squeezes everything else. Robust scaling is the better choice when the data has outliers. Z-score standardization suits data that is roughly bell-shaped, and it is the common default for linear models. Log1p is helpful for right-skewed values such as incomes, page views or file sizes.</p>
+
+<h2>Tips and pitfalls</h2>
+<p>Constant data cannot be scaled by these formulas. If every value is the same, the range, standard deviation or IQR is zero, and the tool shows a message instead of a table. The sample standard deviation needs at least two values. Use plain decimal numbers, because a comma separates values, so 1,000 is read as two numbers. Scaling is computed from the list you paste. In a machine learning project, you should compute the statistics on the training data only and apply those same values to the test data. This tool does not accept saved statistics as input, so keep that in mind when you scale a test set by hand.</p>
+</section>
+
+<script>
+(function () {
+  var inputEl = document.getElementById('in');
+  var method = document.getElementById('method');
+  var loEl = document.getElementById('lo');
+  var hiEl = document.getElementById('hi');
+  var sdSel = document.getElementById('sd');
+  var rangeRow = document.getElementById('opt-range');
+  var sdLabel = document.getElementById('sd-label');
+  var status = document.getElementById('status');
+  var rows = document.getElementById('rows');
+  var note = document.getElementById('note');
+  var last = null;
+  var PREVIEW = 200;
+  var NUM = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
+  var NAMES = { minmax: 'min-max', zscore: 'z-score', robust: 'robust scaling', maxabs: 'max-abs scaling', log1p: 'log1p' };
+
+  function setErr(msg) { status.textContent = msg; status.className = 'status err'; }
+  function setOk(msg) { status.textContent = msg; status.className = 'status ok'; }
+  function setPlain(msg) { status.textContent = msg; status.className = 'status'; }
+
+  function fmt(v) {
+    if (!isFinite(v)) return 'n/a';
+    var r = Number(v.toPrecision(6));
+    return String(r === 0 ? 0 : r);
+  }
+
+  function parse(text) {
+    var items = [];
+    var lines = text.split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var toks = lines[i].split(/[\s,;]+/);
+      for (var j = 0; j < toks.length; j++) {
+        var t = toks[j];
+        if (!t) continue;
+        if (!NUM.test(t)) return { error: 'Line ' + (i + 1) + ': "' + t + '" is not a number.' };
+        var v = Number(t);
+        if (!isFinite(v)) return { error: 'Line ' + (i + 1) + ': "' + t + '" is too large to use.' };
+        items.push({ v: v, line: i + 1 });
+      }
+    }
+    return { items: items };
+  }
+
+  function quantile(sorted, p) {
+    var n = sorted.length;
+    if (n === 1) return sorted[0];
+    var pos = p * (n - 1);
+    var floor = Math.floor(pos), ceil = Math.ceil(pos);
+    return sorted[floor] + (pos - floor) * (sorted[ceil] - sorted[floor]);
+  }
+
+  function describe(vals) {
+    var n = vals.length, sum = 0, i;
+    for (i = 0; i < n; i++) sum += vals[i];
+    var mean = sum / n;
+    var ss = 0;
+    for (i = 0; i < n; i++) { var d = vals[i] - mean; ss += d * d; }
+    var sorted = vals.slice().sort(function (a, b) { return a - b; });
+    var q1 = quantile(sorted, 0.25), q3 = quantile(sorted, 0.75);
+    return {
+      n: n, min: sorted[0], max: sorted[n - 1], mean: mean, ss: ss,
+      median: quantile(sorted, 0.5), iqr: q3 - q1
+    };
+  }
+
+  function sdOf(st) {
+    var div = sdSel.value === 'sample' ? st.n - 1 : st.n;
+    if (div <= 0) return NaN;
+    return Math.sqrt(st.ss / div);
+  }
+
+  function scaleAll(items, st) {
+    var m = method.value, out = [], k, f;
+    if (m === 'minmax') {
+      var a = Number(loEl.value), b = Number(hiEl.value);
+      if (!isFinite(a) || !isFinite(b)) return { error: 'Enter numeric lower and upper bounds.' };
+      if (a >= b) return { error: 'The lower bound must be less than the upper bound.' };
+      var range = st.max - st.min;
+      if (range === 0) return { error: 'All values are equal (zero range), so min-max scaling is undefined.' };
+      f = function (v) { return a + (v - st.min) * (b - a) / range; };
+    } else if (m === 'zscore') {
+      if (st.n < 2 && sdSel.value === 'sample') return { error: 'The sample standard deviation needs at least 2 values.' };
+      var sd = sdOf(st);
+      if (!isFinite(sd)) return { error: 'The standard deviation could not be computed.' };
+      if (sd === 0) return { error: 'Zero standard deviation: all values are equal, so z-scores are undefined.' };
+      f = function (v) { return (v - st.mean) / sd; };
+    } else if (m === 'robust') {
+      if (st.iqr === 0) return { error: 'The IQR is zero, so robust scaling is undefined for this data.' };
+      f = function (v) { return (v - st.median) / st.iqr; };
+    } else if (m === 'maxabs') {
+      var mx = Math.max(Math.abs(st.min), Math.abs(st.max));
+      if (mx === 0) return { error: 'All values are zero, so max-abs scaling is undefined.' };
+      f = function (v) { return v / mx; };
+    } else {
+      for (k = 0; k < items.length; k++) {
+        if (items[k].v <= -1) {
+          return { error: 'Line ' + items[k].line + ': ' + items[k].v + ' is less than or equal to -1, so log1p is undefined there.' };
+        }
+      }
+      f = function (v) { return Math.log1p(v); };
+    }
+    for (k = 0; k < items.length; k++) {
+      var y = f(items[k].v);
+      if (!isFinite(y)) return { error: 'The result is not a finite number. Try smaller values.' };
+      out.push(y);
+    }
+    return { out: out };
+  }
+
+  function showStats(st) {
+    var ids = ['s-n', 's-min', 's-max', 's-mean', 's-sd', 's-median', 's-iqr'];
+    if (!st) {
+      for (var i = 0; i < ids.length; i++) document.getElementById(ids[i]).textContent = '-';
+      return;
+    }
+    document.getElementById('s-n').textContent = String(st.n);
+    document.getElementById('s-min').textContent = fmt(st.min);
+    document.getElementById('s-max').textContent = fmt(st.max);
+    document.getElementById('s-mean').textContent = fmt(st.mean);
+    document.getElementById('s-sd').textContent = fmt(sdOf(st));
+    document.getElementById('s-median').textContent = fmt(st.median);
+    document.getElementById('s-iqr').textContent = fmt(st.iqr);
+  }
+
+  function clearOutput() {
+    last = null;
+    rows.innerHTML = '';
+    note.textContent = '';
+  }
+
+  function renderTable(items, out) {
+    rows.innerHTML = '';
+    var shown = Math.min(PREVIEW, items.length);
+    for (var i = 0; i < shown; i++) {
+      var tr = document.createElement('tr');
+      var td1 = document.createElement('td');
+      var td2 = document.createElement('td');
+      td1.textContent = fmt(items[i].v);
+      td2.textContent = fmt(out[i]);
+      tr.appendChild(td1);
+      tr.appendChild(td2);
+      rows.appendChild(tr);
+    }
+    note.textContent = items.length > PREVIEW
+      ? 'Showing the first ' + PREVIEW + ' of ' + items.length + ' rows. Copy and download include every row.'
+      : 'Showing all ' + items.length + ' rows.';
+  }
+
+  function update() {
+    rangeRow.style.display = method.value === 'minmax' ? '' : 'none';
+    sdLabel.textContent = sdSel.value === 'sample' ? 'sample SD (n-1)' : 'population SD (n)';
+    var text = inputEl.value;
+    if (!text.trim()) {
+      setPlain('Paste or type numbers to begin. Use one number per line or separate them with commas.');
+      showStats(null);
+      clearOutput();
+      return;
+    }
+    var parsed = parse(text);
+    if (parsed.error) {
+      setErr(parsed.error);
+      showStats(null);
+      clearOutput();
+      return;
+    }
+    var items = parsed.items;
+    if (!items.length) {
+      setPlain('Paste or type numbers to begin. Use one number per line or separate them with commas.');
+      showStats(null);
+      clearOutput();
+      return;
+    }
+    var vals = items.map(function (it) { return it.v; });
+    var st = describe(vals);
+    showStats(st);
+    var res = scaleAll(items, st);
+    if (res.error) {
+      setErr(res.error);
+      clearOutput();
+      return;
+    }
+    last = { items: items, out: res.out };
+    renderTable(items, res.out);
+    setOk('Scaled ' + items.length + ' values with ' + NAMES[method.value] + '.');
+  }
+
+  function csvText() {
+    var lines = ['original,scaled'];
+    for (var i = 0; i < last.items.length; i++) {
+      lines.push(String(last.items[i].v) + ',' + String(last.out[i]));
+    }
+    return lines.join('\n');
+  }
+
+  function copyText(text, doneMsg) {
+    if (!last) { setErr('Nothing to copy yet. Enter valid numbers first.'); return; }
+    navigator.clipboard.writeText(text).then(function () {
+      setOk(doneMsg);
+    }, function () {
+      setErr('The browser blocked clipboard access.');
+    });
+  }
+
+  inputEl.addEventListener('input', update);
+  loEl.addEventListener('input', update);
+  hiEl.addEventListener('input', update);
+  method.addEventListener('change', update);
+  sdSel.addEventListener('change', update);
+
+  document.getElementById('copy-col').addEventListener('click', function () {
+    if (!last) { setErr('Nothing to copy yet. Enter valid numbers first.'); return; }
+    copyText(last.out.map(String).join('\n'), 'Copied ' + last.out.length + ' scaled values.');
+  });
+
+  document.getElementById('copy-csv').addEventListener('click', function () {
+    if (!last) { setErr('Nothing to copy yet. Enter valid numbers first.'); return; }
+    copyText(csvText(), 'Copied CSV with ' + last.out.length + ' rows.');
+  });
+
+  document.getElementById('dl-csv').addEventListener('click', function () {
+    if (!last) { setErr('Nothing to download yet. Enter valid numbers first.'); return; }
+    var blob = new Blob([csvText()], { type: 'text/csv' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'normalized-' + method.value + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    setOk('Downloaded CSV with ' + last.out.length + ' rows.');
+  });
+
+  update();
+})();
+</script>

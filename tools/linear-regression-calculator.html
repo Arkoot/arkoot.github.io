@@ -1,0 +1,312 @@
+<div class="tool">
+  <label for="data">Data: one x,y pair per line (at least 3 pairs)</label>
+  <textarea id="data" rows="8" placeholder="1,2&#10;2,4&#10;3,5"></textarea>
+  <div class="row">
+    <button class="primary" id="calc">Calculate</button>
+    <button id="sample" data-sample="1,2&#10;2,4&#10;3,5&#10;4,4&#10;5,5">Load sample data</button>
+    <button id="clear">Clear</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <div class="stats">
+    <div class="stat"><b id="sN">-</b><span>n (pairs)</span></div>
+    <div class="stat"><b id="sSlope">-</b><span>Slope b</span></div>
+    <div class="stat"><b id="sInt">-</b><span>Intercept a</span></div>
+    <div class="stat"><b id="sR">-</b><span>Correlation r</span></div>
+    <div class="stat"><b id="sR2">-</b><span>R squared</span></div>
+    <div class="stat"><b id="sSee">-</b><span>Std error of estimate (n-2)</span></div>
+    <div class="stat"><b id="sSlopeSe">-</b><span>Std error of slope</span></div>
+  </div>
+  <p><b>Equation:</b> <span id="eq">Enter data to see the fitted line.</span></p>
+  <div class="row">
+    <button id="copyEq">Copy equation</button>
+    <button id="copyRes">Copy results</button>
+  </div>
+
+  <h3>Predict y from x</h3>
+  <div class="row">
+    <input type="number" id="px" step="any" placeholder="x value" style="max-width:180px">
+    <button id="predict">Predict</button>
+  </div>
+  <div class="status" id="pout" role="status" aria-live="polite"></div>
+
+  <h3>Scatter plot with fitted line</h3>
+  <canvas id="plot" style="width:100%;height:320px;display:block" role="img" aria-label="Scatter plot of the x and y values with the least squares fitted line. The key numbers are listed above."></canvas>
+
+  <h3>Residuals</h3>
+  <div class="row"><button id="toggleAll" style="display:none">Show all rows</button></div>
+  <div id="tbl"></div>
+</div>
+
+<section class="content">
+<h2>How to use the linear regression calculator</h2>
+<ol>
+  <li>Type or paste your data into the box, one pair per line, written as <code>x,y</code>. Spaces, tabs or semicolons also work as separators.</li>
+  <li>Read the slope, intercept, correlation r, R squared and the standard errors. The equation in the form <code>y = a + b x</code> is shown below them. Results update as you type.</li>
+  <li>Enter an x value in the predict box to get the fitted y value for it.</li>
+  <li>Check the residual table and the scatter plot to see how far each point sits from the line.</li>
+</ol>
+
+<h2>What the calculator computes</h2>
+<p>The calculator fits a straight line by ordinary least squares, the method that makes the sum of squared vertical distances from the points to the line as small as possible. It first finds the mean of x and the mean of y, then sums the squared and cross-product deviations from those means in a second pass. This two-pass method is more accurate than the one-pass shortcut formulas, which can lose precision when the numbers are large and close together.</p>
+<p>The slope is b = Sxy / Sxx and the intercept is a = mean of y minus b times the mean of x. The correlation r measures the strength and direction of the linear relationship, from minus one to one, and R squared is its square. The standard error of the estimate is the square root of the residual sum of squares divided by n minus 2. The standard error of the slope is that value divided by the square root of Sxx.</p>
+
+<h2>Common uses and an example</h2>
+<p>Linear regression is used for trend lines, calibration curves in laboratory work, simple forecasts and for checking whether two measured quantities move together. As an example, the data x = 1, 2, 3, 4, 5 and y = 2, 4, 5, 4, 5 gives a slope of 0.6, an intercept of 2.2 and an R squared of 0.6. Press the Load sample data button to see it. The line predicts y = 2.2 + 0.6 x, so at x = 6 the predicted y is 5.8.</p>
+
+<h2>Tips and pitfalls</h2>
+<p>You need at least three pairs and at least two different x values, otherwise the standard error and the slope cannot be calculated. A high R squared shows that a straight line fits the data well, but it does not prove that one variable causes the other. Look at the scatter plot, because a curved pattern or a few extreme outliers can give a misleading line. Predictions outside the range of your x values are extrapolations and are less reliable. Your data is processed in your browser and is not uploaded anywhere.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var NUM = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i;
+  var PREVIEW = 20;
+  var state = null;
+  var showAll = false;
+
+  function fmt(v) {
+    if (typeof v !== 'number' || !isFinite(v)) return 'n/a';
+    return String(Number(v.toPrecision(6)));
+  }
+
+  function setStatus(msg, kind) {
+    var st = $('status');
+    st.textContent = msg;
+    st.className = kind === 'ok' ? 'status ok' : (kind === 'err' ? 'status err' : 'status');
+  }
+
+  function cssVar(name, fallback) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback;
+  }
+
+  function parse(text) {
+    var lines = text.split(/\r?\n/), pts = [], i, line, parts, x, y;
+    for (i = 0; i < lines.length; i++) {
+      line = lines[i].trim();
+      if (!line) continue;
+      parts = line.split(/[\s,;]+/);
+      if (parts.length !== 2) {
+        return { error: 'Line ' + (i + 1) + ' must hold exactly two numbers, like 2,4. If the first line is a header, delete it.' };
+      }
+      if (!NUM.test(parts[0]) || !NUM.test(parts[1])) {
+        return { error: 'Line ' + (i + 1) + ' has a value that is not a plain number. If the first line is a header, delete it.' };
+      }
+      x = Number(parts[0]);
+      y = Number(parts[1]);
+      if (!isFinite(x) || !isFinite(y)) return { error: 'Line ' + (i + 1) + ' has a number that is too large.' };
+      pts.push({ x: x, y: y });
+    }
+    return { pts: pts };
+  }
+
+  // Two-pass ordinary least squares: means first, then deviation sums.
+  function fit(pts) {
+    var n = pts.length, i, mx = 0, my = 0, sxx = 0, sxy = 0, syy = 0, sse = 0, dx, dy, e;
+    for (i = 0; i < n; i++) { mx += pts[i].x; my += pts[i].y; }
+    mx /= n;
+    my /= n;
+    for (i = 0; i < n; i++) {
+      dx = pts[i].x - mx;
+      dy = pts[i].y - my;
+      sxx += dx * dx;
+      sxy += dx * dy;
+      syy += dy * dy;
+    }
+    var b = sxy / sxx, a = my - b * mx;
+    for (i = 0; i < n; i++) {
+      pts[i].pred = a + b * pts[i].x;
+      e = pts[i].y - pts[i].pred;
+      pts[i].res = e;
+      sse += e * e;
+    }
+    var r = syy === 0 ? NaN : Math.max(-1, Math.min(1, sxy / (Math.sqrt(sxx) * Math.sqrt(syy))));
+    var see = Math.sqrt(sse / (n - 2));
+    return { n: n, a: a, b: b, r: r, r2: r * r, see: see, seb: see / Math.sqrt(sxx), syy: syy };
+  }
+
+  function equation(f) {
+    return 'y = ' + fmt(f.a) + (f.b < 0 ? ' - ' + fmt(-f.b) : ' + ' + fmt(f.b)) + ' x';
+  }
+
+  function clearOutputs() {
+    ['sN', 'sSlope', 'sInt', 'sR', 'sR2', 'sSee', 'sSlopeSe'].forEach(function (id) { $(id).textContent = '-'; });
+    $('eq').textContent = 'Enter data to see the fitted line.';
+    $('tbl').innerHTML = '';
+    $('toggleAll').style.display = 'none';
+    state = null;
+    draw();
+  }
+
+  function renderTable() {
+    var pts = state.pts, rows = showAll ? pts.length : Math.min(PREVIEW, pts.length), html, i, btn = $('toggleAll');
+    html = '<table><thead><tr><th>#</th><th>x</th><th>y</th><th>Predicted y</th><th>Residual</th></tr></thead><tbody>';
+    for (i = 0; i < rows; i++) {
+      html += '<tr><td>' + (i + 1) + '</td><td>' + fmt(pts[i].x) + '</td><td>' + fmt(pts[i].y) +
+        '</td><td>' + fmt(pts[i].pred) + '</td><td>' + fmt(pts[i].res) + '</td></tr>';
+    }
+    $('tbl').innerHTML = html + '</tbody></table>';
+    if (pts.length > PREVIEW) {
+      btn.style.display = '';
+      btn.textContent = showAll ? 'Show first ' + PREVIEW + ' rows' : 'Show all ' + pts.length + ' rows';
+    } else {
+      btn.style.display = 'none';
+    }
+  }
+
+  function draw() {
+    var c = $('plot'), ctx = c.getContext('2d'), dpr = window.devicePixelRatio || 1;
+    var w = c.clientWidth || 600, h = c.clientHeight || 320;
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    if (!state) return;
+    var pts = state.pts, i, accent = cssVar('--accent', '#2563eb'), text = cssVar('--text', '#111827'),
+      muted = cssVar('--muted', '#6b7280'), border = cssVar('--border', '#d1d5db');
+    var xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
+    for (i = 0; i < pts.length; i++) {
+      xmin = Math.min(xmin, pts[i].x); xmax = Math.max(xmax, pts[i].x);
+      ymin = Math.min(ymin, pts[i].y); ymax = Math.max(ymax, pts[i].y);
+    }
+    var xm = (xmax - xmin) * 0.05, ym = (ymax - ymin) * 0.05 || 1;
+    xmin -= xm; xmax += xm; ymin -= ym; ymax += ym;
+    var L = 46, R = w - 12, T = 12, B = h - 28;
+    function px(x) { return L + (x - xmin) / (xmax - xmin) * (R - L); }
+    function py(y) { return B - (y - ymin) / (ymax - ymin) * (B - T); }
+
+    ctx.font = '11px sans-serif';
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = border;
+    ctx.beginPath();
+    ctx.moveTo(L, T); ctx.lineTo(L, B); ctx.lineTo(R, B);
+    ctx.stroke();
+    ctx.fillStyle = muted;
+    for (i = 0; i <= 4; i++) {
+      var tx = xmin + (xmax - xmin) * i / 4, ty = ymin + (ymax - ymin) * i / 4;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText(fmt(tx), px(tx), B + 6);
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(fmt(ty), L - 6, py(ty));
+    }
+
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(px(xmin), py(state.a + state.b * xmin));
+    ctx.lineTo(px(xmax), py(state.a + state.b * xmax));
+    ctx.stroke();
+
+    ctx.fillStyle = text;
+    for (i = 0; i < pts.length; i++) {
+      ctx.beginPath();
+      ctx.arc(px(pts[i].x), py(pts[i].y), 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function run() {
+    var parsed = parse($('data').value), i, pts, f, same;
+    if (parsed.error) { clearOutputs(); setStatus(parsed.error, 'err'); return; }
+    pts = parsed.pts;
+    if (pts.length === 0) { clearOutputs(); setStatus('Paste at least three x,y pairs, one per line. Example: 2,4', ''); return; }
+    if (pts.length < 3) { clearOutputs(); setStatus('Need at least 3 pairs. You entered ' + pts.length + '.', 'err'); return; }
+    same = true;
+    for (i = 1; i < pts.length; i++) if (pts[i].x !== pts[0].x) { same = false; break; }
+    if (same) { clearOutputs(); setStatus('All x values are the same, so no slope can be fitted. Use at least two different x values.', 'err'); return; }
+    f = fit(pts);
+    if (!isFinite(f.a) || !isFinite(f.b) || !isFinite(f.seb)) {
+      clearOutputs(); setStatus('The values are too extreme to fit reliably. Try smaller numbers.', 'err'); return;
+    }
+    f.pts = pts;
+    state = f;
+    $('sN').textContent = f.n;
+    $('sSlope').textContent = fmt(f.b);
+    $('sInt').textContent = fmt(f.a);
+    $('sR').textContent = fmt(f.r);
+    $('sR2').textContent = fmt(f.r2);
+    $('sSee').textContent = fmt(f.see);
+    $('sSlopeSe').textContent = fmt(f.seb);
+    $('eq').textContent = equation(f);
+    renderTable();
+    draw();
+    if (f.syy === 0) {
+      setStatus('Fitted. All y values are equal, so r and R squared are not defined and show n/a.', 'ok');
+    } else {
+      setStatus('Fitted ' + f.n + ' points with ordinary least squares.', 'ok');
+    }
+  }
+
+  function predict() {
+    var out = $('pout'), raw = $('px').value.trim(), x, y, lo, hi, note = '';
+    if (!state) { out.textContent = 'Calculate a fit first.'; out.className = 'status err'; return; }
+    if (raw === '') { out.textContent = 'Enter an x value to predict y.'; out.className = 'status'; return; }
+    if (!NUM.test(raw)) { out.textContent = 'That is not a plain number.'; out.className = 'status err'; return; }
+    x = Number(raw);
+    y = state.a + state.b * x;
+    if (!isFinite(y)) { out.textContent = 'The prediction is too large to show.'; out.className = 'status err'; return; }
+    lo = Infinity; hi = -Infinity;
+    state.pts.forEach(function (p) { lo = Math.min(lo, p.x); hi = Math.max(hi, p.x); });
+    if (x < lo || x > hi) note = ' (outside the data range, so this is an extrapolation and less reliable)';
+    out.className = 'status ok';
+    out.textContent = 'Predicted y = ' + fmt(y) + ' when x = ' + fmt(x) + note + '.';
+  }
+
+  function copyText(text, okMsg) {
+    var p;
+    try {
+      p = navigator.clipboard.writeText(text);
+    } catch (e) {
+      setStatus('Copy is not available in this browser. Select the text and copy it by hand.', 'err');
+      return;
+    }
+    p.then(function () { setStatus(okMsg, 'ok'); }, function () {
+      setStatus('The browser blocked clipboard access. Select the text and copy it by hand.', 'err');
+    });
+  }
+
+  function resultsText() {
+    var f = state;
+    return [
+      'Linear regression (ordinary least squares)',
+      'Equation: ' + equation(f),
+      'n = ' + f.n,
+      'Slope b = ' + fmt(f.b),
+      'Intercept a = ' + fmt(f.a),
+      'Correlation r = ' + fmt(f.r),
+      'R squared = ' + fmt(f.r2),
+      'Standard error of the estimate (n-2) = ' + fmt(f.see),
+      'Standard error of the slope = ' + fmt(f.seb)
+    ].join('\n');
+  }
+
+  $('calc').onclick = run;
+  $('data').addEventListener('input', run);
+  $('sample').onclick = function () {
+    $('data').value = this.getAttribute('data-sample');
+    run();
+  };
+  $('clear').onclick = function () {
+    $('data').value = '';
+    run();
+  };
+  $('predict').onclick = predict;
+  $('copyEq').onclick = function () {
+    if (!state) { setStatus('Calculate a fit first.', 'err'); return; }
+    copyText(equation(state), 'Equation copied.');
+  };
+  $('copyRes').onclick = function () {
+    if (!state) { setStatus('Calculate a fit first.', 'err'); return; }
+    copyText(resultsText(), 'Results copied.');
+  };
+  $('toggleAll').onclick = function () {
+    showAll = !showAll;
+    if (state) renderTable();
+  };
+  window.addEventListener('resize', function () { draw(); });
+
+  run();
+})();
+</script>

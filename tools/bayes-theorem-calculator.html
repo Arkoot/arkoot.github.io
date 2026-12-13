@@ -1,0 +1,196 @@
+<div class="tool">
+  <div class="row">
+    <label for="prior">Prior P(A), percent</label>
+  </div>
+  <div class="row">
+    <input type="number" id="prior" value="1" min="0" max="100" step="any" style="max-width:200px">
+  </div>
+  <div class="row">
+    <label for="sens">Sensitivity P(B|A), percent</label>
+  </div>
+  <div class="row">
+    <input type="number" id="sens" value="90" min="0" max="100" step="any" style="max-width:200px">
+  </div>
+  <div class="row">
+    <label for="mode">Second rate given as</label>
+  </div>
+  <div class="row">
+    <select id="mode" style="max-width:340px">
+      <option value="fpr">False positive rate P(B|not A)</option>
+      <option value="spec">Specificity P(not B|not A)</option>
+    </select>
+  </div>
+  <div class="row">
+    <label for="fv" id="fvLabel">False positive rate P(B|not A), percent</label>
+  </div>
+  <div class="row">
+    <input type="number" id="fv" value="5" min="0" max="100" step="any" style="max-width:200px">
+  </div>
+  <div class="row">
+    <label for="pop">Population for natural frequencies</label>
+  </div>
+  <div class="row">
+    <input type="number" id="pop" value="10000" min="1" step="1" style="max-width:200px">
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <div class="stats">
+    <div class="stat"><span>P(B), chance of a positive test</span><b id="pB">-</b></div>
+    <div class="stat"><span>P(A|B), posterior after a positive test</span><b id="post">-</b></div>
+    <div class="stat"><span>P(A|not B), after a negative test</span><b id="notB">-</b></div>
+    <div class="stat"><span>Likelihood ratio for a positive test</span><b id="lr">-</b></div>
+  </div>
+
+  <h3>Natural frequencies</h3>
+  <table>
+    <thead><tr><th>Group</th><th>Count</th></tr></thead>
+    <tbody id="freqBody"><tr><td colspan="2">Enter valid inputs to see the table.</td></tr></tbody>
+  </table>
+</div>
+
+<section class="content">
+<h2>How to use the Bayes theorem calculator</h2>
+<ol>
+  <li>Enter the <b>prior</b> P(A): the chance of condition or event A before you run the test, as a percentage. For a medical example, this is the share of people in the group who have the condition.</li>
+  <li>Enter the <b>sensitivity</b> P(B|A): the chance the test is positive when A is true.</li>
+  <li>Choose whether your second number is the <b>false positive rate</b> P(B|not A), or <b>specificity</b>. Specificity is the chance a test is negative when A is absent, so the calculator uses 100 minus specificity as the false positive rate.</li>
+  <li>Optionally change the <b>population</b> used for the natural frequencies table. It defaults to 10,000 people.</li>
+</ol>
+<p>Results update as you type. Every value must be between 0 and 100. If an input is empty or invalid, the status line explains what to fix.</p>
+
+<h2>What Bayes' theorem calculates</h2>
+<p>Bayes' theorem says that P(A|B) = P(B|A) &times; P(A) / P(B). The denominator P(B) is the total chance of a positive test, found with the law of total probability: P(B) = P(B|A) &times; P(A) + P(B|not A) &times; P(not A). The calculator shows each of these pieces so you can check the arithmetic. The same method gives P(A|not B) for a negative result. The likelihood ratio is sensitivity divided by the false positive rate, and it tells you how strongly a positive result shifts the odds. Method: direct products and one division, with percentages converted to probabilities first. If a division is impossible, for example when the false positive rate is zero, the page shows a plain message instead of a number.</p>
+
+<h2>The base-rate fallacy: a medical test example</h2>
+<p>Suppose a disease affects 1 in 100 people, so the prior is 1%. A test detects 90% of true cases and wrongly flags 5% of healthy people. Many people assume a positive result means about a 90% chance of disease. The calculator gives 15.38%. The natural frequencies table shows why. In a group of 10,000, about 100 people have the disease and 90 of them test positive. Of the 9,900 healthy people, 5% or 495 also test positive. That makes 585 positive results, and only 90 of those people are truly ill: 90 divided by 585 is 15.38%. The large healthy group produces most of the false alarms, which is the base-rate fallacy in action. A positive result from a test is a reason for a follow-up check, not a final answer.</p>
+
+<h2>Tips and common pitfalls</h2>
+<ul>
+  <li>The prior matters most when the condition is rare. Use a base rate that matches the group you are testing, not a general figure from elsewhere.</li>
+  <li>Sensitivity and specificity come from studies on particular populations. They may not hold in a different setting or with a different version of the test.</li>
+  <li>Check the false positive rate carefully. Typing 95 when you meant specificity 95 is a common error, which is why the mode selector is there.</li>
+  <li>Results are rounded to two decimal places for display. They are estimates for learning and planning, not medical or financial advice.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+
+  function readNum(id) {
+    var raw = $(id).value.trim();
+    if (raw === '') return null;
+    var n = Number(raw);
+    return isFinite(n) ? n : NaN;
+  }
+  function pct(p) { return (p * 100).toFixed(2) + '%'; }
+  function count(x) { return (Math.round(x * 10) / 10).toLocaleString(undefined, { maximumFractionDigits: 1 }); }
+  function setStatus(msg, ok) {
+    var s = $('status');
+    s.textContent = msg;
+    s.className = ok ? 'status ok' : 'status err';
+  }
+  function clearOutputs() {
+    $('pB').textContent = '-';
+    $('post').textContent = '-';
+    $('notB').textContent = '-';
+    $('lr').textContent = '-';
+    $('freqBody').innerHTML = '<tr><td colspan="2">Enter valid inputs to see the table.</td></tr>';
+  }
+  function row(label, value) {
+    var tr = document.createElement('tr');
+    var a = document.createElement('td'), b = document.createElement('td');
+    a.textContent = label;
+    b.textContent = value;
+    tr.appendChild(a);
+    tr.appendChild(b);
+    return tr;
+  }
+
+  function calc() {
+    var prior = readNum('prior'), sens = readNum('sens'), fv = readNum('fv'), pop = readNum('pop');
+    var mode = $('mode').value;
+    $('fvLabel').textContent = mode === 'spec'
+      ? 'Specificity P(not B|not A), percent'
+      : 'False positive rate P(B|not A), percent';
+
+    if (prior === null || sens === null || fv === null) {
+      clearOutputs();
+      setStatus('Enter the prior, the sensitivity and the second rate to see results.', false);
+      return;
+    }
+    if (isNaN(prior) || isNaN(sens) || isNaN(fv)) {
+      clearOutputs();
+      setStatus('Enter numbers only, for example 1 or 2.5.', false);
+      return;
+    }
+    if (prior < 0 || prior > 100 || sens < 0 || sens > 100 || fv < 0 || fv > 100) {
+      clearOutputs();
+      setStatus('Each percentage must be between 0 and 100.', false);
+      return;
+    }
+
+    var p = prior / 100, s = sens / 100;
+    var f = mode === 'spec' ? 1 - fv / 100 : fv / 100; /* false positive rate */
+    var pB = s * p + f * (1 - p);
+    var notB = 1 - pB;
+
+    $('pB').textContent = pct(pB);
+
+    if (pB === 0) {
+      $('post').textContent = 'Undefined';
+    } else {
+      $('post').textContent = pct(s * p / pB);
+    }
+
+    if (notB <= 1e-12) {
+      $('notB').textContent = 'Undefined';
+    } else {
+      $('notB').textContent = pct((1 - s) * p / notB);
+    }
+
+    if (f === 0) {
+      $('lr').textContent = s === 0 ? 'Undefined' : 'Infinite (no false positives)';
+    } else {
+      $('lr').textContent = (s / f).toFixed(2);
+    }
+
+    var messages = [];
+    if (pB === 0) messages.push('P(B) is 0, so the test is never positive and P(A|B) cannot be computed.');
+    if (notB <= 1e-12) messages.push('The test is always positive, so P(A|not B) cannot be computed.');
+    if (f === 0) messages.push('With no false positives, the likelihood ratio is unlimited.');
+
+    var tbody = $('freqBody');
+    tbody.innerHTML = '';
+    if (isNaN(pop) || pop === null || pop <= 0 || pop > 1e12) {
+      tbody.innerHTML = '<tr><td colspan="2">Enter a population between 1 and 1,000,000,000,000.</td></tr>';
+      setStatus('Results computed. Population must be a positive number for the table.', false);
+      return;
+    }
+
+    var haveA = pop * p, tp = haveA * s, fn = haveA - tp;
+    var notA = pop - haveA, fp = notA * f, tn = notA - fp;
+    var positives = tp + fp;
+
+    tbody.appendChild(row('Population', count(pop)));
+    tbody.appendChild(row('Have A', count(haveA)));
+    tbody.appendChild(row('Have A and test positive (true positives)', count(tp)));
+    tbody.appendChild(row('Have A and test negative (false negatives)', count(fn)));
+    tbody.appendChild(row('Do not have A', count(notA)));
+    tbody.appendChild(row('Do not have A and test positive (false positives)', count(fp)));
+    tbody.appendChild(row('Do not have A and test negative', count(tn)));
+    tbody.appendChild(row('Test positive in total', count(positives)));
+    tbody.appendChild(row('Share of positives who truly have A', positives > 0 ? pct(tp / positives) : 'Undefined (no positives)'));
+
+    if (messages.length) {
+      setStatus(messages.join(' '), false);
+    } else {
+      setStatus('Results computed with the formulas shown above.', true);
+    }
+  }
+
+  ['prior', 'sens', 'fv', 'pop'].forEach(function (id) { $(id).addEventListener('input', calc); });
+  $('mode').addEventListener('change', calc);
+  calc();
+})();
+</script>

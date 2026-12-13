@@ -1271,5 +1271,269 @@
         "a": "Attributes are kept exactly as written. Pre and textarea content is copied unchanged, and script or style code is only re-indented by its base indent."
       }
     ]
+  },
+  {
+    "slug": "bayes-theorem-calculator",
+    "name": "Bayes Theorem Calculator",
+    "title": "Bayes Theorem Calculator: Posterior Probability Online",
+    "description": "Free Bayes theorem calculator. Enter a prior, sensitivity and false positive rate to get posterior probability and natural frequencies. Private, in-browser.",
+    "category": "Data Science",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is Bayes theorem in simple terms?",
+        "a": "Bayes theorem updates the probability of an event A after you see new evidence B. It multiplies the prior probability by how likely the evidence is if A is true, then divides by the overall chance of the evidence."
+      },
+      {
+        "q": "What is the base-rate fallacy?",
+        "a": "It is the mistake of ignoring how common a condition is when judging a test result. A positive result from an accurate test can still be more likely to be a false alarm when the condition is rare."
+      },
+      {
+        "q": "What is the difference between sensitivity and specificity?",
+        "a": "Sensitivity is the chance a test is positive when the condition is present. Specificity is the chance a test is negative when the condition is absent."
+      }
+    ]
+  },
+  {
+    "slug": "binomial-distribution-calculator",
+    "name": "Binomial Distribution Calculator",
+    "title": "Binomial Distribution Calculator: Free Online Tool",
+    "description": "Free binomial distribution calculator for P(X = k), cumulative probabilities, mean, variance and standard deviation. Runs privately in your browser.",
+    "category": "Data Science",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is a binomial distribution?",
+        "a": "It gives the probability of getting exactly k successes in n independent trials, where each trial succeeds with the same probability p. It is used for counts of yes or no outcomes."
+      },
+      {
+        "q": "What is the formula for P(X = k)?",
+        "a": "P(X = k) = C(n, k) * p^k * (1 - p)^(n - k), where C(n, k) is the number of ways to choose which k of the n trials succeed."
+      },
+      {
+        "q": "What are the mean and variance of a binomial distribution?",
+        "a": "The mean is n * p and the variance is n * p * (1 - p). The standard deviation is the square root of the variance."
+      }
+    ]
+  },
+  {
+    "slug": "combinations-permutations-calculator",
+    "name": "Combinations & Permutations Calculator",
+    "title": "nCr nPr Calculator: Combinations and Permutations",
+    "description": "Free nCr and nPr calculator. Get exact combinations, permutations, repetition counts and factorials for n up to 1000, computed privately in your browser.",
+    "category": "Data Science",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is nCr?",
+        "a": "nCr, also written C(n, r), is the number of ways to choose r items from n when order does not matter. It equals n! divided by r! times (n - r)!."
+      },
+      {
+        "q": "What is the difference between nPr and nCr?",
+        "a": "nPr counts ordered arrangements and nCr counts unordered selections. Without repetition, nPr equals r! multiplied by nCr."
+      },
+      {
+        "q": "How do I calculate combinations with repetition?",
+        "a": "Use C(n + r - 1, r), which counts unordered selections where the same item may be picked more than once. This calculator shows it next to the other results."
+      }
+    ]
+  },
+  {
+    "slug": "confusion-matrix-calculator",
+    "name": "Confusion Matrix Calculator",
+    "title": "Confusion Matrix Calculator: Precision, Recall, F1, MCC",
+    "description": "Free confusion matrix calculator: enter TP, FP, FN, TN or paste actual,predicted labels. Get accuracy, precision, recall, F1, MCC and more in your browser.",
+    "category": "Data Science",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is a confusion matrix?",
+        "a": "A confusion matrix is a 2x2 table that counts true positives, false positives, false negatives and true negatives for a binary classifier. It shows where a model is right and where it makes mistakes."
+      },
+      {
+        "q": "Which metric should I use for imbalanced data?",
+        "a": "Accuracy can look high even when a model misses most positives. Precision, recall, F1 or MCC give a clearer picture when one class is rare."
+      },
+      {
+        "q": "What does n/a mean in the results?",
+        "a": "n/a means the formula divides by zero for your counts, such as precision when the model predicts no positives. The value is undefined, not zero."
+      }
+    ]
+  },
+  {
+    "slug": "correlation-calculator",
+    "name": "Correlation Calculator (Pearson & Spearman)",
+    "title": "Correlation Coefficient Calculator (Pearson & Spearman)",
+    "description": "Calculate Pearson r, r squared, Spearman rho and sample covariance from your x,y data. Free and private: everything runs in your browser.",
+    "category": "Data Science",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is a good correlation coefficient?",
+        "a": "It depends on the field, but as a rough guide an absolute value above 0.8 is very strong, 0.6 to 0.8 is strong, and below 0.2 is very weak. The sign shows the direction of the relationship."
+      },
+      {
+        "q": "What is the difference between Pearson and Spearman correlation?",
+        "a": "Pearson measures straight-line association between the raw values. Spearman ranks the values first and measures how consistently they move together, so it works for curved but steadily rising relationships."
+      },
+      {
+        "q": "Does a high correlation prove that one variable causes the other?",
+        "a": "No. Correlation shows that two variables move together, not that one causes the other. A third factor or a coincidence can produce the same pattern."
+      }
+    ]
+  },
+  {
+    "slug": "data-normalizer",
+    "name": "Data Normalizer (Min-Max, Z-Score)",
+    "title": "Data Normalization Calculator (Min-Max, Z-Score)",
+    "description": "Free data normalization calculator for min-max, z-score, robust, max-abs and log1p scaling. Runs in your browser with no uploads.",
+    "category": "Data Science",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is the difference between min-max and z-score normalization?",
+        "a": "Min-max scaling maps values into a fixed range such as 0 to 1 using the smallest and largest values. Z-score standardization centers values on the mean and divides by the standard deviation, so the result has mean 0."
+      },
+      {
+        "q": "Should I use the sample or population standard deviation?",
+        "a": "Use the sample standard deviation (n-1) when your numbers are a sample from a larger population, which is the usual case. Use the population form (n) when the list is the entire population you care about."
+      },
+      {
+        "q": "Is my data uploaded anywhere?",
+        "a": "No. All calculations run in your browser, and nothing you paste is sent to a server."
+      }
+    ]
+  },
+  {
+    "slug": "descriptive-statistics-calculator",
+    "name": "Descriptive Statistics Calculator",
+    "title": "Descriptive Statistics Calculator: Mean, SD, Quartiles",
+    "description": "Free descriptive statistics calculator. Get mean, median, mode, variance, standard deviation, quartiles and outliers from your numbers. Runs in your browser.",
+    "category": "Data Science",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is the difference between population and sample standard deviation?",
+        "a": "Population standard deviation divides the sum of squared deviations by n, while sample standard deviation divides by n minus 1. Use the sample version when your numbers are a sample of a larger group."
+      },
+      {
+        "q": "How are quartiles calculated?",
+        "a": "This calculator uses linear interpolation, the same method as Excel's QUARTILE.INC function. The interquartile range is Q3 minus Q1."
+      },
+      {
+        "q": "How does the calculator find outliers?",
+        "a": "It flags values below Q1 minus 1.5 times the IQR or above Q3 plus 1.5 times the IQR. It also flags values more than three sample standard deviations from the mean."
+      }
+    ]
+  },
+  {
+    "slug": "linear-regression-calculator",
+    "name": "Linear Regression Calculator",
+    "title": "Linear Regression Calculator Online, Free and Private",
+    "description": "Calculate the slope, intercept, R squared and standard errors of a linear regression from x,y pairs. Free, private and runs in your browser.",
+    "category": "Data Science",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "How many data points do I need for linear regression?",
+        "a": "You need at least three x,y pairs, because the standard error of the estimate uses n minus 2 degrees of freedom. The x values must also differ from each other, or no slope can be calculated."
+      },
+      {
+        "q": "What does R squared mean in linear regression?",
+        "a": "R squared is the share of the variation in y that the straight line explains, from 0 to 1. A value of 0.6 means the line accounts for 60 percent of the variation in y."
+      },
+      {
+        "q": "How is the slope of a regression line calculated?",
+        "a": "The slope is the sum of the products of the x and y deviations from their means, divided by the sum of the squared x deviations. The intercept is the mean of y minus the slope times the mean of x."
+      }
+    ]
+  },
+  {
+    "slug": "matrix-calculator",
+    "name": "Matrix Calculator",
+    "title": "Matrix Calculator - Free Online Matrix Operations",
+    "description": "Free matrix calculator that runs in your browser. Add, multiply, transpose, invert, and find the determinant, rank, trace or power of a matrix.",
+    "category": "Data Science",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "How do I multiply two matrices?",
+        "a": "Enter A and B with one row per line and numbers separated by spaces or commas, then choose A * B. The number of columns in A must equal the number of rows in B."
+      },
+      {
+        "q": "Why does the calculator say a matrix is singular?",
+        "a": "A singular matrix has no inverse. The tool reports this when a pivot during Gauss-Jordan elimination is below 1e-10, which means the rows or columns are linearly dependent."
+      },
+      {
+        "q": "Is my matrix data sent to a server?",
+        "a": "No. All calculations run in your browser with JavaScript, and the numbers you type are not uploaded anywhere."
+      }
+    ]
+  },
+  {
+    "slug": "normal-distribution-calculator",
+    "name": "Normal Distribution Calculator",
+    "title": "Normal Distribution Calculator: Probabilities and Z-Scores",
+    "description": "Free normal distribution calculator. Find probabilities, z-scores and percentiles for any mean and standard deviation. Runs privately in your browser.",
+    "category": "Data Science",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is a normal distribution calculator?",
+        "a": "It computes probabilities, z-scores and percentiles for a bell-shaped normal distribution, given its mean and standard deviation. It runs entirely in your browser."
+      },
+      {
+        "q": "What is a z-score?",
+        "a": "A z-score is how many standard deviations a value is from the mean, calculated as (x minus mean) divided by the standard deviation. A z-score of 0 means the value equals the mean."
+      },
+      {
+        "q": "How do I find the percentile for a value?",
+        "a": "Enter the mean, the standard deviation and the value x, then choose P(X < x). The result is the share of the distribution below x, shown as a probability and a percent."
+      }
+    ]
+  },
+  {
+    "slug": "t-test-calculator",
+    "name": "t-Test Calculator",
+    "title": "Free t Test Calculator: Welch, One-Sample, Paired",
+    "description": "Free, private t test calculator for Welch, one-sample and paired t-tests. Returns t, df, p-values, a 95% confidence interval and Cohen's d in your browser.",
+    "category": "Data Science",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is a t test calculator used for?",
+        "a": "It checks whether a mean differs from a fixed value, or whether two groups or paired measurements differ by more than chance would explain. It returns the t statistic, p-values and a confidence interval."
+      },
+      {
+        "q": "Which t-test does this calculator use for two groups?",
+        "a": "It uses the Welch t-test, which does not assume the two groups have equal variances. Welch is the safer default for two independent samples."
+      },
+      {
+        "q": "How do I decide if a result is significant?",
+        "a": "Compare the two-tailed p-value with your chosen alpha, usually 0.05. The calculator gives the verdict for alpha values of 0.10, 0.05 and 0.01."
+      }
+    ]
+  },
+  {
+    "slug": "csv-stats-viewer",
+    "name": "CSV Stats Viewer",
+    "title": "CSV Viewer Online: Column Stats and Summary",
+    "description": "Free online CSV viewer with column stats: types, missing values, min, max, mean, median and standard deviation. Runs in your browser, files stay private.",
+    "category": "Data Science",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "Is my CSV file uploaded anywhere?",
+        "a": "No. The file is read and analysed in your browser, and nothing is uploaded or stored."
+      },
+      {
+        "q": "What is the largest file this CSV viewer accepts?",
+        "a": "Up to 5 MB of text and 100,000 data rows. Larger input is refused with a message."
+      },
+      {
+        "q": "How is the standard deviation calculated?",
+        "a": "As the sample standard deviation with n minus 1 in the denominator. It needs at least two numeric values."
+      }
+    ]
   }
 ]

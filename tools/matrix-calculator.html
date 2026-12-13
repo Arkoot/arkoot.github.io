@@ -1,0 +1,340 @@
+<div class="tool">
+  <div class="row">
+    <label for="op">Operation</label>
+    <select id="op">
+      <option value="add">A + B</option>
+      <option value="sub">A - B</option>
+      <option value="mul">A * B</option>
+      <option value="scalar">scalar * A</option>
+      <option value="transpose">Transpose of A</option>
+      <option value="det">Determinant of A</option>
+      <option value="inv">Inverse of A</option>
+      <option value="rank">Rank of A</option>
+      <option value="trace">Trace of A</option>
+      <option value="pow">A^n</option>
+    </select>
+    <label for="scalar">Scalar</label>
+    <input type="text" id="scalar" value="2" style="max-width:110px">
+    <label for="power">n</label>
+    <input type="text" id="power" value="2" style="max-width:90px">
+  </div>
+  <div class="row" style="align-items:flex-start">
+    <div style="flex:1;min-width:220px">
+      <label for="a">Matrix A (one row per line)</label>
+      <textarea id="a" rows="6" placeholder="1 2&#10;3 4">1 2
+3 4</textarea>
+    </div>
+    <div style="flex:1;min-width:220px">
+      <label for="b">Matrix B (one row per line)</label>
+      <textarea id="b" rows="6" placeholder="5 6&#10;7 8">5 6
+7 8</textarea>
+    </div>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div id="result" aria-live="polite"></div>
+  <div class="row">
+    <button id="copy">Copy result as text</button>
+  </div>
+</div>
+
+<section class="content">
+<h2>How to use the matrix calculator</h2>
+<ol>
+  <li>Type matrix A into the first box. Put each row on its own line and separate the numbers with spaces or commas. For example, <code>1 2</code> on one line and <code>3 4</code> on the next gives the 2 by 2 matrix [[1, 2], [3, 4]].</li>
+  <li>For the operations that use two matrices (A + B, A - B and A * B), fill in matrix B the same way.</li>
+  <li>Choose an operation from the list. The result updates as you type. Matrix results appear as a table, and the determinant, rank and trace appear as a single number.</li>
+  <li>For scalar times A, type the scalar. For A^n, type a whole number n from 0 to 20.</li>
+  <li>Press <b>Copy result as text</b> to copy the output, one row per line, ready to paste into a spreadsheet or your notes.</li>
+</ol>
+
+<h2>What the calculator does and how it works</h2>
+<p>Matrices can be up to 10 rows by 10 columns. Addition and subtraction need both matrices to be the same size. Multiplication needs the number of columns in A to equal the number of rows in B, and the result has the rows of A and the columns of B. Transpose swaps rows and columns. The trace is the sum of the diagonal entries of a square matrix. A^n multiplies a square matrix by itself n times, and A^0 is the identity matrix.</p>
+<p>The determinant and the rank use Gaussian elimination with partial pivoting. The inverse uses Gauss-Jordan elimination with partial pivoting. In each step the row with the largest absolute value in the current column is swapped into place before elimination. A pivot whose absolute value is below 1e-10 is treated as zero. The inverse is reported as singular when that happens, and the rank counts only pivots above the same tolerance. All arithmetic uses standard 64-bit floating point numbers in your browser, and results are rounded to six decimals for display only.</p>
+
+<h2>Common uses and examples</h2>
+<p>Students use matrix calculators to check their work on systems of linear equations. Developers use them to verify transformation matrices for graphics or robotics. Data scientists use the transpose and multiplication steps when working through least squares by hand, and the determinant and rank to check whether a system has a unique solution. For the matrix [[1, 2], [3, 4]], the determinant is -2, the inverse is [[-2, 1], [1.5, -0.5]], and A times A is [[7, 10], [15, 22]].</p>
+
+<h2>Tips and pitfalls</h2>
+<p>Check the shape first. Most errors come from a row with the wrong number of entries, or from multiplying matrices whose inner sizes do not match. The message names both sizes so you can fix the input. A determinant of exactly zero, or an inverse reported as singular, means the rows or columns are linearly dependent. Very ill-conditioned matrices can have tiny pivots that are still above the tolerance, and their inverses can carry large rounding error. Multiply the matrix by its inverse and compare the result with the identity before you rely on it. Your numbers are processed in your browser and are never sent to a server.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var TOL = 1e-10, MAX_SIZE = 10, MAX_POWER = 20;
+  var NUM = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+  var resultText = '';
+
+  function fmt(x) {
+    if (Math.abs(x) < 5e-7) return '0';
+    var s = x.toFixed(6).replace(/\.?0+$/, '');
+    return s === '-0' ? '0' : s;
+  }
+
+  function sizeOf(M) { return M.length + 'x' + M[0].length; }
+
+  function allFinite(M) {
+    for (var i = 0; i < M.length; i++) for (var j = 0; j < M[i].length; j++) if (!isFinite(M[i][j])) return false;
+    return true;
+  }
+
+  function copy(M) { return M.map(function (row) { return row.slice(); }); }
+
+  // Returns {m: rows} on success, {empty: true} for no input, or {error: message}.
+  function parse(text, name) {
+    var lines = text.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s !== ''; });
+    if (lines.length === 0) return { empty: true };
+    if (lines.length > MAX_SIZE) return { error: name + ' has ' + lines.length + ' rows. The limit is 10.' };
+    var m = [], cols = 0;
+    for (var r = 0; r < lines.length; r++) {
+      var parts = lines[r].split(/[\s,]+/).filter(function (p) { return p !== ''; });
+      if (r === 0) {
+        cols = parts.length;
+        if (cols === 0) return { error: name + ' row 1 has no numbers.' };
+        if (cols > MAX_SIZE) return { error: name + ' has ' + cols + ' columns. The limit is 10.' };
+      }
+      if (parts.length !== cols) {
+        return { error: name + ' row ' + (r + 1) + ' has ' + parts.length + ' numbers, but row 1 has ' + cols + '. Every row needs the same count.' };
+      }
+      var row = [];
+      for (var c = 0; c < cols; c++) {
+        var v = Number(parts[c]);
+        if (!NUM.test(parts[c]) || !isFinite(v)) {
+          return { error: name + ' row ' + (r + 1) + ', column ' + (c + 1) + ' is not a number: "' + parts[c] + '".' };
+        }
+        row.push(v);
+      }
+      m.push(row);
+    }
+    return { m: m };
+  }
+
+  function addSub(A, B, s) {
+    return A.map(function (row, i) { return row.map(function (v, j) { return v + s * B[i][j]; }); });
+  }
+
+  function mul(A, B) {
+    var out = [];
+    for (var i = 0; i < A.length; i++) {
+      var row = [];
+      for (var j = 0; j < B[0].length; j++) {
+        var s = 0;
+        for (var k = 0; k < A[0].length; k++) s += A[i][k] * B[k][j];
+        row.push(s);
+      }
+      out.push(row);
+    }
+    return out;
+  }
+
+  function transpose(M) {
+    var out = [];
+    for (var j = 0; j < M[0].length; j++) {
+      var row = [];
+      for (var i = 0; i < M.length; i++) row.push(M[i][j]);
+      out.push(row);
+    }
+    return out;
+  }
+
+  function identity(n) {
+    var out = [];
+    for (var i = 0; i < n; i++) {
+      var row = [];
+      for (var j = 0; j < n; j++) row.push(i === j ? 1 : 0);
+      out.push(row);
+    }
+    return out;
+  }
+
+  function trace(M) {
+    var s = 0;
+    for (var i = 0; i < M.length; i++) s += M[i][i];
+    return s;
+  }
+
+  function det(M) {
+    var n = M.length, A = copy(M), d = 1;
+    for (var k = 0; k < n; k++) {
+      var p = k;
+      for (var i = k + 1; i < n; i++) if (Math.abs(A[i][k]) > Math.abs(A[p][k])) p = i;
+      if (Math.abs(A[p][k]) < TOL) return 0;
+      if (p !== k) { var t = A[p]; A[p] = A[k]; A[k] = t; d = -d; }
+      d *= A[k][k];
+      for (i = k + 1; i < n; i++) {
+        var f = A[i][k] / A[k][k];
+        for (var j = k; j < n; j++) A[i][j] -= f * A[k][j];
+      }
+    }
+    return d;
+  }
+
+  function rank(M) {
+    var rows = M.length, cols = M[0].length, A = copy(M), rnk = 0, r = 0;
+    for (var c = 0; c < cols && r < rows; c++) {
+      var p = r;
+      for (var i = r + 1; i < rows; i++) if (Math.abs(A[i][c]) > Math.abs(A[p][c])) p = i;
+      if (Math.abs(A[p][c]) < TOL) continue;
+      var t = A[p]; A[p] = A[r]; A[r] = t;
+      for (i = r + 1; i < rows; i++) {
+        var f = A[i][c] / A[r][c];
+        for (var j = c; j < cols; j++) A[i][j] -= f * A[r][j];
+      }
+      r++;
+      rnk++;
+    }
+    return rnk;
+  }
+
+  // Gauss-Jordan on [A | I]. Returns null when a pivot is below the tolerance.
+  function inverse(M) {
+    var n = M.length, A = [], i, j, k;
+    for (i = 0; i < n; i++) {
+      var row = M[i].slice();
+      for (j = 0; j < n; j++) row.push(i === j ? 1 : 0);
+      A.push(row);
+    }
+    for (k = 0; k < n; k++) {
+      var p = k;
+      for (i = k + 1; i < n; i++) if (Math.abs(A[i][k]) > Math.abs(A[p][k])) p = i;
+      if (Math.abs(A[p][k]) < TOL) return null;
+      if (p !== k) { var t = A[p]; A[p] = A[k]; A[k] = t; }
+      var piv = A[k][k];
+      for (j = 0; j < 2 * n; j++) A[k][j] /= piv;
+      for (i = 0; i < n; i++) {
+        if (i === k) continue;
+        var f = A[i][k];
+        if (f !== 0) for (j = 0; j < 2 * n; j++) A[i][j] -= f * A[k][j];
+      }
+    }
+    return A.map(function (row) { return row.slice(n); });
+  }
+
+  function power(M, n) {
+    var out = identity(M.length);
+    for (var k = 0; k < n; k++) out = mul(out, M);
+    return out;
+  }
+
+  // Computes the requested operation. Returns {matrix} or {scalar: [label, value]} or {error}.
+  function compute() {
+    var op = $('op').value;
+    var pa = parse($('a').value, 'Matrix A');
+    if (pa.empty) return { hint: 'Enter matrix A. Put each row on its own line, with numbers separated by spaces or commas.' };
+    if (pa.error) return { error: pa.error };
+    var A = pa.m, B = null;
+    var square = A.length === A[0].length;
+    var squareErr = function (label) {
+      return { error: label + ' needs a square matrix, but A is ' + sizeOf(A) + '.' };
+    };
+
+    if (op === 'add' || op === 'sub' || op === 'mul') {
+      var pb = parse($('b').value, 'Matrix B');
+      if (pb.empty) return { hint: 'Enter matrix B for this operation. Put each row on its own line.' };
+      if (pb.error) return { error: pb.error };
+      B = pb.m;
+    }
+
+    switch (op) {
+      case 'add':
+      case 'sub':
+        if (A.length !== B.length || A[0].length !== B[0].length) {
+          return { error: 'A is ' + sizeOf(A) + ' and B is ' + sizeOf(B) + ', ' + (op === 'add' ? 'addition' : 'subtraction') + ' needs both matrices to be the same size.' };
+        }
+        return { matrix: addSub(A, B, op === 'add' ? 1 : -1) };
+      case 'mul':
+        if (A[0].length !== B.length) {
+          return { error: 'A is ' + sizeOf(A) + ' and B is ' + sizeOf(B) + ', multiplication needs A columns = B rows (' + A[0].length + ' vs ' + B.length + ').' };
+        }
+        return { matrix: mul(A, B) };
+      case 'scalar':
+        var sv = $('scalar').value.trim();
+        if (!NUM.test(sv) || !isFinite(Number(sv))) return { hint: 'Enter a number in the Scalar box.' };
+        var s = Number(sv);
+        return { matrix: A.map(function (row) { return row.map(function (v) { return v * s; }); }) };
+      case 'transpose':
+        return { matrix: transpose(A) };
+      case 'trace':
+        if (!square) return squareErr('The trace');
+        return { scalar: ['Trace', trace(A)] };
+      case 'det':
+        if (!square) return squareErr('The determinant');
+        return { scalar: ['Determinant', det(A)] };
+      case 'inv':
+        if (!square) return squareErr('The inverse');
+        var inv = inverse(A);
+        if (!inv) return { error: 'This matrix is singular (a pivot is below 1e-10), so it has no inverse.' };
+        return { matrix: inv };
+      case 'rank':
+        return { scalar: ['Rank', rank(A)] };
+      case 'pow':
+        if (!square) return squareErr('A^n');
+        var pv = $('power').value.trim();
+        if (!/^\d+$/.test(pv) || Number(pv) > MAX_POWER) return { hint: 'Enter a whole number n from 0 to 20 for A^n.' };
+        return { matrix: power(A, Number(pv)) };
+    }
+    return { hint: 'Choose an operation.' };
+  }
+
+  function render(res) {
+    var box = $('result');
+    box.textContent = '';
+    resultText = '';
+    if (res.hint) { setStatus(res.hint, ''); return; }
+    if (res.error) { setStatus(res.error, 'err'); return; }
+
+    if (res.matrix) {
+      if (!allFinite(res.matrix)) { setStatus('The result is too large to display.', 'err'); return; }
+      var table = document.createElement('table');
+      table.setAttribute('aria-label', 'Result matrix, ' + sizeOf(res.matrix));
+      res.matrix.forEach(function (row) {
+        var tr = document.createElement('tr');
+        row.forEach(function (v) {
+          var td = document.createElement('td');
+          td.textContent = fmt(v);
+          tr.appendChild(td);
+        });
+        table.appendChild(tr);
+      });
+      box.appendChild(table);
+      resultText = res.matrix.map(function (row) { return row.map(fmt).join(' '); }).join('\n');
+    } else if (res.scalar) {
+      var value = res.scalar[1];
+      if (!isFinite(value)) { setStatus('The result is too large to display.', 'err'); return; }
+      var p = document.createElement('p');
+      var b = document.createElement('b');
+      b.textContent = res.scalar[0] + ': ';
+      p.appendChild(b);
+      p.appendChild(document.createTextNode(fmt(value)));
+      box.appendChild(p);
+      resultText = res.scalar[0] + ': ' + fmt(value);
+    }
+    setStatus('Done.', 'ok');
+  }
+
+  function setStatus(msg, kind) {
+    var s = $('status');
+    s.textContent = msg;
+    s.className = kind ? 'status ' + kind : 'status';
+  }
+
+  function run() { render(compute()); }
+
+  $('op').addEventListener('change', run);
+  ['a', 'b', 'scalar', 'power'].forEach(function (id) { $(id).addEventListener('input', run); });
+
+  $('copy').onclick = function () {
+    if (!resultText) { setStatus('There is no result to copy yet.', 'err'); return; }
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      setStatus('Copying is not supported in this browser. Select the result and copy it by hand.', 'err');
+      return;
+    }
+    navigator.clipboard.writeText(resultText).then(
+      function () { setStatus('Result copied to the clipboard.', 'ok'); },
+      function () { setStatus('Could not copy. Select the result and copy it by hand.', 'err'); }
+    );
+  };
+
+  run();
+})();
+</script>

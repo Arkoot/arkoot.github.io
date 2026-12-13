@@ -1,0 +1,361 @@
+<div class="tool">
+  <label for="file">Choose a CSV, TSV or TXT file (up to 5 MB)</label>
+  <input type="file" id="file" accept=".csv,.tsv,.txt,text/csv,text/plain">
+  <div id="drop" style="border:2px dashed var(--border);border-radius:8px;padding:10px;text-align:center;color:var(--muted)">You can also drag a file anywhere on this page.</div>
+  <label for="in">Or paste delimited text</label>
+  <textarea id="in" spellcheck="false" placeholder="name,age&#10;Ann,34"></textarea>
+  <div class="row">
+    <label for="delim">Delimiter</label>
+    <select id="delim">
+      <option value="auto">Auto-detect</option>
+      <option value=",">Comma</option>
+      <option value=";">Semicolon</option>
+      <option value="tab">Tab</option>
+      <option value="pipe">Pipe</option>
+    </select>
+    <label><input type="checkbox" id="header" checked> First row is a header</label>
+  </div>
+  <div class="row">
+    <button class="primary" id="sample" data-sample='name,age,city,signup,active,score,note
+Ann,34,Oslo,2024-03-01,true,88.5,"Likes tea, cake"
+Ben,NA,Rome,2024-05-17,false,,
+Cara,29,Oslo,2023-11-30,true,91,"Said ""hello"""
+Dev,41,,2024-01-09,N/A,72.25,
+Eli,38,Lyon,2024-07-22,false,NA,"Two
+lines"
+Fay,25,Rome,2024-02-14,true,64'>Load sample</button>
+    <button id="copy">Copy summary as Markdown</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="nrows">0</b><span>data rows</span></div>
+    <div class="stat"><b id="ncols">0</b><span>columns</span></div>
+    <div class="stat"><b id="ndelim">-</b><span>delimiter</span></div>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <p><b>Preview (first 10 rows)</b></p>
+  <div style="overflow-x:auto"><table id="preview"></table></div>
+  <p><b>Column summary</b></p>
+  <div style="overflow-x:auto"><table id="summary"></table></div>
+</div>
+
+<section class="content">
+<h2>How to use the CSV stats viewer</h2>
+<ol>
+  <li>Choose a file with the file picker, or drag a file onto the page. You can also paste comma, semicolon, tab or pipe separated text into the box.</li>
+  <li>Leave the delimiter on Auto-detect, or pick one yourself if the guess is wrong.</li>
+  <li>Keep the header box ticked when the first row holds column names. Untick it and the columns are called column 1, column 2 and so on.</li>
+  <li>Read the row and column counts, the preview and the column summary. Use <b>Copy summary as Markdown</b> to paste the table into a document or an issue.</li>
+</ol>
+
+<h2>What each column in the summary means</h2>
+<p>Each column gets a type based on its non-missing values: <b>boolean</b> when every value is true or false, <b>integer</b> for whole numbers, <b>number</b> for other numeric values, <b>date-like</b> for ISO dates such as 2024-03-01 with an optional time, and <b>text</b> for anything else. A column with no usable values is labelled "no values". Non-missing and Missing count the cells, and Missing % divides the missing count by all data rows. Unique counts the distinct non-missing values as written.</p>
+<p>For number and integer columns, Min and Max are the smallest and largest values, Mean is the sum divided by the count, and Median is the middle value after sorting (the average of the two middle values when the count is even). Std dev is the sample standard deviation: the sum of squared deviations from the mean, divided by n minus 1, then square-rooted. The mean is computed first and the deviations second, which keeps the result stable. Std dev needs at least two values. Numbers are shown to six significant digits, and integers are shown in full.</p>
+<p>For text columns, Top 3 values lists the three most frequent non-missing values with their counts. Ties are listed alphabetically. Values are compared exactly as written after trimming spaces, so Oslo and oslo count as different values.</p>
+
+<h2>Delimiters, quotes and missing values</h2>
+<p>The parser follows RFC 4180. A field that starts with a double quote can contain delimiters and line breaks, and two double quotes inside such a field stand for one quote character. Auto-detect reads the first 30 rows and picks the candidate (comma, semicolon, tab or pipe) that gives the most columns while most rows agree on that count. If no candidate fits, comma is used. A cell is treated as missing when it is empty or reads NA, N/A, null, NaN or none, ignoring case and surrounding spaces. Rows with fewer cells are padded with empty cells, and a row with more cells than the header gets extra columns named column 1 onward. The status line reports how many rows differ in length.</p>
+
+<h2>Limits, privacy and tips</h2>
+<p>Your file never leaves the browser. Parsing and statistics run on your device in plain JavaScript, and nothing is uploaded or saved. The limits are 5 MB of text and 100,000 data rows. Larger input is refused with a message rather than partly read. Files are read as UTF-8 text, so save an export as UTF-8 if accented characters look wrong. For the best results, put the header row first, remove title lines above the table, and check the detected delimiter shown above the summary. An unclosed quote is reported as an error, so a broken line is easy to find.</p>
+</section>
+
+<script>
+(function () {
+  var MAX_BYTES = 5 * 1024 * 1024, MAX_ROWS = 100000, PREVIEW_ROWS = 10, DETECT_ROWS = 30;
+  var CANDIDATES = [',', ';', '\t', '|'];
+  var DELIM_NAME = { ',': 'comma', ';': 'semicolon', '\t': 'tab', '|': 'pipe' };
+  var MISSING = { 'na': true, 'n/a': true, 'null': true, 'nan': true, 'none': true };
+  var HEAD = ['Column', 'Type', 'Non-missing', 'Missing', 'Missing %', 'Unique', 'Min', 'Max', 'Mean', 'Median', 'Std dev', 'Top 3 values (text)'];
+  var RE_INT = /^[+-]?\d+$/;
+  var RE_NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+  var RE_YMD = /^\d{4}-\d{2}-\d{2}$/;
+  var RE_TIME = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?$/;
+
+  function $(id) { return document.getElementById(id); }
+  var input = $('in'), fileInput = $('file'), delimSel = $('delim'), headerBox = $('header');
+  var statusEl = $('status'), nrowsEl = $('nrows'), ncolsEl = $('ncols'), ndelimEl = $('ndelim');
+  var previewTable = $('preview'), summaryTable = $('summary'), copyBtn = $('copy'), sampleBtn = $('sample');
+  var current = '', sourceLabel = 'pasted text', lastMarkdown = '', timer = null;
+
+  function say(msg, ok) {
+    statusEl.textContent = msg;
+    statusEl.className = ok === null ? 'status' : 'status ' + (ok ? 'ok' : 'err');
+  }
+
+  function reset() {
+    nrowsEl.textContent = '0';
+    ncolsEl.textContent = '0';
+    ndelimEl.textContent = '-';
+    previewTable.textContent = '';
+    summaryTable.textContent = '';
+    lastMarkdown = '';
+  }
+
+  // RFC 4180 parser. Returns null when a quoted field is never closed.
+  function parse(text, d, limit) {
+    var rows = [], row = [], f = '', q = false, i, c;
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    for (i = 0; i < text.length; i++) {
+      c = text.charAt(i);
+      if (q) {
+        if (c !== '"') f += c;
+        else if (text.charAt(i + 1) === '"') { f += '"'; i++; }
+        else q = false;
+      } else if (c === '"' && f === '') {
+        q = true;
+      } else if (c === d) {
+        row.push(f); f = '';
+      } else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text.charAt(i + 1) === '\n') i++;
+        row.push(f); rows.push(row); row = []; f = '';
+        if (limit && rows.length >= limit) return rows;
+      } else {
+        f += c;
+      }
+    }
+    if (q) return null;
+    if (f !== '' || row.length) { row.push(f); rows.push(row); }
+    return rows.filter(function (r) { return !(r.length === 1 && r[0] === ''); });
+  }
+
+  function detectDelimiter(text) {
+    var best = ',', bestWidth = 0;
+    CANDIDATES.forEach(function (d) {
+      var rows = parse(text, d, DETECT_ROWS), w, same;
+      if (!rows || !rows.length) return;
+      w = rows[0].length;
+      if (w < 2) return;
+      same = rows.filter(function (r) { return r.length === w; }).length;
+      if (same / rows.length >= 0.8 && w > bestWidth) { best = d; bestWidth = w; }
+    });
+    return best;
+  }
+
+  function chosenDelimiter(text) {
+    var v = delimSel.value;
+    if (v === 'auto') return detectDelimiter(text);
+    return v === 'tab' ? '\t' : v === 'pipe' ? '|' : v;
+  }
+
+  function isMissing(v) {
+    var t = v.trim().toLowerCase();
+    return t === '' || MISSING[t] === true;
+  }
+
+  function isDate(v) {
+    var parts = v.split(/[T ]/), d = parts[0], y, mo, da, t;
+    if (parts.length > 2 || !RE_YMD.test(d)) return false;
+    if (parts.length === 2 && !RE_TIME.test(parts[1])) return false;
+    y = +d.slice(0, 4); mo = +d.slice(5, 7); da = +d.slice(8, 10);
+    t = new Date(Date.UTC(y, mo - 1, da));
+    return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === da;
+  }
+
+  function inferType(vals) {
+    var bool = true, int = true, num = true, date = true, i, v, lower;
+    for (i = 0; i < vals.length; i++) {
+      v = vals[i];
+      lower = v.toLowerCase();
+      if (lower !== 'true' && lower !== 'false') bool = false;
+      if (!RE_INT.test(v) || !isFinite(Number(v))) int = false;
+      if (!RE_NUM.test(v) || !isFinite(Number(v))) num = false;
+      if (!isDate(v)) date = false;
+      if (!bool && !int && !num && !date) break;
+    }
+    if (bool) return 'boolean';
+    if (int) return 'integer';
+    if (num) return 'number';
+    if (date) return 'date-like';
+    return 'text';
+  }
+
+  function numStats(vals) {
+    var nums = vals.map(Number), n = nums.length, sum = 0, ss = 0, min = Infinity, max = -Infinity, i, mean, sorted, median, sd = null;
+    for (i = 0; i < n; i++) {
+      sum += nums[i];
+      if (nums[i] < min) min = nums[i];
+      if (nums[i] > max) max = nums[i];
+    }
+    mean = sum / n;
+    for (i = 0; i < n; i++) ss += (nums[i] - mean) * (nums[i] - mean);
+    sorted = nums.slice().sort(function (a, b) { return a - b; });
+    median = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+    if (n > 1) sd = Math.sqrt(ss / (n - 1));
+    return { min: min, max: max, mean: mean, median: median, sd: sd };
+  }
+
+  function fmt(x) {
+    var a;
+    if (!isFinite(x)) return 'too large to show';
+    a = Math.abs(x);
+    if (Number.isInteger(x) && a < 1e15) return String(x);
+    if (a !== 0 && (a >= 1e15 || a < 1e-4)) return x.toExponential(4);
+    return String(Number(x.toPrecision(6)));
+  }
+
+  function topValues(vals) {
+    var counts = new Map(), list = [];
+    vals.forEach(function (v) { counts.set(v, (counts.get(v) || 0) + 1); });
+    counts.forEach(function (n, v) { list.push([v, n]); });
+    list.sort(function (a, b) { return b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0); });
+    return list.slice(0, 3);
+  }
+
+  function renderTable(table, head, body) {
+    var thead = document.createElement('thead'), htr = document.createElement('tr'), tbody = document.createElement('tbody');
+    table.textContent = '';
+    head.forEach(function (h) {
+      var th = document.createElement('th');
+      th.textContent = h;
+      htr.appendChild(th);
+    });
+    thead.appendChild(htr);
+    table.appendChild(thead);
+    body.forEach(function (cells) {
+      var tr = document.createElement('tr');
+      cells.forEach(function (c) {
+        var td = document.createElement('td');
+        td.textContent = c;
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+  }
+
+  function toMarkdown(head, body) {
+    function line(cells) {
+      return '| ' + cells.map(function (c) { return String(c).replace(/\|/g, '\\|').replace(/\r?\n/g, ' '); }).join(' | ') + ' |';
+    }
+    var out = [line(head), line(head.map(function () { return '---'; }))];
+    body.forEach(function (r) { out.push(line(r)); });
+    return out.join('\n');
+  }
+
+  function analyze() {
+    var text = current, d, rows, head, data, width = 0, names = [], cols, ragged = 0, summary, j, k, v, msg;
+    if (!text || !text.trim()) {
+      reset();
+      say('Paste CSV text, choose a file, or click Load sample to try it.', null);
+      return;
+    }
+    if (new Blob([text]).size > MAX_BYTES) { reset(); say('The text is larger than 5 MB. Use a smaller file.', false); return; }
+    d = chosenDelimiter(text);
+    rows = parse(text, d, 0);
+    if (rows === null) { reset(); say('A quoted field is never closed. Check for a missing closing double quote.', false); return; }
+    if (!rows.length) { reset(); say('No rows found in the input.', false); return; }
+    head = headerBox.checked ? rows[0] : null;
+    data = headerBox.checked ? rows.slice(1) : rows;
+    if (!data.length) { reset(); say('Only a header row was found. Add data rows, or untick the header option.', false); return; }
+    if (data.length > MAX_ROWS) { reset(); say('This file has ' + data.length.toLocaleString() + ' data rows. The limit is 100,000 rows.', false); return; }
+
+    width = head ? head.length : 0;
+    data.forEach(function (row) { if (row.length > width) width = row.length; });
+    data.forEach(function (row) { if (row.length !== width) ragged++; });
+    for (j = 0; j < width; j++) {
+      v = head && head[j] !== undefined ? head[j].trim() : '';
+      names.push(v || 'column ' + (j + 1));
+    }
+
+    cols = names.map(function (name) { return { name: name, missing: 0, vals: [] }; });
+    data.forEach(function (row) {
+      for (k = 0; k < width; k++) {
+        v = row[k] === undefined ? '' : row[k].trim();
+        if (isMissing(v)) cols[k].missing++;
+        else cols[k].vals.push(v);
+      }
+    });
+
+    summary = cols.map(function (c) {
+      var total = data.length, present = c.vals.length, type = present ? inferType(c.vals) : 'no values';
+      var st = null, top = '-';
+      if (type === 'integer' || type === 'number') st = numStats(c.vals);
+      if (type === 'text') top = topValues(c.vals).map(function (p) { return p[0] + ' (' + p[1] + ')'; }).join('; ');
+      return [
+        c.name,
+        type,
+        String(present),
+        String(c.missing),
+        total ? (c.missing / total * 100).toFixed(1) + '%' : '-',
+        String(new Set(c.vals).size),
+        st ? fmt(st.min) : '-',
+        st ? fmt(st.max) : '-',
+        st ? fmt(st.mean) : '-',
+        st ? fmt(st.median) : '-',
+        st && st.sd !== null ? fmt(st.sd) : '-',
+        top
+      ];
+    });
+
+    renderTable(previewTable, names, data.slice(0, PREVIEW_ROWS).map(function (row) {
+      return names.map(function (_, idx) { return row[idx] === undefined ? '' : row[idx]; });
+    }));
+    renderTable(summaryTable, HEAD, summary);
+    lastMarkdown = toMarkdown(HEAD, summary);
+
+    nrowsEl.textContent = data.length.toLocaleString();
+    ncolsEl.textContent = String(width);
+    ndelimEl.textContent = DELIM_NAME[d] || d;
+
+    msg = 'Parsed ' + data.length.toLocaleString() + ' rows and ' + width + ' columns from ' + sourceLabel +
+      ' (' + (DELIM_NAME[d] || d) + ' delimiter, ' + (head ? 'header row used' : 'no header row') + ').';
+    if (ragged) msg += ' ' + ragged + ' rows have a different cell count from the others; missing cells count as empty.';
+    say(msg, true);
+  }
+
+  function loadFile(file) {
+    var reader;
+    if (!file) return;
+    if (file.size > MAX_BYTES) { say('That file is larger than 5 MB. Use a smaller file.', false); return; }
+    reader = new FileReader();
+    reader.onload = function () {
+      current = String(reader.result || '');
+      sourceLabel = 'file ' + file.name;
+      input.value = '';
+      analyze();
+    };
+    reader.onerror = function () { say('The file could not be read.', false); };
+    reader.readAsText(file);
+  }
+
+  input.addEventListener('input', function () {
+    current = input.value;
+    sourceLabel = 'pasted text';
+    clearTimeout(timer);
+    timer = setTimeout(analyze, 250);
+  });
+
+  sampleBtn.addEventListener('click', function () {
+    input.value = sampleBtn.getAttribute('data-sample') || '';
+    current = input.value;
+    sourceLabel = 'the sample data';
+    clearTimeout(timer);
+    analyze();
+  });
+
+  fileInput.addEventListener('change', function () {
+    loadFile(fileInput.files && fileInput.files[0]);
+  });
+
+  delimSel.addEventListener('change', function () { analyze(); });
+  headerBox.addEventListener('change', function () { analyze(); });
+
+  document.addEventListener('dragover', function (e) { e.preventDefault(); });
+  document.addEventListener('drop', function (e) {
+    e.preventDefault();
+    loadFile(e.dataTransfer && e.dataTransfer.files[0]);
+  });
+
+  copyBtn.addEventListener('click', function () {
+    if (!lastMarkdown) { say('Load some data first, then copy the summary.', false); return; }
+    navigator.clipboard.writeText(lastMarkdown).then(function () {
+      say('Summary copied to the clipboard as a Markdown table.', true);
+    }, function () {
+      say('Copy failed. Select the summary table and copy it instead.', false);
+    });
+  });
+
+  reset();
+  say('Paste CSV text, choose a file, or click Load sample to try it.', null);
+})();
+</script>

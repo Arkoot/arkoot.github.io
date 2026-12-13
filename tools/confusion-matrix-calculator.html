@@ -1,0 +1,247 @@
+<div class="tool">
+  <div class="row">
+    <label for="mode">Input mode</label>
+    <select id="mode">
+      <option value="counts">Counts: TP, FP, FN, TN</option>
+      <option value="pairs">Pasted actual,predicted lines</option>
+    </select>
+  </div>
+
+  <div id="countsPane">
+    <div class="row">
+      <label for="tp">TP</label><input type="text" inputmode="numeric" id="tp" placeholder="TP" style="max-width:110px">
+      <label for="fp">FP</label><input type="text" inputmode="numeric" id="fp" placeholder="FP" style="max-width:110px">
+      <label for="fn">FN</label><input type="text" inputmode="numeric" id="fn" placeholder="FN" style="max-width:110px">
+      <label for="tn">TN</label><input type="text" inputmode="numeric" id="tn" placeholder="TN" style="max-width:110px">
+    </div>
+    <div class="row">
+      <button id="example" data-counts="40,10,5,45">Load example</button>
+    </div>
+  </div>
+
+  <div id="pairsPane" style="display:none">
+    <div class="row">
+      <label for="pos">Positive label</label>
+      <input type="text" id="pos" placeholder="for example spam or 1" style="max-width:260px">
+    </div>
+    <textarea id="pairs" rows="8" placeholder="One pair per line, for example: spam,ham"></textarea>
+  </div>
+
+  <div class="row">
+    <label for="beta">F-beta beta</label>
+    <input type="number" id="beta" value="1" min="0.01" step="any" style="max-width:120px">
+    <button id="copy">Copy results</button>
+  </div>
+
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <div id="matrixWrap"></div>
+  <div id="metricsWrap"></div>
+</div>
+
+<section class="content">
+<h2>How to use the confusion matrix calculator</h2>
+<ol>
+  <li>Choose an input mode. <b>Counts</b> takes the four numbers you already have: true positives (TP), false positives (FP), false negatives (FN) and true negatives (TN). <b>Pasted lines</b> takes one <code>actual,predicted</code> pair per line and counts them for you.</li>
+  <li>In pasted-lines mode, type the positive label, such as <code>spam</code> or <code>1</code>. Every other label is treated as negative. Labels are compared exactly after trimming spaces.</li>
+  <li>Set the F-beta value if you need it. The default of 1 gives the standard F1 score. Values above 1 weight recall more, and values below 1 weight precision more.</li>
+  <li>Read the colored 2x2 matrix and the metrics table. Results update as you type. Use <b>Copy results</b> to paste them somewhere else.</li>
+</ol>
+
+<h2>What each metric means</h2>
+<ul>
+  <li><b>Accuracy</b>: the share of all predictions that were right, (TP + TN) / N.</li>
+  <li><b>Precision</b>: of the items predicted positive, the share that really were positive, TP / (TP + FP).</li>
+  <li><b>Recall (sensitivity)</b>: of the real positives, the share the model found, TP / (TP + FN).</li>
+  <li><b>Specificity</b>: of the real negatives, the share the model correctly left alone, TN / (TN + FP).</li>
+  <li><b>F1 score</b>: the harmonic mean of precision and recall. It is high only when both are high.</li>
+  <li><b>F-beta</b>: a weighted version of F1 where beta controls how much recall counts compared with precision.</li>
+  <li><b>Balanced accuracy</b>: the average of recall and specificity. It stays honest when the classes have very different sizes.</li>
+  <li><b>MCC</b>: the Matthews correlation coefficient. It runs from -1 to +1, where 0 means no better than guessing, and it uses all four cells of the matrix.</li>
+  <li><b>False positive rate</b> and <b>false negative rate</b>: the share of real negatives wrongly flagged, and the share of real positives missed.</li>
+  <li><b>Negative predictive value</b>: of the items predicted negative, the share that really were negative.</li>
+  <li><b>Prevalence</b>: how common the positive class is in your data, (TP + FN) / N.</li>
+</ul>
+
+<h2>When accuracy misleads</h2>
+<p>Accuracy is easy to read, but it can hide serious failures when one class is rare. Imagine 1,000 bank transactions, of which 10 are fraud. A model that labels every transaction as legitimate gets 990 right, so its accuracy is 99%. Yet it catches none of the fraud: recall is 0 and the false negative count is 10. In that case look at recall, precision, F1 or MCC, and check prevalence first to see how rare the positive class is.</p>
+
+<h2>How the numbers are calculated</h2>
+<p>Counts must be whole numbers of zero or more. F1 is computed as 2TP / (2TP + FP + FN), which avoids dividing by an intermediate value that could be zero. MCC is computed in floating point as the cross-product difference divided by the square root of the product of the four row and column totals. Whenever a denominator is zero, the metric shows <b>n/a</b> instead of a number, because the value is undefined. For example, precision is n/a when the model predicts no positives at all. Results are rounded to four decimal places.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var copyText = '';
+
+  function setStatus(msg, kind) {
+    var s = $('status');
+    s.textContent = msg;
+    s.className = kind ? 'status ' + kind : 'status';
+  }
+
+  function ratio(a, b) {
+    return b === 0 ? null : a / b;
+  }
+
+  function fmt(v) {
+    if (typeof v !== 'number' || !isFinite(v)) return 'n/a';
+    return String(+v.toFixed(4));
+  }
+
+  function parseCount(raw) {
+    if (!/^\d+$/.test(raw)) return NaN;
+    var n = Number(raw);
+    return n <= Number.MAX_SAFE_INTEGER ? n : NaN;
+  }
+
+  function fromCounts() {
+    var names = ['tp', 'fp', 'fn', 'tn'], c = {}, blank = 0;
+    for (var i = 0; i < names.length; i++) {
+      var raw = $(names[i]).value.trim();
+      if (raw === '') { blank++; continue; }
+      var n = parseCount(raw);
+      if (isNaN(n)) return { error: 'TP, FP, FN and TN must be whole numbers, zero or more.' };
+      c[names[i]] = n;
+    }
+    if (blank === 4) return { hint: 'Enter the four counts (TP, FP, FN, TN), or click Load example.' };
+    if (blank > 0) return { hint: 'Fill in all four counts. Each one is needed for the matrix.' };
+    if (c.tp + c.fp + c.fn + c.tn === 0) return { hint: 'All four counts are zero, so there is nothing to measure yet.' };
+    return { counts: c };
+  }
+
+  function fromPairs() {
+    var text = $('pairs').value, pos = $('pos').value.trim();
+    if (!text.trim()) return { hint: 'Paste one actual,predicted pair per line to build the matrix.' };
+    if (!pos) return { hint: 'Type the positive label, for example spam or 1.' };
+    var lines = text.split(/\r?\n/), c = { tp: 0, fp: 0, fn: 0, tn: 0 }, rows = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (line === '') continue;
+      var k = line.indexOf(',');
+      if (k < 0) return { error: 'Line ' + (i + 1) + ' has no comma. Use the format actual,predicted.' };
+      var actualPos = line.slice(0, k).trim() === pos;
+      var predPos = line.slice(k + 1).trim() === pos;
+      if (actualPos && predPos) c.tp++;
+      else if (!actualPos && predPos) c.fp++;
+      else if (actualPos && !predPos) c.fn++;
+      else c.tn++;
+      rows++;
+    }
+    if (rows === 0) return { hint: 'Paste one actual,predicted pair per line to build the matrix.' };
+    if (c.tp + c.fn === 0) return { error: 'The positive label "' + pos + '" does not appear in the actual column.' };
+    return { counts: c, rows: rows };
+  }
+
+  function metrics(c, beta) {
+    var tp = c.tp, fp = c.fp, fn = c.fn, tn = c.tn, n = tp + fp + fn + tn;
+    var b2 = beta * beta;
+    var recall = ratio(tp, tp + fn), spec = ratio(tn, tn + fp);
+    var mccDen = Math.sqrt(tp + fp) * Math.sqrt(tp + fn) * Math.sqrt(tn + fp) * Math.sqrt(tn + fn);
+    var mcc = mccDen === 0 ? null : (tp * tn - fp * fn) / mccDen;
+    return [
+      ['Accuracy', '(TP + TN) / N', ratio(tp + tn, n)],
+      ['Precision', 'TP / (TP + FP)', ratio(tp, tp + fp)],
+      ['Recall (sensitivity)', 'TP / (TP + FN)', recall],
+      ['Specificity', 'TN / (TN + FP)', spec],
+      ['F1 score', '2TP / (2TP + FP + FN)', ratio(2 * tp, 2 * tp + fp + fn)],
+      ['F-beta (beta = ' + beta + ')', '(1+b^2)TP / ((1+b^2)TP + b^2 FN + FP)', ratio((1 + b2) * tp, (1 + b2) * tp + b2 * fn + fp)],
+      ['Balanced accuracy', '(recall + specificity) / 2', (recall === null || spec === null) ? null : (recall + spec) / 2],
+      ['Matthews correlation (MCC)', '(TP*TN - FP*FN) / sqrt of row and column totals', mcc],
+      ['False positive rate', 'FP / (FP + TN)', ratio(fp, fp + tn)],
+      ['False negative rate', 'FN / (FN + TP)', ratio(fn, fn + tp)],
+      ['Negative predictive value', 'TN / (TN + FN)', ratio(tn, tn + fn)],
+      ['Prevalence', '(TP + FN) / N', ratio(tp + fn, n)]
+    ];
+  }
+
+  function renderMatrix(c) {
+    $('matrixWrap').innerHTML =
+      '<table aria-label="Confusion matrix">' +
+      '<caption>Confusion matrix: rows are actual, columns are predicted</caption>' +
+      '<thead><tr><th></th><th scope="col">Predicted positive</th><th scope="col">Predicted negative</th></tr></thead>' +
+      '<tbody>' +
+      '<tr><th scope="row">Actual positive</th>' +
+      '<td style="background:rgba(34,197,94,0.2)"><b>TP</b> ' + c.tp + '</td>' +
+      '<td style="background:rgba(239,68,68,0.2)"><b>FN</b> ' + c.fn + '</td></tr>' +
+      '<tr><th scope="row">Actual negative</th>' +
+      '<td style="background:rgba(239,68,68,0.2)"><b>FP</b> ' + c.fp + '</td>' +
+      '<td style="background:rgba(34,197,94,0.2)"><b>TN</b> ' + c.tn + '</td></tr>' +
+      '</tbody></table>';
+  }
+
+  function renderMetrics(rows) {
+    var wrap = $('metricsWrap');
+    wrap.textContent = '';
+    var t = document.createElement('table');
+    t.setAttribute('aria-label', 'Metrics calculated from the confusion matrix');
+    var head = document.createElement('tr');
+    ['Metric', 'Formula', 'Value'].forEach(function (h) {
+      var th = document.createElement('th');
+      th.textContent = h;
+      head.appendChild(th);
+    });
+    t.appendChild(head);
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+      [r[0], r[1], fmt(r[2])].forEach(function (v, i) {
+        var td = document.createElement('td');
+        td.textContent = v;
+        if (i === 2) td.style.fontWeight = '600';
+        tr.appendChild(td);
+      });
+      t.appendChild(tr);
+    });
+    wrap.appendChild(t);
+  }
+
+  function clearResults() {
+    copyText = '';
+    $('matrixWrap').innerHTML = '';
+    $('metricsWrap').textContent = '';
+  }
+
+  function update() {
+    var mode = $('mode').value;
+    $('countsPane').style.display = mode === 'counts' ? '' : 'none';
+    $('pairsPane').style.display = mode === 'pairs' ? '' : 'none';
+    var parsed = mode === 'counts' ? fromCounts() : fromPairs();
+    if (parsed.error) { clearResults(); setStatus(parsed.error, 'err'); return; }
+    if (parsed.hint) { clearResults(); setStatus(parsed.hint, ''); return; }
+    var beta = Number($('beta').value.trim());
+    if (!isFinite(beta) || beta <= 0) { clearResults(); setStatus('Beta must be a number above 0.', 'err'); return; }
+    var c = parsed.counts, n = c.tp + c.fp + c.fn + c.tn;
+    var rows = metrics(c, beta);
+    renderMatrix(c);
+    renderMetrics(rows);
+    copyText = 'Confusion matrix: TP ' + c.tp + ', FP ' + c.fp + ', FN ' + c.fn + ', TN ' + c.tn + ', N ' + n + '\n' +
+      rows.map(function (r) { return r[0] + ': ' + fmt(r[2]); }).join('\n');
+    var msg = 'Total N = ' + n + '. Results updated.';
+    if (mode === 'pairs') msg = parsed.rows + ' pairs read. Total N = ' + n + '. Results updated.';
+    setStatus(msg, 'ok');
+  }
+
+  $('example').onclick = function () {
+    var parts = this.getAttribute('data-counts').split(',');
+    $('tp').value = parts[0];
+    $('fp').value = parts[1];
+    $('fn').value = parts[2];
+    $('tn').value = parts[3];
+    update();
+  };
+
+  $('copy').onclick = function () {
+    if (!copyText) { setStatus('Nothing to copy yet. Enter some counts first.', 'err'); return; }
+    navigator.clipboard.writeText(copyText).then(
+      function () { setStatus('Results copied.', 'ok'); },
+      function () { setStatus('Could not copy. Select the table and copy it instead.', 'err'); }
+    );
+  };
+
+  ['tp', 'fp', 'fn', 'tn', 'pos', 'pairs', 'beta'].forEach(function (id) {
+    $(id).addEventListener('input', update);
+  });
+  $('mode').addEventListener('change', update);
+  update();
+})();
+</script>

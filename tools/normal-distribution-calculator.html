@@ -1,0 +1,270 @@
+<div class="tool">
+  <div class="row">
+    <label for="mu">Mean (μ)</label>
+    <input type="number" step="any" id="mu" value="0" style="max-width:160px">
+    <label for="sigma">Standard deviation (σ, must be &gt; 0)</label>
+    <input type="number" step="any" id="sigma" value="1" min="0" style="max-width:160px">
+  </div>
+  <div class="row">
+    <label for="mode">Calculate</label>
+    <select id="mode">
+      <option value="lt">P(X &lt; x)</option>
+      <option value="gt">P(X &gt; x)</option>
+      <option value="between">P(a &lt; X &lt; b)</option>
+      <option value="percentile">x from a left-tail probability (percentile)</option>
+      <option value="z">z-score of x</option>
+    </select>
+  </div>
+  <div class="row">
+    <label for="xval" id="lblX">x</label>
+    <input type="number" step="any" id="xval" value="1.96" style="max-width:160px">
+    <label for="aval" id="lblA" style="display:none">a</label>
+    <input type="number" step="any" id="aval" value="-1" style="max-width:160px; display:none">
+    <label for="bval" id="lblB" style="display:none">b</label>
+    <input type="number" step="any" id="bval" value="1" style="max-width:160px; display:none">
+    <label for="pval" id="lblP" style="display:none">Left-tail probability (0 to 1)</label>
+    <input type="number" step="any" id="pval" value="0.975" min="0" max="1" style="max-width:160px; display:none">
+    <button class="primary" id="calc">Calculate</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="zVal">-</b><span>z-score</span></div>
+    <div class="stat"><b id="pVal">-</b><span>Probability</span></div>
+    <div class="stat"><b id="pctVal">-</b><span>Percent</span></div>
+  </div>
+  <div id="result" class="status" style="margin-top:.5rem"></div>
+
+  <canvas id="curve" role="img" aria-label="Bell curve of the normal distribution with the chosen area shaded" style="width:100%;height:220px;display:block;margin-top:.75rem"></canvas>
+
+  <div class="stats" style="margin-top:.75rem">
+    <div class="stat"><b>68%</b><span>within 1 standard deviation of the mean</span></div>
+    <div class="stat"><b>95%</b><span>within 2 standard deviations</span></div>
+    <div class="stat"><b>99.7%</b><span>within 3 standard deviations</span></div>
+  </div>
+
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the normal distribution calculator</h2>
+<ol>
+  <li>Enter the <b>mean</b> (μ), the centre of the distribution. The default is 0.</li>
+  <li>Enter the <b>standard deviation</b> (σ). It must be a number greater than 0. The default is 1, which gives the standard normal distribution.</li>
+  <li>Choose what you want to find in the dropdown. For <b>P(X &lt; x)</b> and <b>P(X &gt; x)</b> enter one value x. For <b>P(a &lt; X &lt; b)</b> enter two bounds. For the <b>percentile</b> option enter a left-tail probability between 0 and 1 and the tool returns the matching x. For the <b>z-score</b> option it returns how many standard deviations x lies from the mean.</li>
+  <li>Results update as you type. The bell curve shades the area that matches your question, and the same numbers are written out as text.</li>
+</ol>
+
+<h2>What the normal distribution is</h2>
+<p>The normal distribution is a symmetric, bell-shaped probability distribution defined by two numbers: its mean, which is where the peak sits, and its standard deviation, which sets how wide the curve is. Many measurements, such as heights, measurement errors and averages of many small random effects, are close to normal. The z-score of a value x is (x − mean) / standard deviation. It tells you how far x is from the mean in units of standard deviations, so a z-score of 2 means two standard deviations above the mean.</p>
+<p>The probability that a normal variable is less than or equal to x is the cumulative distribution function (CDF). This calculator computes the CDF with the complementary error function, using a Chebyshev approximation with a fractional error below 1.2e-7. The percentile option uses the inverse CDF, computed with Acklam's rational approximation followed by one Halley refinement step.</p>
+
+<h2>Common uses and examples</h2>
+<p>Suppose IQ scores have a mean of 100 and a standard deviation of 15. Set mean to 100, standard deviation to 15, choose P(X &lt; x) and enter 130. The z-score is 2 and the probability is about 0.9772, so roughly 97.7 percent of scores are below 130. For a quality check you might ask what share of parts measure between 9.9 and 10.1 mm. Use P(a &lt; X &lt; b) with the process mean and standard deviation. To find a cut-off, such as the score that 97.5 percent of people fall below, use the percentile option with probability 0.975. The answer is about 1.96 standard deviations above the mean.</p>
+
+<h2>Tips and pitfalls</h2>
+<ul>
+  <li>The standard deviation is not the variance. If you have a variance, take its square root before entering it.</li>
+  <li>The results describe an ideal normal distribution. Real data with heavy tails or strong skew can give very different tail probabilities, so check the shape of your data first.</li>
+  <li>The 68 to 95 to 99.7 rule is a quick reminder, not an exact answer. The exact values come from the calculation above.</li>
+  <li>For the probability of a range, the order of the bounds matters. The lower bound a must be less than the upper bound b.</li>
+  <li>Very small probabilities are shown in exponential notation. Values far in the tails can be tiny, which is expected.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var canvas = $('curve');
+  var SQRT2PI = Math.sqrt(2 * Math.PI);
+
+  // Complementary error function, Chebyshev fit (Numerical Recipes erfcc), fractional error < 1.2e-7.
+  function erfc(x) {
+    var z = Math.abs(x), t = 1 / (1 + 0.5 * z), acc = 0, i;
+    var c = [-1.26551223, 1.00002368, 0.37409196, 0.09678418, -0.18628806,
+             0.27886807, -1.13520398, 1.48851587, -0.82215223, 0.17087277];
+    for (i = c.length - 1; i >= 1; i--) acc = c[i] + t * acc;
+    var ans = t * Math.exp(-z * z + c[0] + t * acc);
+    return x >= 0 ? ans : 2 - ans;
+  }
+  function cdf(z) { return 0.5 * erfc(-z / Math.SQRT2); }
+  function pdf(z) { return Math.exp(-0.5 * z * z) / SQRT2PI; }
+
+  // Inverse standard normal CDF: Acklam's algorithm plus one Halley refinement step.
+  function invNorm(p) {
+    var a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+    var b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+    var c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+    var d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+    var plow = 0.02425, phigh = 1 - plow, q, r, x;
+    if (p < plow) {
+      q = Math.sqrt(-2 * Math.log(p));
+      x = (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+    } else if (p <= phigh) {
+      q = p - 0.5; r = q * q;
+      x = (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+    } else {
+      q = Math.sqrt(-2 * Math.log(1 - p));
+      x = -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+    }
+    var e = cdf(x) - p;
+    var u = e * SQRT2PI * Math.exp(x * x / 2);
+    return x - u / (1 + x * u / 2);
+  }
+
+  function num(s) {
+    s = String(s).trim();
+    if (s === '') return null;
+    var v = Number(s);
+    return isFinite(v) ? v : null;
+  }
+  function fmt(v, d) {
+    if (!isFinite(v)) return 'n/a';
+    if (v !== 0 && Math.abs(v) < 1e-6) return v.toExponential(3);
+    return v.toFixed(d);
+  }
+  function setStatus(msg, ok) {
+    var s = $('status');
+    s.textContent = msg;
+    s.className = ok ? 'status ok' : 'status err';
+  }
+  function show(id, on) { $(id).style.display = on ? '' : 'none'; }
+  function clearResults() {
+    $('zVal').textContent = '-';
+    $('pVal').textContent = '-';
+    $('pctVal').textContent = '-';
+  }
+
+  function draw(mu, sd, lo, hi, label) {
+    var dpr = window.devicePixelRatio || 1;
+    var W = canvas.clientWidth || 600, H = 220;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    var css = getComputedStyle(document.documentElement);
+    var accent = css.getPropertyValue('--accent').trim() || '#2563eb';
+    var text = css.getPropertyValue('--text').trim() || '#111827';
+    var muted = css.getPropertyValue('--muted').trim() || '#6b7280';
+    var border = css.getPropertyValue('--border').trim() || '#d1d5db';
+
+    var left = 20, right = W - 20, base = H - 30, top = 15, span = 4;
+    function px(z) { return left + (z + span) / (2 * span) * (right - left); }
+    function py(z) { return base - pdf(z) / pdf(0) * (base - top); }
+
+    var zl = Math.max(-span, lo), zh = Math.min(span, hi);
+    if (zh > zl) {
+      ctx.beginPath();
+      ctx.moveTo(px(zl), base);
+      for (var i = 0; i <= 200; i++) {
+        var z = zl + (zh - zl) * i / 200;
+        ctx.lineTo(px(z), py(z));
+      }
+      ctx.lineTo(px(zh), base);
+      ctx.closePath();
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = accent;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.beginPath();
+    for (var j = 0; j <= 200; j++) {
+      var zz = -span + 2 * span * j / 200;
+      if (j === 0) ctx.moveTo(px(zz), py(zz)); else ctx.lineTo(px(zz), py(zz));
+    }
+    ctx.strokeStyle = text;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(left, base);
+    ctx.lineTo(right, base);
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = muted;
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    for (var k = -3; k <= 3; k++) {
+      var tick = +(mu + k * sd).toPrecision(6);
+      ctx.fillText(String(tick), px(k), base + 16);
+    }
+
+    canvas.setAttribute('aria-label', label);
+  }
+
+  function calc() {
+    var mode = $('mode').value;
+    show('lblX', mode === 'lt' || mode === 'gt' || mode === 'z');
+    show('xval', mode === 'lt' || mode === 'gt' || mode === 'z');
+    show('lblA', mode === 'between'); show('aval', mode === 'between');
+    show('lblB', mode === 'between'); show('bval', mode === 'between');
+    show('lblP', mode === 'percentile'); show('pval', mode === 'percentile');
+    $('lblX').textContent = mode === 'z' ? 'x' : 'x';
+
+    var mu = num($('mu').value), sd = num($('sigma').value);
+    var result = $('result');
+    clearResults();
+    result.textContent = '';
+    if (mu === null) { setStatus('Enter a valid mean (μ).', false); return; }
+    if (sd === null || sd <= 0) { setStatus('Standard deviation must be a number greater than 0.', false); return; }
+
+    var z, prob, lo, hi, text, label, xv;
+    if (mode === 'lt' || mode === 'gt' || mode === 'z') {
+      xv = num($('xval').value);
+      if (xv === null) { setStatus('Enter a value for x to see the result.', false); return; }
+      z = (xv - mu) / sd;
+      if (mode === 'lt') {
+        prob = cdf(z); lo = -Infinity; hi = z;
+        text = 'P(X < ' + xv + ') = ' + fmt(prob, 6) + ' for a normal distribution with mean ' + mu + ' and standard deviation ' + sd + '.';
+        label = 'Normal curve, shaded area to the left of x = ' + xv;
+      } else if (mode === 'gt') {
+        prob = cdf(-z); lo = z; hi = Infinity;
+        text = 'P(X > ' + xv + ') = ' + fmt(prob, 6) + ' for a normal distribution with mean ' + mu + ' and standard deviation ' + sd + '.';
+        label = 'Normal curve, shaded area to the right of x = ' + xv;
+      } else {
+        prob = cdf(z); lo = -Infinity; hi = z;
+        text = 'x = ' + xv + ' lies ' + fmt(z, 4) + ' standard deviations from the mean ' + mu + '. The probability below it is ' + fmt(prob, 6) + '.';
+        label = 'Normal curve, z-score of x = ' + xv + ' marked, area to the left shaded';
+      }
+    } else if (mode === 'between') {
+      var a = num($('aval').value), b = num($('bval').value);
+      if (a === null || b === null) { setStatus('Enter both bounds a and b.', false); return; }
+      if (a >= b) { setStatus('Lower bound a must be less than upper bound b.', false); return; }
+      var za = (a - mu) / sd, zb = (b - mu) / sd;
+      prob = za > 0 ? cdf(-za) - cdf(-zb) : cdf(zb) - cdf(za);
+      z = za; lo = za; hi = zb;
+      text = 'P(' + a + ' < X < ' + b + ') = ' + fmt(prob, 6) + ' for a normal distribution with mean ' + mu + ' and standard deviation ' + sd + '.';
+      label = 'Normal curve, shaded area between a = ' + a + ' and b = ' + b;
+    } else {
+      var p = num($('pval').value);
+      if (p === null || p <= 0 || p >= 1) { setStatus('Enter a probability strictly between 0 and 1.', false); return; }
+      z = invNorm(p);
+      xv = mu + sd * z;
+      prob = p; lo = -Infinity; hi = z;
+      text = 'The value x = ' + fmt(xv, 6) + ' has ' + fmt(p * 100, 4) + '% of the distribution below it (z = ' + fmt(z, 4) + ').';
+      label = 'Normal curve, percentile x = ' + fmt(xv, 4) + ' with the area to the left shaded';
+    }
+
+    if (!isFinite(z) || !isFinite(prob)) { setStatus('The result is out of range. Try values closer to the mean.', false); return; }
+
+    $('zVal').textContent = fmt(z, 4);
+    $('pVal').textContent = fmt(prob, 6);
+    $('pctVal').textContent = fmt(prob * 100, 4) + '%';
+    result.textContent = text;
+    setStatus('Calculated with the normal CDF (erfc) and the standard z-score formula.', true);
+    draw(mu, sd, lo, hi, label);
+  }
+
+  var controls = ['mu', 'sigma', 'mode', 'xval', 'aval', 'bval', 'pval'];
+  for (var n = 0; n < controls.length; n++) {
+    $(controls[n]).addEventListener('input', calc);
+    $(controls[n]).addEventListener('change', calc);
+  }
+  $('calc').onclick = calc;
+  window.addEventListener('resize', calc);
+  calc();
+})();
+</script>

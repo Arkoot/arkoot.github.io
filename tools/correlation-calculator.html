@@ -1,0 +1,332 @@
+<div class="tool">
+  <div class="row">
+    <label for="mode">Input format</label>
+    <select id="mode">
+      <option value="pairs">One x,y pair per line</option>
+      <option value="columns">Two lists: X values and Y values</option>
+    </select>
+  </div>
+  <div id="pairsBox">
+    <label for="pairs">Data as x,y pairs (one pair per line)</label>
+    <textarea id="pairs" rows="8" placeholder="1,2&#10;2,4&#10;3,5&#10;4,4&#10;5,5"></textarea>
+  </div>
+  <div id="colsBox" style="display:none">
+    <label for="xs">X values (separated by commas, spaces or new lines)</label>
+    <textarea id="xs" rows="4" placeholder="1 2 3 4 5"></textarea>
+    <label for="ys">Y values (same number of values as X)</label>
+    <textarea id="ys" rows="4" placeholder="2 4 5 4 5"></textarea>
+  </div>
+  <div class="row">
+    <button class="primary" id="calc">Calculate</button>
+    <button id="sample" data-sample="1,2&#10;2,4&#10;3,5&#10;4,4&#10;5,5">Load sample</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="stats">
+    <div class="stat"><b id="sN">-</b><span>n (pairs)</span></div>
+    <div class="stat"><b id="sR">-</b><span>Pearson r</span></div>
+    <div class="stat"><b id="sR2">-</b><span>r squared</span></div>
+    <div class="stat"><b id="sRho">-</b><span>Spearman rho</span></div>
+    <div class="stat"><b id="sCov">-</b><span>Covariance (sample, n-1)</span></div>
+  </div>
+  <p id="interp"></p>
+  <canvas id="plot" aria-label="Scatter plot of the data with a least-squares trend line" style="width:100%;height:320px;display:block"></canvas>
+  <p id="plotNote"></p>
+</div>
+
+<section class="content">
+<h2>How to use the correlation calculator</h2>
+<ol>
+  <li>Choose an input format. The first option takes one <code>x,y</code> pair per line. The second takes two lists, one for X and one for Y.</li>
+  <li>Paste or type your data. Results update as you type. Blank lines are ignored.</li>
+  <li>Read the statistics: the number of pairs, Pearson r, r squared, Spearman rho and the sample covariance. The sentence under the numbers gives a plain-language reading, and the scatter plot shows the points with a least-squares line.</li>
+  <li>Use <b>Load sample</b> to see a worked example. It uses x = 1 to 5 and y = 2, 4, 5, 4, 5.</li>
+</ol>
+
+<h2>What the numbers mean</h2>
+<p><b>Pearson r</b> is the correlation coefficient. It runs from -1 to +1. A value near +1 means that when X rises, Y tends to rise in a straight-line pattern. A value near -1 means Y tends to fall in a straight-line pattern. A value near 0 means there is no linear pattern. This calculator uses the standard formula: it centres each variable on its mean, then divides the sum of the products of the deviations by the square root of the product of the two sums of squared deviations. Means are computed in a separate first pass so the result stays accurate with large numbers.</p>
+<p><b>r squared</b> is the share of the variation in Y that a straight-line fit to X accounts for. An r of 0.8 gives an r squared of 0.64, which means about 64 percent of the variation in Y is linearly related to X.</p>
+<p><b>Spearman rho</b> measures how consistently one variable increases or decreases with the other, whether or not the relationship is a straight line. The calculator first replaces each value with its rank. Tied values receive the average of the ranks they would occupy, so two equal values that would take ranks 2 and 3 both receive 2.5. Then it computes Pearson r on those ranks. Spearman is useful when the data has outliers or a curved but steadily rising relationship.</p>
+<p><b>Covariance</b> is the average of the products of the deviations from the means, using the sample formula with n minus 1 in the denominator. Unlike r, it depends on the units of X and Y, so it is not bounded between -1 and +1.</p>
+<p>The interpretation uses the size of the absolute value of r. Below 0.2 is very weak, 0.2 to 0.4 is weak, 0.4 to 0.6 is moderate, 0.6 to 0.8 is strong, and 0.8 or above is very strong. These bands are a rough guide, not a formal test. A statistical significance test would also depend on the sample size.</p>
+
+<h2>Common uses and examples</h2>
+<p>People use correlation to check whether two measurements move together. Examples include study hours and exam scores, advertising spend and weekly sales, outdoor temperature and ice cream sales, or the height and weight of a group of people. In each case, a strong positive value suggests the two measurements tend to rise together, and a strong negative value suggests one tends to rise as the other falls. Scientists, analysts, students and quality engineers use the same calculation in their own work.</p>
+<p>When you compare several variables, calculate r for each pair and look at the scatter plots. A single number can hide a pattern, such as two clusters of points that together produce a misleading coefficient near zero.</p>
+
+<h2>Tips and pitfalls</h2>
+<p><b>Correlation is not causation.</b> A high r shows that two variables move together. It does not show that one causes the other. A third factor may drive both, or the link may be a coincidence in a small sample. Use domain knowledge and controlled experiments before drawing causal conclusions.</p>
+<p><b>Pearson only measures linear association.</b> Data that follows a clear curve, such as a U shape, can have an r close to zero even though the variables are strongly related. Always look at the scatter plot. If the shape is curved, or the data has extreme outliers, Spearman rho is often a better guide.</p>
+<p><b>Sample size matters.</b> This calculator needs at least three pairs. With very few points, r can change dramatically when one value changes. Also, a constant variable has no variation, so no correlation can be computed; the calculator will tell you when this happens.</p>
+<p>Keep X and Y paired correctly. Each row in the pair format, or each position in the two-list format, must belong to the same observation. If the lists have different lengths, the calculator reports the mismatch instead of guessing which values belong together.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var NUM = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+  var lastData = null;
+
+  function setStatus(msg, cls) {
+    var s = $('status');
+    s.textContent = msg;
+    s.className = 'status' + (cls ? ' ' + cls : '');
+  }
+
+  function fmt(v, d) {
+    return (typeof v === 'number' && isFinite(v)) ? v.toFixed(d) : '-';
+  }
+
+  function clearResults() {
+    ['sN', 'sR', 'sR2', 'sRho', 'sCov'].forEach(function (id) { $(id).textContent = '-'; });
+    $('interp').textContent = '';
+    $('plotNote').textContent = '';
+    lastData = null;
+    drawPlot(null);
+  }
+
+  function parsePairs(text) {
+    var lines = text.split(/\r?\n/), xs = [], ys = [];
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) continue;
+      var parts = line.split(/[,\t ]+/);
+      if (parts.length !== 2 || !NUM.test(parts[0]) || !NUM.test(parts[1])) {
+        throw new Error('Line ' + (i + 1) + ' is not an "x,y" pair of numbers: ' + line);
+      }
+      xs.push(+parts[0]);
+      ys.push(+parts[1]);
+    }
+    return { xs: xs, ys: ys };
+  }
+
+  function parseList(text, label) {
+    var parts = text.split(/[\s,;]+/).filter(function (s) { return s.length > 0; });
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      if (!NUM.test(parts[i])) throw new Error(label + ' value "' + parts[i] + '" is not a number.');
+      out.push(+parts[i]);
+    }
+    return out;
+  }
+
+  function allSame(a) {
+    for (var i = 1; i < a.length; i++) if (a[i] !== a[0]) return false;
+    return true;
+  }
+
+  // Two-pass centred sums: mean first, then deviations.
+  function centred(xs, ys) {
+    var n = xs.length, sx = 0, sy = 0, i;
+    for (i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; }
+    var mx = sx / n, my = sy / n, sxy = 0, sxx = 0, syy = 0;
+    for (i = 0; i < n; i++) {
+      var dx = xs[i] - mx, dy = ys[i] - my;
+      sxy += dx * dy;
+      sxx += dx * dx;
+      syy += dy * dy;
+    }
+    return { mx: mx, my: my, sxy: sxy, sxx: sxx, syy: syy };
+  }
+
+  function pearson(xs, ys) {
+    var c = centred(xs, ys);
+    if (!(c.sxx > 0) || !(c.syy > 0)) return null;
+    var r = c.sxy / (Math.sqrt(c.sxx) * Math.sqrt(c.syy));
+    return Math.max(-1, Math.min(1, r));
+  }
+
+  // Average ranks for tied values (1-based).
+  function ranks(a) {
+    var idx = [], i, out = new Array(a.length);
+    for (i = 0; i < a.length; i++) idx.push(i);
+    idx.sort(function (p, q) { return a[p] - a[q]; });
+    i = 0;
+    while (i < idx.length) {
+      var j = i;
+      while (j + 1 < idx.length && a[idx[j + 1]] === a[idx[i]]) j++;
+      var avg = (i + j + 2) / 2;
+      for (var k = i; k <= j; k++) out[idx[k]] = avg;
+      i = j + 1;
+    }
+    return out;
+  }
+
+  function strength(absr) {
+    if (absr < 0.2) return 'very weak';
+    if (absr < 0.4) return 'weak';
+    if (absr < 0.6) return 'moderate';
+    if (absr < 0.8) return 'strong';
+    return 'very strong';
+  }
+
+  function drawPlot(d) {
+    var canvas = $('plot');
+    var ctx = canvas.getContext ? canvas.getContext('2d') : null;
+    if (!ctx) return;
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    var css = getComputedStyle(document.documentElement);
+    var col = function (name, fb) { return css.getPropertyValue(name).trim() || fb; };
+    var accent = col('--accent', '#2563eb'), text = col('--text', '#111827');
+    var muted = col('--muted', '#6b7280'), border = col('--border', '#d1d5db');
+    ctx.font = '12px sans-serif';
+    if (!d) {
+      ctx.fillStyle = muted;
+      ctx.fillText('The scatter plot appears here once you have at least one valid pair.', 44, h / 2);
+      return;
+    }
+    var L = 44, R = w - 16, T = 16, B = h - 32;
+    var xs = d.xs, ys = d.ys, i;
+    var xmin = xs[0], xmax = xs[0], ymin = ys[0], ymax = ys[0];
+    for (i = 1; i < xs.length; i++) {
+      if (xs[i] < xmin) xmin = xs[i];
+      if (xs[i] > xmax) xmax = xs[i];
+      if (ys[i] < ymin) ymin = ys[i];
+      if (ys[i] > ymax) ymax = ys[i];
+    }
+    var rawXmin = xmin, rawXmax = xmax, rawYmin = ymin, rawYmax = ymax;
+    if (xmax === xmin) { xmin -= 1; xmax += 1; }
+    if (ymax === ymin) { ymin -= 1; ymax += 1; }
+    var px = (xmax - xmin) * 0.05, py = (ymax - ymin) * 0.05;
+    xmin -= px; xmax += px; ymin -= py; ymax += py;
+    var sx = function (v) { return L + (v - xmin) / (xmax - xmin) * (R - L); };
+    var sy = function (v) { return B - (v - ymin) / (ymax - ymin) * (B - T); };
+    var axisLabel = function (v) {
+      var a = Math.abs(v);
+      if (a !== 0 && (a >= 1e6 || a < 1e-3)) return v.toExponential(1);
+      return String(Math.round(v * 100) / 100);
+    };
+
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(L, T);
+    ctx.lineTo(L, B);
+    ctx.lineTo(R, B);
+    ctx.stroke();
+
+    ctx.fillStyle = muted;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(axisLabel(rawYmax), L - 6, T);
+    ctx.fillText(axisLabel(rawYmin), L - 6, B);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(axisLabel(rawXmin), sx(rawXmin), B + 6);
+    ctx.fillText(axisLabel(rawXmax), sx(rawXmax), B + 6);
+
+    var c = d.c;
+    if (c.sxx > 0) {
+      var slope = c.sxy / c.sxx;
+      var lineY = function (x) { return c.my + slope * (x - c.mx); };
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(L, T, R - L, B - T);
+      ctx.clip();
+      ctx.strokeStyle = text;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sx(xmin), sy(lineY(xmin)));
+      ctx.lineTo(sx(xmax), sy(lineY(xmax)));
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.fillStyle = accent;
+    ctx.globalAlpha = 0.85;
+    for (i = 0; i < xs.length; i++) {
+      ctx.beginPath();
+      ctx.arc(sx(xs[i]), sy(ys[i]), 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function run() {
+    var xs, ys;
+    try {
+      if ($('mode').value === 'pairs') {
+        var p = parsePairs($('pairs').value);
+        xs = p.xs;
+        ys = p.ys;
+      } else {
+        xs = parseList($('xs').value, 'X');
+        ys = parseList($('ys').value, 'Y');
+        if (xs.length !== ys.length) {
+          throw new Error('X has ' + xs.length + ' values but Y has ' + ys.length + '. The two lists must be the same length.');
+        }
+      }
+    } catch (e) {
+      clearResults();
+      setStatus(e.message, 'err');
+      return;
+    }
+
+    var n = xs.length;
+    if (n === 0) {
+      clearResults();
+      setStatus('Enter at least 3 pairs of values to start, or use Load sample.', '');
+      return;
+    }
+    if (n < 3) {
+      clearResults();
+      setStatus('Need at least 3 pairs. You have ' + n + '.', 'err');
+      return;
+    }
+    if (allSame(xs) || allSame(ys)) {
+      clearResults();
+      setStatus('Correlation is undefined when all X values are identical or all Y values are identical, because there is no variation to compare.', 'err');
+      return;
+    }
+
+    var c = centred(xs, ys);
+    var r = pearson(xs, ys);
+    var rho = pearson(ranks(xs), ranks(ys));
+    var cov = c.sxy / (n - 1);
+
+    $('sN').textContent = String(n);
+    $('sR').textContent = fmt(r, 4);
+    $('sR2').textContent = fmt(r * r, 4);
+    $('sRho').textContent = fmt(rho, 4);
+    $('sCov').textContent = fmt(cov, 4);
+
+    var dir = r > 0 ? 'positive' : 'negative';
+    $('interp').textContent = r === 0
+      ? 'Pearson r is 0, so there is no linear association between X and Y.'
+      : 'Pearson r of ' + fmt(r, 3) + ' indicates a ' + strength(Math.abs(r)) + ' ' + dir + ' linear association.';
+
+    var slope = c.sxy / c.sxx;
+    var intercept = c.my - slope * c.mx;
+    $('plotNote').textContent = 'Least-squares line: y = ' + fmt(intercept, 4) + ' + ' + fmt(slope, 4) + ' x';
+
+    lastData = { xs: xs, ys: ys, c: c };
+    drawPlot(lastData);
+    setStatus('Calculated from ' + n + ' pairs.', 'ok');
+  }
+
+  function showMode() {
+    var cols = $('mode').value === 'columns';
+    $('pairsBox').style.display = cols ? 'none' : '';
+    $('colsBox').style.display = cols ? '' : 'none';
+  }
+
+  $('calc').addEventListener('click', run);
+  ['pairs', 'xs', 'ys'].forEach(function (id) { $(id).addEventListener('input', run); });
+  $('mode').addEventListener('change', function () { showMode(); run(); });
+  $('sample').addEventListener('click', function () {
+    $('mode').value = 'pairs';
+    $('pairs').value = this.getAttribute('data-sample');
+    showMode();
+    run();
+  });
+  window.addEventListener('resize', function () { drawPlot(lastData); });
+
+  showMode();
+  run();
+})();
+</script>

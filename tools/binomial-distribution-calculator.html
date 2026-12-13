@@ -1,0 +1,263 @@
+<div class="tool">
+  <div class="row">
+    <label for="n">Trials (n) <input type="number" id="n" min="1" max="1000" step="1" value="10"></label>
+    <label for="p">Success probability (p) <input type="number" id="p" min="0" max="1" step="any" value="0.5"></label>
+    <label for="k">Successes (k) <input type="number" id="k" min="0" max="1000" step="1" value="5"></label>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="stats">
+    <div class="stat"><b id="pEq">-</b><span>P(X = k)</span></div>
+    <div class="stat"><b id="pLe">-</b><span>P(X &le; k)</span></div>
+    <div class="stat"><b id="pLt">-</b><span>P(X &lt; k)</span></div>
+    <div class="stat"><b id="pGe">-</b><span>P(X &ge; k)</span></div>
+    <div class="stat"><b id="pGt">-</b><span>P(X &gt; k)</span></div>
+    <div class="stat"><b id="mean">-</b><span>Mean (np)</span></div>
+    <div class="stat"><b id="vari">-</b><span>Variance np(1 - p)</span></div>
+    <div class="stat"><b id="sd">-</b><span>Standard deviation</span></div>
+    <div class="stat"><b id="mode">-</b><span>Mode</span></div>
+  </div>
+  <canvas id="chart" role="img" aria-label="Binomial probability bar chart" style="width:100%;height:240px;display:block;margin-top:12px"></canvas>
+  <div style="max-height:360px;overflow:auto;margin-top:12px">
+    <table>
+      <thead><tr><th>k</th><th>P(X = k)</th><th>P(X &le; k)</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</div>
+
+<section class="content">
+<h2>How to use this binomial distribution calculator</h2>
+<ol>
+  <li>Enter <b>n</b>, the number of independent trials, as a whole number from 1 to 1000.</li>
+  <li>Enter <b>p</b>, the probability of success on each trial, as a number from 0 to 1. A fair coin has p = 0.5.</li>
+  <li>Enter <b>k</b>, the number of successes you are interested in, as a whole number from 0 to n.</li>
+</ol>
+<p>Results update as you type. The status line explains any input problem. The table lists the probability of every outcome from 0 to n with a running cumulative total, and the bar chart highlights the bar for your chosen k. The calculation runs in your browser, so the numbers you enter are not sent anywhere.</p>
+
+<h2>What the binomial distribution describes</h2>
+<p>A binomial random variable X counts the successes in n independent trials, where every trial has the same success probability p. Coin flips, pass or fail tests on a batch of items and yes or no survey answers are typical examples. The probability of exactly k successes is C(n, k) &times; p<sup>k</sup> &times; (1 &minus; p)<sup>n &minus; k</sup>, where C(n, k) is the number of ways to choose which k trials succeed. The cumulative probability P(X &le; k) adds up the probabilities for 0 through k.</p>
+<p>For large n the factorials in C(n, k) grow very quickly, so this page works with logarithms. It builds a running table of log factorials, combines the log terms for each k, and then exponentiates the result. This keeps the arithmetic stable for n in the hundreds, where direct factorials would overflow.</p>
+
+<h2>Summary statistics and formulas</h2>
+<p>The mean is n &times; p. The variance is n &times; p &times; (1 &minus; p). This is the exact variance of the binomial distribution itself, not a sample estimate, so no n &minus; 1 correction is applied. The standard deviation is the square root of the variance. The mode is the most likely value of k. It is the whole part of (n + 1) &times; p, and when (n + 1) &times; p is a whole number, both neighbouring values are modes.</p>
+<p>Tail probabilities are computed by adding the individual probabilities directly rather than subtracting from 1. P(X &ge; k) is the sum from k to n, and P(X &gt; k) is the sum from k + 1 to n. Direct summation avoids the loss of precision that subtraction can cause when a tail is very small.</p>
+
+<h2>Common uses and tips</h2>
+<p>Use P(X &ge; k) for questions such as "what is the chance that at least 8 of 10 customers click?", and P(X &le; k) for "at most" questions. Pay attention to strict and inclusive forms: P(X &lt; k) leaves out k itself, while P(X &le; k) includes it. Before you rely on the model, check that the trials really are independent and that p stays constant. If one success changes the chance of the next, or p changes from trial to trial, the binomial model does not fit and another method is needed. The edge cases are handled explicitly: with p = 0, k = 0 is certain, and with p = 1, k = n is certain.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var canvas = $('chart');
+  var ctx = canvas.getContext('2d');
+
+  function fmtProb(x) {
+    if (!isFinite(x)) return '-';
+    if (x === 0) return '0';
+    if (x < 1e-6) return x.toExponential(3);
+    return x.toFixed(6);
+  }
+
+  function fmtNum(x) {
+    if (!isFinite(x)) return '-';
+    return String(Math.round(x * 1e6) / 1e6);
+  }
+
+  function setStatus(msg, cls) {
+    var s = $('status');
+    s.textContent = msg;
+    s.className = cls;
+  }
+
+  function clearOutputs() {
+    var ids = ['pEq', 'pLe', 'pLt', 'pGe', 'pGt', 'mean', 'vari', 'sd', 'mode'];
+    for (var i = 0; i < ids.length; i++) $(ids[i]).textContent = '-';
+    $('rows').textContent = '';
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    canvas.setAttribute('aria-label', 'Binomial probability bar chart: enter valid inputs to see it');
+  }
+
+  function readInputs() {
+    var rawN = $('n').value.trim(), rawP = $('p').value.trim(), rawK = $('k').value.trim();
+    if (rawN === '' || rawP === '' || rawK === '') {
+      return { hint: 'Enter n, p and k to see the results.' };
+    }
+    var n = Number(rawN), p = Number(rawP), k = Number(rawK);
+    if (!Number.isInteger(n) || n < 1 || n > 1000) {
+      return { error: 'n must be a whole number from 1 to 1000.' };
+    }
+    if (!isFinite(p) || p < 0 || p > 1) {
+      return { error: 'p must be a number from 0 to 1.' };
+    }
+    if (!Number.isInteger(k) || k < 0 || k > n) {
+      return { error: 'k must be a whole number from 0 to n.' };
+    }
+    return { n: n, p: p, k: k };
+  }
+
+  // Probabilities for X = 0..n. Each term is computed in log space:
+  // log C(n, i) + i log p + (n - i) log(1 - p), using a running table of log factorials.
+  function pmfArray(n, p) {
+    var pm = new Array(n + 1), lf = new Array(n + 1), i;
+    lf[0] = 0;
+    for (i = 1; i <= n; i++) lf[i] = lf[i - 1] + Math.log(i);
+    if (p === 0) {
+      for (i = 0; i <= n; i++) pm[i] = i === 0 ? 1 : 0;
+      return pm;
+    }
+    if (p === 1) {
+      for (i = 0; i <= n; i++) pm[i] = i === n ? 1 : 0;
+      return pm;
+    }
+    var lp = Math.log(p), lq = Math.log1p(-p);
+    for (i = 0; i <= n; i++) {
+      pm[i] = Math.exp(lf[n] - lf[i] - lf[n - i] + i * lp + (n - i) * lq);
+    }
+    return pm;
+  }
+
+  // Sum of pm[a..b]; an empty range (a > b) gives 0.
+  function sumRange(pm, a, b) {
+    var s = 0;
+    for (var i = a; i <= b; i++) s += pm[i];
+    return Math.min(1, s);
+  }
+
+  function modes(n, p) {
+    if (p === 0) return [0];
+    if (p === 1) return [n];
+    var m = (n + 1) * p, r = Math.round(m), out = [];
+    if (Math.abs(m - r) < 1e-9) {
+      if (r - 1 >= 0) out.push(r - 1);
+      if (r <= n) out.push(r);
+    } else {
+      out.push(Math.floor(m));
+    }
+    return out;
+  }
+
+  function cssVar(name, fallback) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback;
+  }
+
+  function drawChart(pm, n, k, p) {
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth, h = canvas.clientHeight || 240;
+    if (!w) return;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    var accent = cssVar('--accent', '#2563eb');
+    var text = cssVar('--text', '#111111');
+    var muted = cssVar('--muted', '#666666');
+    var border = cssVar('--border', '#cccccc');
+    var pad = { l: 44, r: 8, t: 10, b: 24 };
+    var pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+    var max = 0, i;
+    for (i = 0; i <= n; i++) if (pm[i] > max) max = pm[i];
+    if (!(max > 0)) max = 1;
+
+    var bw = pw / (n + 1);
+    var base = pad.t + ph;
+
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad.l, base + 0.5);
+    ctx.lineTo(pad.l + pw, base + 0.5);
+    ctx.stroke();
+
+    for (i = 0; i <= n; i++) {
+      var bh = (pm[i] / max) * ph;
+      var x = pad.l + i * bw;
+      var gap = bw > 2 ? 1 : 0;
+      ctx.globalAlpha = i === k ? 1 : 0.35;
+      ctx.fillStyle = accent;
+      ctx.fillRect(x + gap / 2, base - bh, Math.max(bw - gap, 1), bh);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.font = '12px sans-serif';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = muted;
+    ctx.textAlign = 'left';
+    ctx.fillText('0', pad.l, base + 4);
+    ctx.textAlign = 'right';
+    ctx.fillText(String(n), pad.l + pw, base + 4);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = text;
+    var kx = pad.l + (k + 0.5) * bw;
+    ctx.fillText('k=' + k, Math.min(Math.max(kx, pad.l + 24), pad.l + pw - 24), base + 4);
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = muted;
+    ctx.fillText(fmtProb(max), pad.l - 6, pad.t);
+
+    canvas.setAttribute('aria-label', 'Binomial probability bar chart for n = ' + n + ', p = ' + p +
+      ', highlighting k = ' + k + ' where P(X = k) = ' + fmtProb(pm[k]));
+  }
+
+  function update() {
+    var r = readInputs();
+    if (r.hint) {
+      clearOutputs();
+      setStatus(r.hint, 'status');
+      return;
+    }
+    if (r.error) {
+      clearOutputs();
+      setStatus(r.error, 'status err');
+      return;
+    }
+
+    var n = r.n, p = r.p, k = r.k;
+    var pm = pmfArray(n, p);
+
+    $('pEq').textContent = fmtProb(pm[k]);
+    $('pLe').textContent = fmtProb(sumRange(pm, 0, k));
+    $('pLt').textContent = fmtProb(sumRange(pm, 0, k - 1));
+    $('pGe').textContent = fmtProb(sumRange(pm, k, n));
+    $('pGt').textContent = fmtProb(sumRange(pm, k + 1, n));
+
+    var mean = n * p, variance = n * p * (1 - p);
+    $('mean').textContent = fmtNum(mean);
+    $('vari').textContent = fmtNum(variance);
+    $('sd').textContent = fmtNum(Math.sqrt(variance));
+    $('mode').textContent = modes(n, p).join(' and ');
+
+    var tbody = $('rows');
+    tbody.textContent = '';
+    var cum = 0;
+    for (var i = 0; i <= n; i++) {
+      cum += pm[i];
+      var tr = document.createElement('tr');
+      if (i === k) {
+        tr.style.fontWeight = 'bold';
+        tr.style.background = 'rgba(128,128,128,0.2)';
+      }
+      var cells = [String(i), fmtProb(pm[i]), fmtProb(Math.min(1, cum))];
+      for (var c = 0; c < cells.length; c++) {
+        var td = document.createElement('td');
+        td.textContent = cells[c];
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+
+    drawChart(pm, n, k, p);
+    setStatus('Distribution for n = ' + n + ', p = ' + p + ', k = ' + k + '. Probabilities use log-space arithmetic.', 'status ok');
+  }
+
+  ['n', 'p', 'k'].forEach(function (id) {
+    $(id).addEventListener('input', update);
+    $(id).addEventListener('change', update);
+  });
+  window.addEventListener('resize', update);
+  update();
+})();
+</script>

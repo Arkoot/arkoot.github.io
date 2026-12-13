@@ -73,3 +73,9 @@ The check script rejects the text `http://` or `https://` anywhere inside `<scri
 
 ## Node is available for syntax checks
 `validate_util.py` finds Node automatically, so it will also catch JavaScript syntax errors. Keep all logic inside the one IIFE script.
+
+## Charts and canvas
+No chart libraries. Draw with a `<canvas>` 2D context. Set the canvas pixel size from its CSS width (`canvas.width = canvas.clientWidth * devicePixelRatio`) and redraw on input. Read theme colors with `getComputedStyle(document.documentElement).getPropertyValue('--accent')` (also `--text`, `--muted`, `--border`) so charts work in dark mode. Give every chart an `aria-label` and show the key numbers as text too.
+
+## Numeric accuracy
+For statistics, use numerically stable formulas (two-pass variance, log-gamma for big factorials) and say which formula/method you used on the page (for example "sample standard deviation, n-1"). Format results with sensible rounding and never show NaN or Infinity: show a clear message instead.

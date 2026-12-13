@@ -1,0 +1,283 @@
+<div class="tool">
+  <label for="input">Your numbers (comma, space or new line separated)</label>
+  <textarea id="input" rows="5" placeholder="2, 4, 4, 4, 5, 5, 7, 9" aria-describedby="status"></textarea>
+  <div class="row">
+    <button class="primary" id="sample" data-sample="2,4,4,4,5,5,7,9">Load example</button>
+    <button id="clear">Clear</button>
+    <button id="copy">Copy results as text</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="stats" id="results"></div>
+  <h3>Histogram (Sturges bins)</h3>
+  <canvas id="hist" aria-label="Histogram: no data yet" style="width:100%;height:200px;display:block"></canvas>
+</div>
+
+<section class="content">
+<h2>How to use the descriptive statistics calculator</h2>
+<ol>
+  <li>Type or paste your numbers into the box. Commas, spaces, tabs and new lines all work as separators, and blank entries are ignored.</li>
+  <li>The results update as you type. If an entry is not a number, the status line names the first one that is wrong, so you can fix it.</li>
+  <li>Use <b>Load example</b> to try the set 2, 4, 4, 4, 5, 5, 7, 9. Its mean is 5, its median is 4.5 and its population standard deviation is 2.</li>
+  <li>Use <b>Copy results as text</b> to paste the full list of results into a report, spreadsheet or email.</li>
+</ol>
+
+<h2>What the calculator measures and how</h2>
+<p>Descriptive statistics summarise a list of numbers with a small set of values. The count, sum, mean and median describe the middle of the data. The minimum, maximum and range describe its spread at the extremes. The variance and standard deviation describe how far values typically sit from the mean. The calculator computes the mean first, then a second pass over the data calculates the squared deviations. This two-pass method is more numerically stable than the one-pass shortcut, which can lose precision when values are large and close together.</p>
+<p>Both population and sample versions are shown. The population variance divides the sum of squared deviations by n. The sample variance divides by n minus 1, which corrects for the fact that a sample tends to understate the spread of the whole population. The standard error of the mean is the sample standard deviation divided by the square root of n.</p>
+<p>Quartiles use linear interpolation, the same method as Excel's QUARTILE.INC function. The interquartile range is Q3 minus Q1. Skewness uses the adjusted Fisher-Pearson formula, and excess kurtosis uses the sample-adjusted formula. Skewness needs at least three values and excess kurtosis needs at least four, and the page shows n/a when there are too few values or when every value is the same.</p>
+
+<h2>Common uses and examples</h2>
+<p>Students use the calculator to check homework on averages and standard deviations. Analysts use it to summarise survey answers, test scores, response times or sales figures before they make a chart. Quality teams use the coefficient of variation to compare how consistent two processes are when their means differ. The outlier sections flag values that deserve a second look. The 1.5 times IQR rule finds values beyond the quartile fences, and the absolute z-score rule flags values more than three sample standard deviations from the mean.</p>
+<p>The histogram groups the values into bins chosen by Sturges' rule, which uses one more than the base-2 logarithm of n, rounded up. It gives a quick view of the shape. A long tail on one side usually matches a skewness value far from zero.</p>
+
+<h2>Tips and pitfalls</h2>
+<ul>
+  <li>Decide whether your data is a sample or the whole population before you pick a standard deviation. When in doubt, the sample version is the safer choice.</li>
+  <li>The mean is pulled by extreme values, while the median is not. If the two differ a lot, look at the outliers and the histogram before you report the mean alone.</li>
+  <li>Mode is reported as "no mode" when every value appears once. When several values tie for the highest count, all of them are listed.</li>
+  <li>Results are rounded to ten significant digits for display. The calculation itself uses full precision.</li>
+  <li>Everything runs in your browser. Your numbers are not uploaded or stored.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+  var lastVals = null, lastText = '';
+
+  function fmt(x) {
+    if (typeof x !== 'number' || !isFinite(x)) return 'n/a';
+    return String(parseFloat(x.toPrecision(10)));
+  }
+
+  function parseInput(raw) {
+    var tokens = raw.split(/[\s,]+/).filter(function (t) { return t !== ''; });
+    var vals = [];
+    for (var i = 0; i < tokens.length; i++) {
+      if (!NUM.test(tokens[i])) {
+        return { error: 'Entry ' + (i + 1) + ' ("' + tokens[i] + '") is not a number. Fix it to see the results.' };
+      }
+      var v = parseFloat(tokens[i]);
+      if (!isFinite(v)) return { error: 'Entry ' + (i + 1) + ' is too large to handle.' };
+      vals.push(v);
+    }
+    return { vals: vals };
+  }
+
+  // Linear interpolation between order statistics (Excel QUARTILE.INC method).
+  function quantile(sorted, p) {
+    var h = (sorted.length - 1) * p, lo = Math.floor(h), hi = Math.ceil(h);
+    return sorted[lo] + (h - lo) * (sorted[hi] - sorted[lo]);
+  }
+
+  function compute(vals) {
+    var n = vals.length;
+    var sorted = vals.slice().sort(function (a, b) { return a - b; });
+    var sum = 0, i;
+    for (i = 0; i < n; i++) sum += vals[i];
+    if (!isFinite(sum)) return { error: 'The sum is too large to handle.' };
+
+    // Two-pass: mean first, then squared deviations and higher moments.
+    var mean = sum / n, ss = 0, c3 = 0, c4 = 0;
+    for (i = 0; i < n; i++) {
+      var d = vals[i] - mean, d2 = d * d;
+      ss += d2; c3 += d2 * d; c4 += d2 * d2;
+    }
+    var m2 = ss / n, m3 = c3 / n, m4 = c4 / n;
+    var popVar = m2, sampVar = n > 1 ? ss / (n - 1) : NaN;
+    var popSD = Math.sqrt(popVar), sampSD = Math.sqrt(sampVar);
+    var sem = n > 1 ? sampSD / Math.sqrt(n) : NaN;
+
+    // Mode(s): runs over the sorted values.
+    var maxRun = 0, modes = [], runs = [];
+    for (i = 0; i < n;) {
+      var j = i;
+      while (j < n && sorted[j] === sorted[i]) j++;
+      runs.push({ v: sorted[i], c: j - i });
+      if (j - i > maxRun) maxRun = j - i;
+      i = j;
+    }
+    if (maxRun > 1) {
+      for (i = 0; i < runs.length; i++) if (runs[i].c === maxRun) modes.push(fmt(runs[i].v));
+    }
+    var modeText = modes.length ? modes.join(', ') + ' (each appears ' + maxRun + ' times)' : 'no mode';
+
+    var min = sorted[0], max = sorted[n - 1];
+    var med = quantile(sorted, 0.5), q1 = quantile(sorted, 0.25), q3 = quantile(sorted, 0.75);
+    var iqr = q3 - q1;
+
+    var skew = n >= 3 && popVar > 0 ? (m3 / Math.pow(popVar, 1.5)) * Math.sqrt(n * (n - 1)) / (n - 2) : NaN;
+    var kurt = NaN;
+    if (n >= 4 && popVar > 0) {
+      var g2 = m4 / (popVar * popVar) - 3;
+      kurt = ((n + 1) * g2 + 6) * (n - 1) / ((n - 2) * (n - 3));
+    }
+    var cv = mean !== 0 && sampSD === sampSD ? (sampSD / Math.abs(mean)) * 100 : NaN;
+
+    var lowFence = q1 - 1.5 * iqr, highFence = q3 + 1.5 * iqr;
+    var iqrOut = [], zOut = [];
+    for (i = 0; i < n; i++) {
+      if (vals[i] < lowFence || vals[i] > highFence) iqrOut.push(fmt(vals[i]));
+    }
+    if (sampSD > 0 && isFinite(sampSD)) {
+      for (i = 0; i < n; i++) {
+        if (Math.abs(vals[i] - mean) / sampSD > 3) zOut.push(fmt(vals[i]));
+      }
+    }
+    var zText = sampSD > 0 && isFinite(sampSD) ? (zOut.length ? zOut.join(', ') : 'none') : 'n/a (no spread)';
+
+    var rows = [
+      ['Count (n)', String(n)],
+      ['Sum', fmt(sum)],
+      ['Mean', fmt(mean)],
+      ['Median', fmt(med)],
+      ['Mode(s)', modeText],
+      ['Minimum', fmt(min)],
+      ['Maximum', fmt(max)],
+      ['Range (max - min)', fmt(max - min)],
+      ['Population variance (divide by n)', fmt(popVar)],
+      ['Sample variance (divide by n - 1)', n > 1 ? fmt(sampVar) : 'n/a (needs 2+ values)'],
+      ['Population standard deviation', fmt(popSD)],
+      ['Sample standard deviation (n - 1)', n > 1 ? fmt(sampSD) : 'n/a (needs 2+ values)'],
+      ['Standard error of the mean (sample SD / sqrt n)', n > 1 ? fmt(sem) : 'n/a (needs 2+ values)'],
+      ['Q1 (QUARTILE.INC, linear interpolation)', fmt(q1)],
+      ['Q3 (QUARTILE.INC, linear interpolation)', fmt(q3)],
+      ['IQR (Q3 - Q1)', fmt(iqr)],
+      ['Five-number summary (min / Q1 / median / Q3 / max)', [min, q1, med, q3, max].map(fmt).join(' / ')],
+      ['Skewness (adjusted Fisher-Pearson)', n < 3 ? 'n/a (needs 3+ values)' : fmt(skew)],
+      ['Excess kurtosis (sample-adjusted)', n < 4 ? 'n/a (needs 4+ values)' : fmt(kurt)],
+      ['Coefficient of variation (sample SD / |mean|)', isFinite(cv) ? fmt(cv) + ' %' : 'n/a'],
+      ['Outlier fences (1.5 x IQR)', fmt(lowFence) + ' to ' + fmt(highFence)],
+      ['Outliers by 1.5 x IQR rule', iqrOut.length ? iqrOut.join(', ') : 'none'],
+      ['Outliers by |z| > 3 (sample SD)', zText]
+    ];
+    return { n: n, rows: rows, min: min, max: max };
+  }
+
+  function css(name, fallback) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback;
+  }
+
+  function draw(vals) {
+    var c = $('hist'), g = c.getContext('2d');
+    var dpr = window.devicePixelRatio || 1;
+    var w = c.clientWidth || 600, h = 200;
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    if (!vals || vals.length === 0) {
+      c.setAttribute('aria-label', 'Histogram: no data yet');
+      return;
+    }
+    var n = vals.length, lo = vals[0], hi = vals[0], i;
+    for (i = 1; i < n; i++) { if (vals[i] < lo) lo = vals[i]; if (vals[i] > hi) hi = vals[i]; }
+    var k = lo === hi ? 1 : Math.ceil(Math.log2(n)) + 1;   // Sturges
+    var binW = (hi - lo) / k, counts = [], maxC = 0;
+    for (i = 0; i < k; i++) counts.push(0);
+    for (i = 0; i < n; i++) {
+      var idx = lo === hi ? 0 : Math.min(k - 1, Math.floor((vals[i] - lo) / binW));
+      counts[idx]++;
+      if (counts[idx] > maxC) maxC = counts[idx];
+    }
+    var padX = 10, top = 10, plotW = w - 2 * padX, plotH = h - 38;
+    var bw = plotW / k;
+    var accent = css('--accent', '#2563eb'), muted = css('--muted', '#666'), border = css('--border', '#ccc');
+    for (i = 0; i < k; i++) {
+      var bh = counts[i] / maxC * plotH;
+      g.fillStyle = accent;
+      g.fillRect(padX + i * bw + 1, top + plotH - bh, Math.max(bw - 2, 1), bh);
+    }
+    g.strokeStyle = border;
+    g.beginPath();
+    g.moveTo(padX, top + plotH + 0.5);
+    g.lineTo(w - padX, top + plotH + 0.5);
+    g.stroke();
+    g.fillStyle = muted;
+    g.font = '12px sans-serif';
+    g.textBaseline = 'top';
+    g.textAlign = 'left';
+    g.fillText(fmt(lo), padX, top + plotH + 6);
+    g.textAlign = 'right';
+    g.fillText(fmt(hi), w - padX, top + plotH + 6);
+    c.setAttribute('aria-label', 'Histogram of ' + n + ' values from ' + fmt(lo) + ' to ' + fmt(hi) +
+      ' in ' + k + ' bins. Counts per bin: ' + counts.join(', ') + '.');
+  }
+
+  function render(r) {
+    var html = '', text = [];
+    for (var i = 0; i < r.rows.length; i++) {
+      html += '<div class="stat"><span>' + r.rows[i][0] + '</span><b>' + r.rows[i][1] + '</b></div>';
+      text.push(r.rows[i][0] + ': ' + r.rows[i][1]);
+    }
+    $('results').innerHTML = html;
+    lastText = text.join('\n');
+  }
+
+  function clearResults() {
+    $('results').innerHTML = '';
+    lastText = '';
+    lastVals = null;
+    draw(null);
+  }
+
+  function setStatus(msg, cls) {
+    var out = $('status');
+    out.textContent = msg;
+    out.className = cls;
+  }
+
+  function update() {
+    var raw = $('input').value;
+    if (raw.trim() === '') {
+      clearResults();
+      setStatus('Type or paste some numbers to see the results.', 'status');
+      return;
+    }
+    var p = parseInput(raw);
+    if (p.error) {
+      clearResults();
+      setStatus(p.error, 'status err');
+      return;
+    }
+    if (p.vals.length === 0) {
+      clearResults();
+      setStatus('No numbers found. Separate values with commas, spaces or new lines.', 'status');
+      return;
+    }
+    var r = compute(p.vals);
+    if (r.error) {
+      clearResults();
+      setStatus(r.error, 'status err');
+      return;
+    }
+    lastVals = p.vals;
+    render(r);
+    draw(p.vals);
+    setStatus('Results for ' + r.n + ' value' + (r.n === 1 ? '' : 's') + '.', 'status ok');
+  }
+
+  $('input').addEventListener('input', update);
+  $('sample').addEventListener('click', function () {
+    $('input').value = this.getAttribute('data-sample');
+    update();
+  });
+  $('clear').addEventListener('click', function () {
+    $('input').value = '';
+    update();
+  });
+  $('copy').addEventListener('click', function () {
+    if (!lastText) { setStatus('Nothing to copy yet. Enter some numbers first.', 'status err'); return; }
+    if (!navigator.clipboard) { setStatus('Clipboard is not available in this browser.', 'status err'); return; }
+    navigator.clipboard.writeText(lastText).then(function () {
+      setStatus('Results copied to the clipboard.', 'status ok');
+    }, function () {
+      setStatus('Could not copy. Select the results and copy them manually.', 'status err');
+    });
+  });
+  window.addEventListener('resize', function () { if (lastVals) draw(lastVals); });
+  draw(null);
+})();
+</script>

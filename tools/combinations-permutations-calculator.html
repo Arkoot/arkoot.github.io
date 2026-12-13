@@ -1,0 +1,209 @@
+<div class="tool">
+  <div class="row">
+    <label>n (total items) <input type="text" id="n" inputmode="numeric" placeholder="10" autocomplete="off" style="max-width:140px"></label>
+    <label>r (items chosen) <input type="text" id="r" inputmode="numeric" placeholder="3" autocomplete="off" style="max-width:140px"></label>
+    <button class="primary" id="calc">Calculate</button>
+  </div>
+  <div id="status" class="status" role="status" aria-live="polite">Enter a whole number for n and for r to see the results.</div>
+  <div id="out"></div>
+</div>
+
+<section class="content">
+<h2>How to use the calculator</h2>
+<p>Type a whole number for <b>n</b>, the total number of items in your set, and a whole number for <b>r</b>, how many items you pick from it. Both values can be from 0 to 1000. The results update as you type, or you can press <b>Calculate</b>.</p>
+<p>Each result shows its formula with your numbers filled in, the exact value, the number of digits and, for long values, the scientific notation. Very large values are shown in full inside a scrollable box, and the <b>Copy full number</b> button copies the plain digits. When r is greater than n, the rows that need r to be at most n are marked as not defined, while the repetition rows still give an answer, because an item can be picked more than once.</p>
+
+<h2>Permutations and combinations explained</h2>
+<p>A permutation is an ordered arrangement. If ten runners compete for gold, silver and bronze, each different order of winners is a different result, so the count is nPr. A combination is an unordered selection. Choosing three people for a committee gives the same committee whatever order you name them in, so the count is nCr.</p>
+<p>Without repetition, each item can be used once. With repetition, the same item can be picked again. A four-digit PIN is an ordered choice with repetition, because the digit 4 can appear twice. Buying three donuts from a shop with ten kinds, where you may take several of one kind, is an unordered choice with repetition, and it is counted by C(n + r − 1, r).</p>
+
+<h2>Worked examples</h2>
+<p><b>Lottery.</b> A game where you pick 6 different numbers from 1 to 49 and the order does not matter. The count is 49 choose 6, which is 13,983,816. A single ticket therefore has about a 1 in 14 million chance of matching every number.</p>
+<p><b>Passwords.</b> A four-digit PIN where each digit can be 0 to 9 and digits may repeat gives 10^4 = 10,000 possibilities. An eight-character password built from 62 letters and digits, where order matters and characters may repeat, gives 62^8 = 218,340,105,584,896 possibilities.</p>
+<p><b>Team selection.</b> Choosing 3 people from 12 for a committee, where the roles are the same, is 12 choose 3 = 220. Choosing a president, a vice president and a secretary from the same 12 people, where the roles differ, is 12 P 3 = 1,320.</p>
+
+<h2>Tips and pitfalls</h2>
+<p>All results are exact. The calculator uses integer arithmetic in the browser, not floating-point estimates, so a factorial of 1000 is shown in full with all of its digits. Regular floating-point math overflows quickly for large factorials, which is why this tool does not rely on it.</p>
+<p>Only whole numbers are accepted. Decimals, negative numbers and letters are rejected with a message in the status line. The limit of 1000 for n and r keeps the output readable, and with repetition the result grows very fast as r increases.</p>
+<p>By definition 0! = 1, so choosing 0 items from any set gives exactly one way. Scientific notation is rounded to six significant digits, but the copy button always gives the complete number. Your numbers are processed only in your browser and are not sent anywhere.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var MAX = 1000;
+  var nIn = $('n'), rIn = $('r'), status = $('status'), out = $('out');
+
+  function parse(text, label) {
+    var s = text.trim();
+    if (s === '') return null;
+    if (!/^\d+$/.test(s)) return { error: label + ': use whole numbers only (0, 1, 2, ...), without decimals, signs or letters.' };
+    var v = parseInt(s, 10);
+    if (v > MAX) return { error: label + ': values above ' + MAX + ' are not supported.' };
+    return { value: v };
+  }
+
+  function big(x) { return BigInt(x); }
+
+  function fact(k) {
+    var f = big(1);
+    for (var i = 2; i <= k; i++) f *= big(i);
+    return f;
+  }
+
+  // n × (n-1) × ... × (n-r+1), exact
+  function perm(n, r) {
+    var p = big(1);
+    for (var i = 0; i < r; i++) p *= big(n - i);
+    return p;
+  }
+
+  // C(n, r) built multiplicatively; each step stays an exact integer
+  function comb(n, r) {
+    if (r < 0 || r > n) return big(0);
+    var k = Math.min(r, n - r), c = big(1);
+    for (var i = 1; i <= k; i++) c = c * big(n - k + i) / big(i);
+    return c;
+  }
+
+  // n^r, exact (0^0 = 1)
+  function power(n, r) {
+    var p = big(1), b = big(n);
+    for (var i = 0; i < r; i++) p *= b;
+    return p;
+  }
+
+  function group(s) {
+    return s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  // Product text such as "10 × 9 × 8", abbreviated for long products
+  function terms(top, count) {
+    if (count === 0) return '1';
+    var list = [];
+    for (var i = 0; i < count; i++) list.push(String(top - i));
+    if (count > 6) list = list.slice(0, 3).concat(['...'], list.slice(-2));
+    return list.join(' × ');
+  }
+
+  function sci(s) {
+    if (s.length < 7) return '';
+    var m = (s.charAt(0) + '.' + s.slice(1, 7)).replace(/\.?0+$/, '');
+    return m + ' × 10^' + (s.length - 1);
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function section(title) {
+    var s = el('div', 'result');
+    s.appendChild(el('h3', '', title));
+    out.appendChild(s);
+    return s;
+  }
+
+  function note(sec, text) {
+    sec.appendChild(el('p', '', text));
+  }
+
+  function stat(value, label) {
+    var d = el('div', 'stat');
+    d.appendChild(el('b', '', value));
+    d.appendChild(el('span', '', label));
+    return d;
+  }
+
+  function copy(text, btn) {
+    try {
+      navigator.clipboard.writeText(text).then(function () {
+        btn.textContent = 'Copied';
+      }, function () {
+        btn.textContent = 'Copy failed';
+      });
+    } catch (e) {
+      btn.textContent = 'Copy failed';
+    }
+  }
+
+  function value(sec, formula, bigValue) {
+    var s = bigValue.toString();
+    sec.appendChild(el('p', '', formula));
+    var box = el('div', '', group(s));
+    box.style.cssText = 'max-height:8em;overflow:auto;word-break:break-all;font-family:monospace;border:1px solid var(--border);border-radius:6px;padding:8px';
+    box.setAttribute('tabindex', '0');
+    sec.appendChild(box);
+    var stats = el('div', 'stats');
+    stats.appendChild(stat(String(s.length), s.length === 1 ? 'digit' : 'digits'));
+    var sc = sci(s);
+    if (sc) stats.appendChild(stat(sc, 'scientific notation'));
+    sec.appendChild(stats);
+    var btn = el('button', '', 'Copy full number');
+    btn.onclick = function () { copy(s, btn); };
+    sec.appendChild(btn);
+  }
+
+  function update() {
+    var pn = parse(nIn.value, 'n'), pr = parse(rIn.value, 'r');
+    out.textContent = '';
+    if (pn === null || pr === null) {
+      status.className = 'status';
+      status.textContent = 'Enter a whole number for n and for r to see the results.';
+      return;
+    }
+    if (pn.error || pr.error) {
+      status.className = 'status err';
+      status.textContent = pn.error || pr.error;
+      return;
+    }
+    var n = pn.value, r = pr.value;
+    status.className = 'status ok';
+    status.textContent = 'Results for n = ' + n + ' and r = ' + r + '. All values are exact.';
+
+    var s1 = section('Factorial: n!');
+    note(s1, 'n! = n × (n − 1) × ... × 1, with 0! = 1');
+    value(s1, n + '! = ' + terms(n, n), fact(n));
+
+    var s2 = section('nPr: ordered, no repetition');
+    note(s2, 'nPr = n! / (n − r)! = n × (n − 1) × ... × (n − r + 1)');
+    if (r > n) {
+      note(s2, 'Not defined: r is greater than n, so there are not enough items to pick without repetition.');
+    } else {
+      value(s2, n + '! / ' + (n - r) + '! = ' + terms(n, r), perm(n, r));
+    }
+
+    var s3 = section('nCr: unordered, no repetition');
+    note(s3, 'nCr = n! / (r! × (n − r)!)');
+    if (r > n) {
+      note(s3, 'Not defined: r is greater than n, so there are not enough items to pick without repetition.');
+    } else {
+      var k = Math.min(r, n - r);
+      value(s3, '(' + terms(n, k) + ') / (' + terms(k, k) + ') = C(' + n + ', ' + r + ')', comb(n, r));
+    }
+
+    var s4 = section('n^r: ordered, with repetition');
+    note(s4, 'n^r = n × n × ... × n (r times)');
+    value(s4, n + '^' + r + (r === 0 ? ' (0^0 = 1 by convention)' : ''), power(n, r));
+
+    var s5 = section('nCr with repetition: unordered, repetition allowed');
+    note(s5, 'C(n + r − 1, r) = (n + r − 1)! / (r! × (n − 1)!)');
+    if (n === 0 && r > 0) {
+      note(s5, 'Not defined in practice: with 0 items there is nothing to choose, so the count is 0.');
+      value(s5, '0 choose ' + r + ' with repetition', big(0));
+    } else if (n === 0) {
+      value(s5, 'r = 0: exactly one empty selection', big(1));
+    } else {
+      var m = n + r - 1;
+      value(s5, '(' + m + ')! / (' + r + '! × ' + (n - 1) + '!) = C(' + m + ', ' + r + ')', comb(m, r));
+    }
+  }
+
+  nIn.addEventListener('input', update);
+  rIn.addEventListener('input', update);
+  $('calc').onclick = update;
+  update();
+})();
+</script>
