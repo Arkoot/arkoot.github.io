@@ -47,3 +47,19 @@ Regex tester, text diff checker, remove duplicate lines, lorem ipsum generator, 
 - Shipping a util every few hours may look like low-quality content to Google. Start at about 4 per day.
 - A `github.io` domain ranks fine but looks less trusted. A cheap custom domain later would help.
 - AdSense approval needs original content and the privacy page.
+
+## Status update (2026-12-13, later)
+- Live: https://srishidev10.github.io/ai-built-utils/ (GitHub Pages, public repo `srishidev10/ai-built-utils`). 15 utils.
+- Agent loop proven by hand once (Sonnet planned, Haiku built the Regex Tester, ~75k Haiku tokens, ~1 min).
+- `.github/workflows/agent.yml` exists but is **disabled** (`gh workflow disable agent.yml`) until the token budget below is built. Re-enable with `gh workflow enable agent.yml`.
+
+## Token budget plan (to do later, waiting on the user's limit)
+Facts: Pro has a 5-hour window and a weekly pool, not a daily token limit. The pipeline can't read the live plan percentage, so the cap is a token budget calibrated by measurement.
+
+1. **Calibrate.** Read weekly usage before, run 2-3 features, read again. Result: % of the week per feature.
+2. **Decide the limit** with the user, e.g. "the site may use at most X% of the weekly pool", leaving the rest for personal work. Convert to a daily token budget.
+3. **Log usage.** After each agent run, append `{time, slug, tokens}` to `usage-log.json` (from the action's execution output).
+4. **Gate.** Add a first step to `agent.yml`: sum the last 24h from the log; if over budget, skip the run. Cron becomes hourly; the gate spreads the work.
+5. **Per-run cap.** Keep `--max-turns` low, keep specs short, Haiku does the building.
+6. **Auth choice.** API key with a hard spend cap in the Anthropic Console isolates personal usage exactly. Subscription token (`claude setup-token`) shares the personal pool, so the gate is the only protection.
+7. Set the secret (`gh secret set ...`), run once by hand, check the result, then re-enable the schedule.
