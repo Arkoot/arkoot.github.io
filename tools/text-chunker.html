@@ -1,0 +1,338 @@
+<div class="tool">
+  <label for="in">Text to split</label>
+  <textarea id="in" placeholder="Paste the document you want to chunk for retrieval..."></textarea>
+  <div class="row">
+    <label for="strategy">Strategy</label>
+    <select id="strategy">
+      <option value="chars" selected>Fixed characters</option>
+      <option value="tokens">Estimated tokens (chars / 4)</option>
+      <option value="sentences">By sentences</option>
+      <option value="paragraphs">By paragraphs</option>
+    </select>
+    <label for="size" id="size-label">Chunk size (characters)</label>
+    <input type="number" id="size" min="1" step="1" value="300">
+    <label for="overlap" id="overlap-label">Overlap (characters)</label>
+    <input type="number" id="overlap" min="0" step="1" value="50">
+    <label><input type="checkbox" id="nosplit"> Avoid splitting words (fixed windows)</label>
+  </div>
+  <div class="row">
+    <button id="sample" type="button">Load 1000-character sample</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="stats">
+    <div class="stat"><b id="count">0</b><span>Chunks</span></div>
+    <div class="stat"><b id="avg">0</b><span>Average size (chars)</span></div>
+    <div class="stat"><b id="max">0</b><span>Max size (chars)</span></div>
+  </div>
+  <div class="row">
+    <label for="fmt">Export format</label>
+    <select id="fmt">
+      <option value="json" selected>JSON array</option>
+      <option value="jsonl">JSONL (one object per line)</option>
+    </select>
+    <button id="copy" type="button">Copy</button>
+    <button id="download" type="button">Download</button>
+  </div>
+  <div id="cards" aria-label="Chunk previews"></div>
+</div>
+
+<section class="content">
+<h2>How to use the text chunker</h2>
+<p>Paste or type the document you want to prepare for retrieval into the box, choose a strategy, and set the chunk size and overlap. The preview updates as you change any setting. Each chunk appears as a card showing its number, its start and end offsets in the original text, its character count and an estimated token count. Text that is repeated from the previous chunk is shaded, so you can see exactly where neighbouring chunks overlap. When the result looks right, copy the chunks as a JSON array or as JSONL (one object per line), or download the file and load it into your indexing script. Nothing you paste is uploaded, because the splitting runs entirely in your browser.</p>
+
+<h2>What chunking means and how each strategy works</h2>
+<p>Retrieval augmented generation (RAG) systems split long documents into smaller pieces, convert each piece into an embedding, and fetch the most relevant pieces when a question arrives. Chunks that are too large can mix several ideas, which makes them harder to match against a question. Chunks that are too small can lose the surrounding context needed to answer. Overlap repeats a small amount of text at the boundary between two chunks, so a sentence that falls across a cut still appears whole in at least one chunk.</p>
+<ul>
+  <li><b>Fixed characters</b> windows start at offset 0 and move forward by the chunk size minus the overlap. The last chunk ends at the end of the text, so nothing is left uncovered.</li>
+  <li><b>Estimated tokens</b> uses the same windows, but sizes are measured in tokens using the common rule of thumb of about four characters per token of English text. It is an estimate, not the exact count from any particular model's tokenizer.</li>
+  <li><b>By sentences</b> and <b>By paragraphs</b> pack whole units up to the maximum size in characters. The overlap carries over the last whole sentences or paragraphs that fit inside the overlap length. A single unit longer than the maximum is split into pieces with no overlap.</li>
+</ul>
+
+<h2>Common uses and examples</h2>
+<p>Fixed character windows are a good starting point for quick experiments, or for text with no clear structure such as logs, transcripts or scraped pages. Sentence packing suits articles, reports and documentation, where each chunk should read as a complete thought. Paragraph packing works well for structured documents in which each paragraph covers a single topic. As a worked example, a 1,000 character text with a chunk size of 300 and an overlap of 50 produces four chunks that start at offsets 0, 250, 500 and 750. Each chunk after the first repeats the last 50 characters of the chunk before it. You can load this exact case with the sample button and check the numbers yourself.</p>
+
+<h2>Tips and pitfalls</h2>
+<p>Turn on avoid splitting words when you use fixed windows, so that chunks begin and end at spaces rather than in the middle of a word. Character counts use the length of the text as JavaScript measures it, so some emoji and symbols count as two characters. The overlap must be smaller than the chunk size, otherwise the window could never move forward, and the tool will ask you to fix it. A larger overlap can help a question match content near a boundary, but it stores more duplicate text and costs more to embed. Sentence detection relies on punctuation, so abbreviations such as e.g. or a version number can end a sentence early. Check a few chunks by eye, especially where a table, code block or list was split, because a boundary that looks harmless to a parser can separate a value from its label.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var input = $('in');
+  var strategyEl = $('strategy');
+  var sizeEl = $('size');
+  var overlapEl = $('overlap');
+  var nosplitEl = $('nosplit');
+  var statusEl = $('status');
+  var cardsEl = $('cards');
+  var fmtEl = $('fmt');
+  var MAX_CARDS = 200;
+  var chunks = [];
+
+  function setStatus(msg, kind) {
+    statusEl.textContent = msg;
+    statusEl.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function isSpace(ch) {
+    return ch === '' || /\s/.test(ch);
+  }
+
+  // Fixed windows: start += size - overlap, last chunk ends at the text end.
+  function splitFixed(text, size, ov, avoid) {
+    var len = text.length;
+    var step = size - ov;
+    var out = [];
+    var s = 0;
+    while (true) {
+      var nominalEnd = Math.min(s + size, len);
+      var st = s;
+      var e = nominalEnd;
+      if (avoid) {
+        if (nominalEnd < len) {
+          var seg = text.slice(s, nominalEnd);
+          var lastSpace = seg.search(/\s\S*$/);
+          if (lastSpace > 0) e = s + lastSpace;
+        }
+        if (s > 0 && !isSpace(text.charAt(s - 1)) && !isSpace(text.charAt(s))) {
+          var rest = text.slice(s, e);
+          var firstSpace = rest.search(/\s/);
+          if (firstSpace >= 0) {
+            st = s + firstSpace;
+            while (st < e && isSpace(text.charAt(st))) st++;
+          }
+        }
+      }
+      if (st < e && text.slice(st, e).trim()) out.push({ s: st, e: e });
+      if (nominalEnd >= len) break;
+      s += step;
+    }
+    return out;
+  }
+
+  function addUnit(out, idx, raw) {
+    var trimmedStart = raw.replace(/^\s+/, '');
+    var trimmed = trimmedStart.replace(/\s+$/, '');
+    if (!trimmed) return;
+    var s = idx + (raw.length - trimmedStart.length);
+    out.push({ s: s, e: s + trimmed.length });
+  }
+
+  function sentenceUnits(text) {
+    var out = [];
+    var re = /[^.!?]*[.!?]+["')\]]*|[^.!?]+$/g;
+    var m;
+    while ((m = re.exec(text))) addUnit(out, m.index, m[0]);
+    return out;
+  }
+
+  function paragraphUnits(text) {
+    var out = [];
+    var re = /\S[\s\S]*?(?=\n\s*\n|$)/g;
+    var m;
+    while ((m = re.exec(text))) addUnit(out, m.index, m[0]);
+    return out;
+  }
+
+  // Pack whole units up to maxChars; overlap carries back whole units that fit in ovChars.
+  function packUnits(units, maxChars, ovChars) {
+    var out = [];
+    var n = units.length;
+    var i = 0;
+    while (i < n) {
+      var u = units[i];
+      if (u.e - u.s > maxChars) {
+        for (var p = u.s; p < u.e; p += maxChars) {
+          out.push({ s: p, e: Math.min(p + maxChars, u.e) });
+        }
+        i++;
+        continue;
+      }
+      var j = i;
+      while (j + 1 < n && units[j + 1].e - units[i].s <= maxChars) j++;
+      out.push({ s: units[i].s, e: units[j].e });
+      var nextI = j + 1;
+      for (var k = j; k > i; k--) {
+        if (units[j].e - units[k].s <= ovChars) nextI = k;
+        else break;
+      }
+      i = nextI;
+    }
+    return out;
+  }
+
+  function readOptions() {
+    var size = Number(sizeEl.value);
+    var ov = Number(overlapEl.value);
+    if (!isFinite(size) || size < 1 || Math.floor(size) !== size) {
+      return { error: 'Chunk size must be a whole number of at least 1.' };
+    }
+    if (!isFinite(ov) || ov < 0 || Math.floor(ov) !== ov) {
+      return { error: 'Overlap must be a whole number, 0 or more.' };
+    }
+    if (ov >= size) {
+      return { error: 'Overlap must be smaller than the chunk size.' };
+    }
+    return { size: size, ov: ov };
+  }
+
+  function updateLabels() {
+    var strat = strategyEl.value;
+    var tokens = strat === 'tokens';
+    $('size-label').textContent = tokens ? 'Chunk size (estimated tokens)' : 'Chunk size (characters)';
+    $('overlap-label').textContent = tokens ? 'Overlap (estimated tokens)' : 'Overlap (characters)';
+  }
+
+  function clearOutput() {
+    chunks = [];
+    $('count').textContent = '0';
+    $('avg').textContent = '0';
+    $('max').textContent = '0';
+    cardsEl.textContent = '';
+  }
+
+  function renderCards() {
+    cardsEl.textContent = '';
+    var shown = Math.min(chunks.length, MAX_CARDS);
+    for (var i = 0; i < shown; i++) {
+      var c = chunks[i];
+      var card = document.createElement('div');
+      card.style.cssText = 'border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin:10px 0';
+      var head = document.createElement('div');
+      var b = document.createElement('b');
+      b.textContent = 'Chunk ' + c.index;
+      head.appendChild(b);
+      head.appendChild(document.createTextNode(
+        ' · offsets ' + c.start + '–' + c.end +
+        ' · ' + c.chars.toLocaleString() + ' chars · ~' + c.tokens.toLocaleString() + ' tokens'
+      ));
+      var body = document.createElement('div');
+      body.style.cssText = 'white-space:pre-wrap;word-break:break-word;margin-top:6px';
+      if (c.ovLen > 0) {
+        var mk = document.createElement('mark');
+        mk.textContent = c.text.slice(0, c.ovLen);
+        body.appendChild(mk);
+        body.appendChild(document.createTextNode(c.text.slice(c.ovLen)));
+      } else {
+        body.textContent = c.text;
+      }
+      card.appendChild(head);
+      card.appendChild(body);
+      cardsEl.appendChild(card);
+    }
+    if (chunks.length > shown) {
+      var note = document.createElement('p');
+      note.textContent = 'Showing the first ' + shown + ' of ' + chunks.length + ' chunks. Exports include every chunk.';
+      cardsEl.appendChild(note);
+    }
+  }
+
+  function run() {
+    updateLabels();
+    var text = input.value;
+    if (!text.trim()) {
+      clearOutput();
+      setStatus('Paste or type some text, or load the sample, to see the chunks.', '');
+      return;
+    }
+    var opt = readOptions();
+    if (opt.error) {
+      clearOutput();
+      setStatus(opt.error, 'err');
+      return;
+    }
+    var strat = strategyEl.value;
+    var spans;
+    if (strat === 'chars' || strat === 'tokens') {
+      var mult = strat === 'tokens' ? 4 : 1;
+      spans = splitFixed(text, opt.size * mult, opt.ov * mult, nosplitEl.checked);
+    } else {
+      var units = strat === 'sentences' ? sentenceUnits(text) : paragraphUnits(text);
+      spans = packUnits(units, opt.size, opt.ov);
+    }
+    if (!spans.length) {
+      clearOutput();
+      setStatus('No chunks were produced from this text.', 'err');
+      return;
+    }
+    chunks = [];
+    var total = 0;
+    var max = 0;
+    for (var i = 0; i < spans.length; i++) {
+      var sp = spans[i];
+      var part = text.slice(sp.s, sp.e);
+      var prevEnd = i > 0 ? spans[i - 1].e : sp.s;
+      var ovLen = Math.max(0, Math.min(prevEnd, sp.e) - sp.s);
+      chunks.push({
+        index: i,
+        text: part,
+        start: sp.s,
+        end: sp.e,
+        chars: part.length,
+        tokens: Math.ceil(part.length / 4),
+        ovLen: ovLen
+      });
+      total += part.length;
+      if (part.length > max) max = part.length;
+    }
+    var avg = Math.round((total / chunks.length) * 10) / 10;
+    $('count').textContent = chunks.length.toLocaleString();
+    $('avg').textContent = avg.toLocaleString(undefined, { maximumFractionDigits: 1 });
+    $('max').textContent = max.toLocaleString();
+    renderCards();
+    var label = strategyEl.options[strategyEl.selectedIndex].text.toLowerCase();
+    setStatus('Split into ' + chunks.length + ' chunk' + (chunks.length === 1 ? '' : 's') + ' (' + label + ').', 'ok');
+  }
+
+  function exportText() {
+    var data = chunks.map(function (c) {
+      return { index: c.index, text: c.text, start: c.start, end: c.end, chars: c.chars, estimated_tokens: c.tokens };
+    });
+    if (fmtEl.value === 'jsonl') {
+      return data.map(function (d) { return JSON.stringify(d); }).join('\n');
+    }
+    return JSON.stringify(data, null, 2);
+  }
+
+  $('sample').addEventListener('click', function () {
+    var s = '';
+    for (var n = 1; s.length < 1000; n++) {
+      s += 'Sentence ' + n + ' explains one small idea about text chunking. ';
+    }
+    input.value = s.slice(0, 1000);
+    run();
+  });
+
+  $('copy').addEventListener('click', function () {
+    if (!chunks.length) { setStatus('There are no chunks to copy yet.', 'err'); return; }
+    if (!navigator.clipboard) { setStatus('Clipboard is not available in this browser.', 'err'); return; }
+    navigator.clipboard.writeText(exportText()).then(function () {
+      setStatus('Copied ' + chunks.length + ' chunks to the clipboard.', 'ok');
+    }, function () {
+      setStatus('Copy failed. Try the Download button instead.', 'err');
+    });
+  });
+
+  $('download').addEventListener('click', function () {
+    if (!chunks.length) { setStatus('There are no chunks to download yet.', 'err'); return; }
+    var isJsonl = fmtEl.value === 'jsonl';
+    var blob = new Blob([exportText()], { type: isJsonl ? 'application/x-ndjson' : 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = isJsonl ? 'chunks.jsonl' : 'chunks.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    setStatus('Download started: ' + a.download + '.', 'ok');
+  });
+
+  input.addEventListener('input', run);
+  sizeEl.addEventListener('input', run);
+  overlapEl.addEventListener('input', run);
+  strategyEl.addEventListener('change', run);
+  nosplitEl.addEventListener('change', run);
+  run();
+})();
+</script>

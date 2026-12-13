@@ -1,0 +1,175 @@
+<div class="tool">
+  <label for="in">Paste or type your text</label>
+  <textarea id="in" placeholder="Paste a prompt, document or code here..."></textarea>
+  <div class="row">
+    <label for="ctype">Content type</label>
+    <select id="ctype">
+      <option value="auto">Auto (detect)</option>
+      <option value="english">English prose (about 4 characters per token)</option>
+      <option value="code">Code (about 3.2 characters per token)</option>
+      <option value="mixed">Mixed text (about 3.6 characters per token)</option>
+      <option value="cjk">CJK-heavy (about 1.3 characters per token)</option>
+    </select>
+    <button id="copy" type="button" disabled>Copy summary</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="words">0</b><span>Words</span></div>
+    <div class="stat"><b id="chars">0</b><span>Characters</span></div>
+    <div class="stat"><b id="lines">0</b><span>Lines</span></div>
+    <div class="stat"><b id="est">0</b><span>Estimated tokens</span></div>
+    <div class="stat"><b id="range">0 to 0</b><span>Likely range (low to high)</span></div>
+    <div class="stat"><b id="used">-</b><span>Counting method</span></div>
+  </div>
+  <p><b>Context window fit</b> (based on the point estimate)</p>
+  <div id="fit"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <p><b>Estimates only.</b> Real tokenizers differ by model, so use your provider's own token counter for billing or limits.</p>
+</div>
+
+<section class="content">
+<h2>How to use the LLM token counter</h2>
+<p>Paste or type the text you plan to send to a large language model into the box. The numbers update as you type. If you know what kind of text it is, choose a content type. If you are not sure, leave the setting on Auto and the tool will look at your characters and pick a ratio for you. Read the point estimate, the likely range and the context window bars to see whether a prompt fits a model's limit before you send it. The copy button saves a one-line summary you can paste into notes.</p>
+
+<h2>What the estimate is and how it works</h2>
+<p>Language models do not read text one character at a time. They split it into tokens, which are chunks of words, parts of words, punctuation and spaces. The exact split depends on each model's tokenizer. This tool does not include a tokenizer, so it works offline and never uploads your text. Instead it divides the character count by a typical characters-per-token ratio for the content type: about 4 for English prose, 3.2 for code, 3.6 for mixed text and 1.3 for Chinese, Japanese, Korean or other CJK-heavy text. The likely range runs from 85 percent to 120 percent of the point estimate.</p>
+<p>The Auto setting measures two things: the share of CJK characters and the share of code-like characters, such as braces, semicolons and indented lines. A large share of CJK characters selects the CJK ratio. Text that looks like code selects the code ratio. A small share of CJK characters counts as mixed text. Everything else is treated as English prose.</p>
+
+<h2>Context window fit and common uses</h2>
+<p>A context window is the total number of tokens a model can handle in one request. It includes your prompt, system instructions, earlier messages and the reply the model writes. The bars compare the point estimate with six common sizes: 4K, 8K, 32K, 128K, 200K and 1M tokens. Leave room for the answer, because a prompt that fills 90 percent of a window leaves little space for the response. People use this check when they prepare long documents, paste code into a chat, budget prompts for an API, or decide whether a document must be split into smaller parts. As a rule of thumb, one token of English text is about 4 characters or about 0.75 words, so 100 tokens is roughly 75 words.</p>
+
+<h2>Tips and limits</h2>
+<p>Treat every number here as an estimate. Real counts can be higher or lower depending on the model, the language, unusual symbols, emoji, extra whitespace and markup such as JSON or HTML tags. Long random strings, base64 data and minified code often use more tokens than their character count suggests. For billing and hard limits, rely on your provider's own counter or on the usage figures returned with each API response. When you plan close to a window limit, keep a safety margin, and remember that system prompts and tool definitions also count toward the window.</p>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in');
+  var typeSel = document.getElementById('ctype');
+  var status = document.getElementById('status');
+  var copyBtn = document.getElementById('copy');
+  var fit = document.getElementById('fit');
+  var WINDOWS = [
+    { label: '4K', size: 4096 },
+    { label: '8K', size: 8192 },
+    { label: '32K', size: 32768 },
+    { label: '128K', size: 131072 },
+    { label: '200K', size: 200000 },
+    { label: '1M', size: 1000000 }
+  ];
+  var RATIOS = { english: 4, code: 3.2, mixed: 3.6, cjk: 1.3 };
+  var LABELS = { english: 'English prose', code: 'Code', mixed: 'Mixed text', cjk: 'CJK-heavy' };
+  var rows = [];
+
+  function set(id, v) { document.getElementById(id).textContent = v; }
+  function get(id) { return document.getElementById(id).textContent; }
+  function fmt(n) { return isFinite(n) ? Math.round(n).toLocaleString() : '0'; }
+
+  WINDOWS.forEach(function (w) {
+    var row = document.createElement('div');
+    row.className = 'row';
+    row.style.alignItems = 'center';
+    var name = document.createElement('span');
+    name.style.minWidth = '9em';
+    name.textContent = w.label + ' (' + w.size.toLocaleString() + ')';
+    var bar = document.createElement('div');
+    bar.setAttribute('role', 'progressbar');
+    bar.setAttribute('aria-label', 'Share of the ' + w.label + ' context window used');
+    bar.setAttribute('aria-valuemin', '0');
+    bar.setAttribute('aria-valuemax', '100');
+    bar.style.cssText = 'flex:1;min-width:120px;height:12px;background:var(--border);border-radius:6px;overflow:hidden';
+    var fill = document.createElement('div');
+    fill.style.cssText = 'height:100%;width:0%;background:var(--accent)';
+    bar.appendChild(fill);
+    var text = document.createElement('span');
+    text.style.minWidth = '14em';
+    row.appendChild(name);
+    row.appendChild(bar);
+    row.appendChild(text);
+    fit.appendChild(row);
+    rows.push({ w: w, bar: bar, fill: fill, text: text });
+  });
+
+  function detect(t) {
+    var total = t.replace(/\s/g, '').length;
+    if (!total) return 'english';
+    var cjk = (t.match(/[぀-ヿ㐀-䶿一-鿿가-힯]/g) || []).length;
+    var braces = (t.match(/[{};]/g) || []).length;
+    var lines = t.split('\n');
+    var indented = lines.filter(function (l) { return /^[ \t]{2,}\S/.test(l); }).length;
+    if (cjk / total >= 0.2) return 'cjk';
+    if (braces / total >= 0.02 || indented / lines.length >= 0.2) return 'code';
+    if (cjk / total >= 0.02) return 'mixed';
+    return 'english';
+  }
+
+  function describe(est, size, pct) {
+    if (est > size) return 'Over by ' + fmt(est - size) + ' tokens';
+    var left = fmt(size - est);
+    return pct < 0.1 ? 'Under 0.1% used, ' + left + ' left'
+                     : pct.toFixed(1) + '% used, ' + left + ' left';
+  }
+
+  function update() {
+    var t = input.value;
+    var mode = typeSel.value;
+    var chars = t.length;
+    var words = t.split(/\s+/).filter(Boolean).length;
+    var lines = chars ? t.split('\n').length : 0;
+    set('words', fmt(words));
+    set('chars', fmt(chars));
+    set('lines', fmt(lines));
+
+    if (!t.trim()) {
+      set('used', mode === 'auto' ? 'Auto' : LABELS[mode]);
+      set('est', '0');
+      set('range', '0 to 0');
+      rows.forEach(function (r) {
+        r.fill.style.width = '0%';
+        r.bar.setAttribute('aria-valuenow', '0');
+        r.text.textContent = 'No text yet';
+      });
+      copyBtn.disabled = true;
+      status.className = 'status';
+      status.textContent = 'Type or paste text above to see an estimate.';
+      return;
+    }
+
+    var used = mode === 'auto' ? detect(t) : mode;
+    var est = chars / RATIOS[used];
+    var low = est * 0.85;
+    var high = est * 1.2;
+    set('used', (mode === 'auto' ? 'Auto: ' : '') + LABELS[used]);
+    set('est', fmt(est));
+    set('range', fmt(low) + ' to ' + fmt(high));
+    rows.forEach(function (r) {
+      var pct = est / r.w.size * 100;
+      r.fill.style.width = Math.min(100, pct) + '%';
+      r.bar.setAttribute('aria-valuenow', String(Math.min(100, Math.round(pct))));
+      r.text.textContent = describe(est, r.w.size, pct);
+    });
+    copyBtn.disabled = false;
+    status.className = 'status ok';
+    status.textContent = 'Estimate updated: about ' + fmt(est) + ' tokens.';
+  }
+
+  copyBtn.addEventListener('click', function () {
+    var text = 'Estimated tokens: ' + get('est') + ' (range ' + get('range') + ', ' + get('used') + ')';
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      status.className = 'status err';
+      status.textContent = 'Copying is not available here. Select the numbers and copy them by hand.';
+      return;
+    }
+    navigator.clipboard.writeText(text).then(function () {
+      status.className = 'status ok';
+      status.textContent = 'Summary copied.';
+    }, function () {
+      status.className = 'status err';
+      status.textContent = 'Copy failed. Select the numbers and copy them by hand.';
+    });
+  });
+
+  input.addEventListener('input', update);
+  typeSel.addEventListener('change', update);
+  update();
+})();
+</script>

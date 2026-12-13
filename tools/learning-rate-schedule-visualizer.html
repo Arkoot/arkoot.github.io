@@ -1,0 +1,322 @@
+<div class="tool">
+  <div class="row">
+    <label>Schedule
+      <select id="sched">
+        <option value="constant">Constant</option>
+        <option value="step">Step decay</option>
+        <option value="exp">Exponential decay</option>
+        <option value="poly">Polynomial decay</option>
+        <option value="cosine" selected>Cosine annealing</option>
+        <option value="warmcos">Linear warmup + cosine decay</option>
+        <option value="warmlin">Linear warmup + linear decay</option>
+      </select>
+    </label>
+  </div>
+  <div class="row">
+    <label>Base learning rate <input type="text" id="base" value="0.001" inputmode="decimal" style="max-width:140px"></label>
+    <label>Total steps <input type="number" id="total" value="1000" min="1" max="100000" style="max-width:130px"></label>
+    <label id="pWarm">Warmup steps <input type="number" id="warm" value="100" min="0" style="max-width:120px"></label>
+    <label>Minimum LR <input type="text" id="minlr" value="0" inputmode="decimal" style="max-width:120px"></label>
+  </div>
+  <div class="row">
+    <label id="pStep">Step size <input type="number" id="stepSize" value="100" min="1" style="max-width:120px"></label>
+    <label id="pStepGamma">Step gamma <input type="text" id="stepGamma" value="0.1" inputmode="decimal" style="max-width:110px"></label>
+    <label id="pExpGamma">Exponential gamma <input type="text" id="expGamma" value="0.999" inputmode="decimal" style="max-width:120px"></label>
+    <label id="pPower">Power <input type="text" id="power" value="1" inputmode="decimal" style="max-width:110px"></label>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <canvas id="chart" style="width:100%;height:300px;display:block" role="img" aria-label="Learning rate schedule chart"></canvas>
+  <div class="stats">
+    <div class="stat"><b id="peak">-</b><span>Peak LR</span></div>
+    <div class="stat"><b id="final">-</b><span>Final LR (at total steps)</span></div>
+  </div>
+  <table>
+    <thead>
+      <tr><th>Percent of training</th><th>Step</th><th>Learning rate</th></tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div class="row">
+    <button class="primary" id="copy">Copy CSV</button>
+    <button id="dl">Download CSV</button>
+  </div>
+</div>
+
+<section class="content">
+<h2>How to use the Learning Rate Schedule Visualizer</h2>
+<ol>
+  <li>Choose a schedule. Only the extra fields that schedule needs are shown: step size and step gamma for step decay, exponential gamma for exponential decay, power for polynomial decay, and warmup steps for the two warmup schedules.</li>
+  <li>Enter the base learning rate and the total number of training steps. The minimum LR is the floor the curve decays toward.</li>
+  <li>The chart, the peak and final learning rates, and the table at 0, 10, 25, 50, 75 and 100 percent of training all update as you type.</li>
+  <li>Use <b>Copy CSV</b> or <b>Download CSV</b> to get every step as <code>step,lr</code> rows. Exports cover up to 100000 steps.</li>
+</ol>
+
+<h2>What each schedule computes</h2>
+<p>In the formulas below, <code>t</code> is the current step, <code>T</code> is the total number of steps, <code>W</code> is the number of warmup steps, <code>base</code> is the base learning rate and <code>min</code> is the minimum LR. Constant keeps the base LR for every step. Step decay multiplies the base by gamma once every step-size steps, and exponential decay multiplies it by gamma at every step. Both are floored at the minimum LR. Polynomial decay moves from the base to the minimum along <code>(1 - t/T)</code> raised to the power. Cosine annealing follows half a cosine wave from the base down to the minimum. The two warmup schedules first ramp linearly from 0 up to the base over W steps, then decay over the remaining T minus W steps, using a cosine curve or a straight line.</p>
+
+<h2>Common uses and worked examples</h2>
+<p>Suppose the base LR is 0.001, the run has 1000 steps, and the minimum is 0 with cosine annealing. Halfway through, at step 500, the cosine term is zero, so the LR is exactly half the base, which is 0.0005. For a run with 100 warmup steps followed by cosine decay, the LR at step 0 is 0, and at step 100 it equals the base LR. Use the chart to check the shape of a schedule before a long training job, and use the CSV export to save the values for a plot or a training config.</p>
+
+<h2>Tips and pitfalls</h2>
+<p>Steps here are optimizer steps, not epochs. If you think in epochs, multiply epochs by steps per epoch before entering the total. Warmup steps must be less than or equal to total steps. If they are equal, there is no decay phase, so the LR after warmup is the minimum. The minimum LR cannot be larger than the base LR, and the gamma values must be greater than 0 and at most 1. The peak is the largest value over all steps, which is usually the base LR. Every value is computed directly from its step number with a closed-form formula rather than by repeatedly multiplying, so rounding errors do not build up over a long run. The table and stats show six significant digits, while the CSV keeps full precision.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var MAX_STEPS = 100000;
+  var PCTS = [0, 10, 25, 50, 75, 100];
+
+  function cssVar(name, fallback) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback;
+  }
+
+  function readNum(id) {
+    var s = $(id).value.trim();
+    return s === '' ? NaN : Number(s);
+  }
+
+  function fmt(x) {
+    if (!isFinite(x)) return '-';
+    if (x === 0) return '0';
+    var a = Math.abs(x);
+    if (a < 0.0001 || a >= 1000000) return x.toExponential(4);
+    return String(parseFloat(x.toPrecision(6)));
+  }
+
+  function fail(msg) { return { error: msg }; }
+
+  function readParams() {
+    var sched = $('sched').value;
+    var base = readNum('base');
+    var minLr = readNum('minlr');
+    var total = readNum('total');
+    var warm = readNum('warm');
+    if (!isFinite(base) || base < 0) return fail('Enter a base learning rate of 0 or more.');
+    if (!isFinite(minLr) || minLr < 0) return fail('Enter a minimum LR of 0 or more.');
+    if (minLr > base) return fail('The minimum LR cannot be larger than the base learning rate.');
+    if (!Number.isInteger(total) || total < 1 || total > MAX_STEPS) {
+      return fail('Total steps must be a whole number from 1 to ' + MAX_STEPS + '.');
+    }
+    if (!Number.isInteger(warm) || warm < 0) return fail('Warmup steps must be a whole number of 0 or more.');
+    if (warm > total) return fail('Warmup steps must be less than or equal to total steps.');
+
+    var p = { sched: sched, base: base, min: minLr, total: total, warm: 0 };
+    if (sched === 'warmcos' || sched === 'warmlin') p.warm = warm;
+    if (sched === 'step') {
+      var stepSize = readNum('stepSize');
+      var stepGamma = readNum('stepGamma');
+      if (!Number.isInteger(stepSize) || stepSize < 1) return fail('Step size must be a whole number of 1 or more.');
+      if (!(stepGamma > 0 && stepGamma <= 1)) return fail('Step gamma must be greater than 0 and at most 1.');
+      p.stepSize = stepSize;
+      p.gamma = stepGamma;
+    }
+    if (sched === 'exp') {
+      var expGamma = readNum('expGamma');
+      if (!(expGamma > 0 && expGamma <= 1)) return fail('Exponential gamma must be greater than 0 and at most 1.');
+      p.gamma = expGamma;
+    }
+    if (sched === 'poly') {
+      var power = readNum('power');
+      if (!isFinite(power) || power < 0) return fail('Power must be a number of 0 or more.');
+      p.power = power;
+    }
+    return { p: p };
+  }
+
+  // Learning rate at step t (0 <= t <= total), computed directly from t.
+  function lrAt(p, t) {
+    var base = p.base, mn = p.min, T = p.total, W = p.warm;
+    var q, r, D;
+    if (p.sched === 'constant') return base;
+    if (p.sched === 'step') return Math.max(mn, base * Math.pow(p.gamma, Math.floor(t / p.stepSize)));
+    if (p.sched === 'exp') return Math.max(mn, base * Math.pow(p.gamma, t));
+    if (p.sched === 'poly') {
+      q = Math.min(t / T, 1);
+      return mn + (base - mn) * Math.pow(1 - q, p.power);
+    }
+    if (p.sched === 'cosine') {
+      q = Math.min(t / T, 1);
+      return mn + 0.5 * (base - mn) * (1 + Math.cos(Math.PI * q));
+    }
+    // warmup schedules
+    if (t < W) return base * t / W;
+    D = T - W;
+    if (D <= 0) return mn;
+    r = Math.min((t - W) / D, 1);
+    if (p.sched === 'warmcos') return mn + 0.5 * (base - mn) * (1 + Math.cos(Math.PI * r));
+    return mn + (base - mn) * (1 - r);
+  }
+
+  function showParamFields() {
+    var s = $('sched').value;
+    var show = {
+      pWarm: s === 'warmcos' || s === 'warmlin',
+      pStep: s === 'step',
+      pStepGamma: s === 'step',
+      pExpGamma: s === 'exp',
+      pPower: s === 'poly'
+    };
+    for (var id in show) $(id).style.display = show[id] ? '' : 'none';
+  }
+
+  function clearOutputs() {
+    $('peak').textContent = '-';
+    $('final').textContent = '-';
+    $('tbody').innerHTML = '';
+    $('chart').style.display = 'none';
+  }
+
+  function drawChart(p, peak) {
+    var canvas = $('chart');
+    canvas.style.display = 'block';
+    var ctx = canvas.getContext('2d');
+    var dpr = window.devicePixelRatio || 1;
+    var cssW = canvas.clientWidth || 600, cssH = 300;
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    var accent = cssVar('--accent', '#2563eb');
+    var text = cssVar('--text', '#111827');
+    var muted = cssVar('--muted', '#6b7280');
+    var border = cssVar('--border', '#d1d5db');
+    var padL = 72, padR = 16, padT = 16, padB = 44;
+    var pw = cssW - padL - padR, ph = cssH - padT - padB;
+    var yMin = 0, yMax = peak > 0 ? peak * 1.1 : 1;
+    function X(s) { return padL + (s / p.total) * pw; }
+    function Y(v) { return padT + ph * (1 - (v - yMin) / (yMax - yMin)); }
+
+    ctx.font = '12px sans-serif';
+    ctx.lineWidth = 1;
+    var i, v, s, x, y;
+    ctx.strokeStyle = border;
+    ctx.fillStyle = muted;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for (i = 0; i <= 5; i++) {
+      v = yMin + (yMax - yMin) * i / 5;
+      y = Y(v);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+      ctx.fillText(fmt(v), padL - 6, y);
+    }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    for (i = 0; i <= 4; i++) {
+      s = Math.round(p.total * i / 4);
+      x = X(s);
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph); ctx.stroke();
+      ctx.fillText(String(s), x, padT + ph + 6);
+    }
+
+    ctx.strokeStyle = text;
+    ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
+    ctx.fillStyle = text;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('Step', padL + pw / 2, cssH - 4);
+    ctx.save();
+    ctx.translate(14, padT + ph / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Learning rate', 0, 0);
+    ctx.restore();
+
+    var N = Math.min(p.total + 1, Math.max(2, Math.round(pw * 2)));
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (i = 0; i < N; i++) {
+      s = Math.round(i * p.total / (N - 1));
+      x = X(s);
+      y = Y(lrAt(p, s));
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  function setStatus(msg, ok) {
+    var st = $('status');
+    st.textContent = msg;
+    st.className = ok ? 'status ok' : 'status err';
+  }
+
+  function update() {
+    var r = readParams();
+    if (r.error) {
+      setStatus(r.error, false);
+      clearOutputs();
+      return;
+    }
+    var p = r.p;
+    var peak = -Infinity;
+    for (var s = 0; s <= p.total; s++) {
+      var v = lrAt(p, s);
+      if (v > peak) peak = v;
+    }
+    var finalLr = lrAt(p, p.total);
+    $('peak').textContent = fmt(peak);
+    $('final').textContent = fmt(finalLr);
+    var rows = '';
+    for (var k = 0; k < PCTS.length; k++) {
+      var st = Math.round(p.total * PCTS[k] / 100);
+      rows += '<tr><td>' + PCTS[k] + '%</td><td>' + st + '</td><td>' + fmt(lrAt(p, st)) + '</td></tr>';
+    }
+    $('tbody').innerHTML = rows;
+    drawChart(p, peak);
+    $('chart').setAttribute('aria-label', 'Learning rate chart: starts at ' + fmt(lrAt(p, 0)) +
+      ', peak ' + fmt(peak) + ', ends at ' + fmt(finalLr) + ' after ' + p.total + ' steps');
+    setStatus('Showing ' + (p.total + 1) + ' points, steps 0 to ' + p.total + '. Sample standard deviation is not used here.', true);
+  }
+
+  function buildCsv(p) {
+    var lines = ['step,lr'];
+    for (var s = 0; s <= p.total; s++) lines.push(s + ',' + String(lrAt(p, s)));
+    return lines.join('\n');
+  }
+
+  $('copy').onclick = function () {
+    var r = readParams();
+    if (r.error) { setStatus(r.error, false); return; }
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      setStatus('Clipboard is not available here. Use Download CSV instead.', false);
+      return;
+    }
+    navigator.clipboard.writeText(buildCsv(r.p)).then(function () {
+      setStatus('CSV copied to the clipboard.', true);
+    }, function () {
+      setStatus('Could not copy to the clipboard. Use Download CSV instead.', false);
+    });
+  };
+
+  $('dl').onclick = function () {
+    var r = readParams();
+    if (r.error) { setStatus(r.error, false); return; }
+    var blob = new Blob([buildCsv(r.p)], { type: 'text/csv' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'learning-rate-schedule.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    setStatus('CSV download started.', true);
+  };
+
+  function onChange() {
+    showParamFields();
+    update();
+  }
+
+  var fields = document.querySelectorAll('input, select');
+  for (var i = 0; i < fields.length; i++) {
+    fields[i].addEventListener('input', onChange);
+    fields[i].addEventListener('change', onChange);
+  }
+  window.addEventListener('resize', update);
+  onChange();
+})();
+</script>

@@ -1,0 +1,229 @@
+<div class="tool">
+  <div class="row" role="group" aria-label="Price presets">
+    <button type="button" class="preset primary" data-preset="haiku" aria-pressed="true">Claude Haiku 5.5</button>
+    <button type="button" class="preset" data-preset="sonnet" aria-pressed="false">Claude Sonnet 5.5</button>
+    <button type="button" class="preset" data-preset="opus" aria-pressed="false">Claude Opus 5.5</button>
+    <button type="button" class="preset" data-preset="custom" aria-pressed="false">Custom</button>
+  </div>
+  <div id="presetNote"></div>
+
+  <div class="row">
+    <label for="inPrice">Input price per 1M tokens (USD)</label>
+    <input type="number" id="inPrice" min="0" step="any" value="0.10" style="max-width:160px">
+  </div>
+  <div class="row">
+    <label for="outPrice">Output price per 1M tokens (USD)</label>
+    <input type="number" id="outPrice" min="0" step="any" value="0.50" style="max-width:160px">
+  </div>
+  <div class="row">
+    <label for="cachePrice">Cached input price per 1M tokens (USD, optional)</label>
+    <input type="number" id="cachePrice" min="0" step="any" placeholder="blank = input price" style="max-width:160px">
+  </div>
+  <div class="row">
+    <label for="reqDay">Requests per day</label>
+    <input type="number" id="reqDay" min="0" step="any" value="1000" style="max-width:160px">
+  </div>
+  <div class="row">
+    <label for="inTok">Average input tokens per request</label>
+    <input type="number" id="inTok" min="0" step="any" value="800" style="max-width:160px">
+  </div>
+  <div class="row">
+    <label for="outTok">Average output tokens per request</label>
+    <input type="number" id="outTok" min="0" step="any" value="400" style="max-width:160px">
+  </div>
+  <div class="row">
+    <label for="hit">Cache hit share of input (%)</label>
+    <input type="number" id="hit" min="0" max="100" step="any" value="0" style="max-width:160px">
+  </div>
+  <div class="row">
+    <label for="days">Days per month</label>
+    <input type="number" id="days" min="1" step="any" value="30" style="max-width:160px">
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="batch"> Batch discount (50% off)</label>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><span>Cost per request</span><b id="perReq">—</b></div>
+    <div class="stat"><span>Cost per day</span><b id="perDay">—</b></div>
+    <div class="stat"><span>Cost per month</span><b id="perMonth">—</b></div>
+    <div class="stat"><span>Cost per year</span><b id="perYear">—</b></div>
+  </div>
+  <p>Monthly input cost: <b id="splitIn">—</b><br>Monthly output cost: <b id="splitOut">—</b></p>
+
+  <table>
+    <thead>
+      <tr><th>Prices</th><th>Per request</th><th>Per day</th><th>Per month</th><th>Per year</th></tr>
+    </thead>
+    <tbody id="cmpBody"></tbody>
+  </table>
+
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the LLM API cost calculator</h2>
+<ol>
+  <li>Pick a preset to fill in the input and output prices, or choose <b>Custom</b> and type your own. The presets are list prices checked in November 2026 and may change, so compare them with your provider's current price page.</li>
+  <li>Enter the average number of input tokens and output tokens for one request. Your provider's usage logs or a token counter on a sample of real prompts gives the best numbers.</li>
+  <li>Enter how many requests you send per day and how many days a month you run the workload (30 by default).</li>
+  <li>Optionally enter a cached input price and the share of input tokens that hit the cache, and tick the batch box if your provider gives a 50% discount for batch jobs.</li>
+  <li>Read the cost per request, per day, per month and per year. The monthly input and output split shows which side of the bill is bigger, and the comparison table repeats the same usage under each preset.</li>
+</ol>
+
+<h2>What the calculator computes</h2>
+<p>Most LLM APIs bill input tokens and output tokens at different rates, per one million tokens. For one request the calculator takes the input tokens, splits them into cache hits and misses using the cache hit share, and prices each part. Output tokens are priced at the output rate. If you leave the cached price blank, cached tokens are billed at the normal input price, so the cache share has no effect. The request cost is then multiplied by 0.5 when the batch box is ticked. The daily cost is the request cost times requests per day, the monthly cost is the daily cost times days per month, and the yearly cost is the monthly cost times 12. Numbers are kept at full precision and only rounded for display, to at most six decimal places.</p>
+
+<h2>Example: Haiku at 1,000 requests a day</h2>
+<p>With the Claude Haiku 5.5 preset at $0.10 per million input tokens and $0.50 per million output tokens, a request with 800 input tokens and 400 output tokens costs $0.00008 for input plus $0.0002 for output, which is $0.00028 per request. At 1,000 requests a day that is $0.28 a day, or $8.40 over a 30-day month. Switching the batch box on halves all three figures, and raising the cache hit share only lowers the cost if you also enter a cached input price below the input price.</p>
+
+<h2>Tips and pitfalls</h2>
+<p>Check the unit before you trust a number. Prices are per one million tokens, not per thousand, and not per request. Output tokens are usually priced several times higher than input tokens, so a short answer from a long prompt costs much less than a long answer. Averages hide spikes, so run the calculator with a high-usage estimate as well as a typical one. Remember that a token is not a word: English text is often about 1.3 tokens per word, but other languages and code can differ. Finally, this tool only does arithmetic on the numbers you enter. It does not know your provider's current prices, minimum charges, taxes, or any volume discounts, so use it to plan and compare, and confirm the final figure on your provider's billing page.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var PRESETS = {
+    haiku: { label: 'Claude Haiku 5.5', inP: 0.10, outP: 0.50 },
+    sonnet: { label: 'Claude Sonnet 5.5', inP: 2, outP: 10 },
+    opus: { label: 'Claude Opus 5.5', inP: 4, outP: 20 }
+  };
+  var PRESET_KEYS = ['haiku', 'sonnet', 'opus'];
+  var LIST_NOTE = 'list prices checked in Nov 2026 that may change. Always editable.';
+
+  function num(id) {
+    var v = $(id).value.trim();
+    if (v === '') return null;
+    var n = Number(v);
+    return isFinite(n) ? n : NaN;
+  }
+
+  function money(x) {
+    return '$' + x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+  }
+
+  function cost(inP, outP, cacheP, inTok, outTok, hitPct, batch) {
+    var hit = hitPct / 100;
+    var cached = cacheP === null ? inP : cacheP;
+    var inCost = (inTok * (1 - hit) * inP + inTok * hit * cached) / 1000000;
+    var outCost = outTok * outP / 1000000;
+    var f = batch ? 0.5 : 1;
+    return { inCost: inCost * f, outCost: outCost * f, perReq: (inCost + outCost) * f };
+  }
+
+  function readUsage() {
+    var v = {
+      inP: num('inPrice'), outP: num('outPrice'), cacheP: num('cachePrice'),
+      reqDay: num('reqDay'), inTok: num('inTok'), outTok: num('outTok'),
+      hit: num('hit'), days: num('days')
+    };
+    var keys = ['inP', 'outP', 'cacheP', 'reqDay', 'inTok', 'outTok', 'hit', 'days'];
+    var i, k;
+    for (i = 0; i < keys.length; i++) {
+      k = keys[i];
+      if (v[k] !== null && isNaN(v[k])) return { error: 'Enter valid numbers in every field.' };
+      if (v[k] !== null && v[k] < 0) return { error: 'Values cannot be negative.' };
+    }
+    if (v.hit !== null && v.hit > 100) return { error: 'Cache hit share must be between 0 and 100.' };
+    var required = ['inP', 'outP', 'reqDay', 'inTok', 'outTok', 'days'];
+    for (i = 0; i < required.length; i++) {
+      if (v[required[i]] === null) return { hint: 'Enter prices, usage and days per month to see results.' };
+    }
+    if (v.days === 0) return { error: 'Days per month must be greater than zero.' };
+    if (v.hit === null) v.hit = 0;
+    return v;
+  }
+
+  function setResults(vals) {
+    var ids = ['perReq', 'perDay', 'perMonth', 'perYear', 'splitIn', 'splitOut'];
+    for (var i = 0; i < ids.length; i++) $(ids[i]).textContent = vals ? vals[ids[i]] : '—';
+  }
+
+  function renderCompare(u, batch) {
+    var rows = [], html = '', i;
+    for (i = 0; i < PRESET_KEYS.length; i++) {
+      rows.push({ label: PRESETS[PRESET_KEYS[i]].label, inP: PRESETS[PRESET_KEYS[i]].inP, outP: PRESETS[PRESET_KEYS[i]].outP });
+    }
+    rows.push({ label: 'Your current prices', inP: u.inP, outP: u.outP });
+    for (i = 0; i < rows.length; i++) {
+      var c = cost(rows[i].inP, rows[i].outP, u.cacheP, u.inTok, u.outTok, u.hit, batch);
+      var day = c.perReq * u.reqDay, month = day * u.days, year = month * 12;
+      html += '<tr><td>' + rows[i].label + '</td><td>' + money(c.perReq) + '</td><td>' +
+        money(day) + '</td><td>' + money(month) + '</td><td>' + money(year) + '</td></tr>';
+    }
+    $('cmpBody').innerHTML = html;
+  }
+
+  function render() {
+    var out = $('status');
+    var u = readUsage();
+    if (u.error) {
+      out.textContent = u.error; out.className = 'status err';
+      setResults(null); $('cmpBody').innerHTML = '';
+      return;
+    }
+    if (u.hint) {
+      out.textContent = u.hint; out.className = 'status';
+      setResults(null); $('cmpBody').innerHTML = '';
+      return;
+    }
+    var batch = $('batch').checked;
+    var c = cost(u.inP, u.outP, u.cacheP, u.inTok, u.outTok, u.hit, batch);
+    var day = c.perReq * u.reqDay, month = day * u.days, year = month * 12;
+    var inMonth = c.inCost * u.reqDay * u.days, outMonth = c.outCost * u.reqDay * u.days;
+    var total = inMonth + outMonth;
+    var inPct = total > 0 ? Math.round(inMonth / total * 100) : 0;
+    var outPct = total > 0 ? 100 - inPct : 0;
+    setResults({
+      perReq: money(c.perReq), perDay: money(day), perMonth: money(month), perYear: money(year),
+      splitIn: money(inMonth) + ' (' + inPct + '%)', splitOut: money(outMonth) + ' (' + outPct + '%)'
+    });
+    renderCompare(u, batch);
+    out.textContent = 'Costs updated. Cost per request uses the formula described below.';
+    out.className = 'status ok';
+  }
+
+  function markActive(key) {
+    var buttons = document.querySelectorAll('.preset');
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute('aria-pressed', buttons[i].getAttribute('data-preset') === key ? 'true' : 'false');
+    }
+  }
+
+  function setPreset(key) {
+    markActive(key);
+    if (key === 'custom') {
+      $('presetNote').textContent = 'Custom prices: type your own input and output prices below.';
+    } else {
+      var p = PRESETS[key];
+      $('inPrice').value = p.inP;
+      $('outPrice').value = p.outP;
+      $('presetNote').textContent = 'Preset: ' + p.label + ', ' + LIST_NOTE;
+    }
+    render();
+  }
+
+  function onPriceEdit() {
+    markActive('custom');
+    $('presetNote').textContent = 'Custom prices: type your own input and output prices below.';
+  }
+
+  var btns = document.querySelectorAll('.preset');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener('click', function (e) {
+      setPreset(e.currentTarget.getAttribute('data-preset'));
+    });
+  }
+  var fields = ['inPrice', 'outPrice', 'cachePrice', 'reqDay', 'inTok', 'outTok', 'hit', 'days'];
+  for (i = 0; i < fields.length; i++) {
+    $(fields[i]).addEventListener('input', function (e) {
+      if (e.target.id === 'inPrice' || e.target.id === 'outPrice') onPriceEdit();
+      render();
+    });
+  }
+  $('batch').addEventListener('change', render);
+
+  setPreset('haiku');
+})();
+</script>

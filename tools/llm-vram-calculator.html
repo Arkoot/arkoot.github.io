@@ -1,0 +1,198 @@
+<div class="tool">
+  <h3>Model and weights</h3>
+  <div class="row">
+    <label>Parameters (billions) <input type="number" id="params" min="0" step="0.1" value="7" style="max-width:120px"></label>
+    <label>Weight precision <select id="prec">
+      <option value="4">FP32 (4 bytes)</option>
+      <option value="2" selected>FP16 / BF16 (2 bytes)</option>
+      <option value="1">INT8 (1 byte)</option>
+      <option value="0.5">INT4 (0.5 bytes)</option>
+      <option value="custom">Custom bytes</option>
+    </select></label>
+    <label>Custom bytes per weight <input type="number" id="customBytes" min="0" step="0.01" value="2" style="max-width:110px"></label>
+  </div>
+
+  <h3>Presets</h3>
+  <div class="row">
+    <button type="button" id="preset7" data-params="7" data-layers="32" data-kv="8" data-dim="128">7B-class shape</button>
+    <button type="button" id="preset70" data-params="70" data-layers="80" data-kv="8" data-dim="128">70B-class shape</button>
+  </div>
+
+  <h3>KV cache</h3>
+  <div class="row">
+    <label>Layers <input type="number" id="layers" min="1" step="1" value="32" style="max-width:100px"></label>
+    <label>KV heads <input type="number" id="kvHeads" min="1" step="1" value="8" style="max-width:100px"></label>
+    <label>Head dimension <input type="number" id="headDim" min="1" step="1" value="128" style="max-width:100px"></label>
+  </div>
+  <div class="row">
+    <label>Context length (tokens) <input type="number" id="context" min="1" step="1" value="4096" style="max-width:120px"></label>
+    <label>Batch size <input type="number" id="batch" min="1" step="1" value="1" style="max-width:100px"></label>
+    <label>KV precision <select id="kvPrec">
+      <option value="2" selected>FP16 / BF16 (2 bytes)</option>
+      <option value="1">FP8 / INT8 (1 byte)</option>
+    </select></label>
+  </div>
+
+  <h3>Overhead and training</h3>
+  <div class="row">
+    <label>Overhead (%) <input type="number" id="ovh" min="0" step="1" value="15" style="max-width:100px"></label>
+    <label><input type="checkbox" id="ft"> Full fine-tuning estimate (16 bytes per parameter)</label>
+  </div>
+  <div id="ftNote" class="status"></div>
+
+  <div id="results" class="stats">
+    <div class="stat"><span>Weights (GB)</span><b id="wGB">0</b></div>
+    <div class="stat"><span>KV cache (GB)</span><b id="kvGB">0</b></div>
+    <div class="stat"><span>Total estimate (GB)</span><b id="totGB">0</b></div>
+    <div class="stat"><span>Total estimate (GiB)</span><b id="totGiB">0</b></div>
+  </div>
+
+  <h3>Fits on</h3>
+  <ul id="fits"></ul>
+
+  <div class="row">
+    <button type="button" id="copy">Copy result</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the LLM VRAM calculator</h2>
+<ol>
+  <li>Enter the model size in billions of parameters, for example <code>7</code> for a 7B model or <code>70</code> for a 70B model.</li>
+  <li>Choose the precision the weights are stored in. FP16 and BF16 use 2 bytes per weight, INT8 uses 1 byte and INT4 uses 0.5 bytes. Pick <b>Custom bytes</b> for any other size.</li>
+  <li>Enter the attention shape of the model: the number of layers, the number of key/value heads, the head dimension, the context length you plan to serve and the batch size. The presets fill in typical values for 7B-class and 70B-class models.</li>
+  <li>Read the totals. The page shows weights, KV cache and the total in both GB (1 GB = 1,000,000,000 bytes) and GiB (1 GiB = 1,073,741,824 bytes). The <b>Fits on</b> list marks which common GPU sizes can hold the estimate.</li>
+</ol>
+
+<h2>What the estimate counts</h2>
+<p>The memory needed to run a transformer is dominated by two things. The first is the model weights, which equal the number of parameters times the bytes per weight. The second is the KV cache, which stores the keys and values for every token in the context so the model does not recompute them. The calculator uses the standard formulas: weights = parameters &times; bytes per weight, and KV cache = 2 &times; layers &times; context &times; KV heads &times; head dimension &times; KV bytes &times; batch. The total is (weights + KV cache) &times; (1 + overhead). The overhead field defaults to 15 percent to leave room for activations, buffers and framework memory. This is an estimate, not a measurement of a specific runtime.</p>
+
+<h2>Worked examples</h2>
+<p>A 7B model stored in FP16 needs 7 &times; 10<sup>9</sup> &times; 2 bytes, which is 14.0 GB for the weights. With 32 layers, 8 KV heads, a head dimension of 128, a 4096 token context, a batch of 1 and FP16 cache, the KV cache is 2 &times; 32 &times; 4096 &times; 8 &times; 128 &times; 2 bytes, about 0.537 GB. A 70B model in FP16 needs about 140 GB for weights alone, so it does not fit on a single consumer card. The same model quantized to INT4 drops to about 35 GB for weights, which is why quantization is the usual first step when memory is tight.</p>
+
+<h2>Tips and common pitfalls</h2>
+<p>The KV cache grows with context length and batch size, so a model that fits at 2048 tokens can run out of memory at 32768 tokens. Change the context and batch fields to see the effect before you choose hardware. The fine-tuning option uses the common mixed precision rule of about 16 bytes per parameter, which covers FP16 weights, gradients, an FP32 master copy and two Adam optimizer states. It does not count activations, which depend on batch size and sequence length, so treat it as a rough lower bound. GPU sizes in the list are the marketing capacities in decimal GB, and drivers and the desktop use some of that memory, so leave a margin when an estimate is close to a limit. Results are calculated in your browser and nothing you type is sent anywhere.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var GPUS = [8, 12, 16, 24, 40, 48, 80];
+  var last = '';
+
+  // Returns null when the field is empty, NaN when it is not a finite number.
+  function num(id) {
+    var s = $(id).value.trim();
+    if (s === '') return null;
+    var v = Number(s);
+    return isFinite(v) ? v : NaN;
+  }
+
+  function fmt(x) {
+    if (!isFinite(x)) return '-';
+    return x >= 10 ? x.toFixed(1) : x.toFixed(3);
+  }
+
+  function setStatus(msg, ok) {
+    var el = $('status');
+    el.textContent = msg;
+    el.className = ok ? 'status ok' : 'status err';
+  }
+
+  function update() {
+    var st = $('status');
+    var params = num('params');
+    var ft = $('ft').checked;
+    $('ftNote').textContent = ft
+      ? 'Fine-tuning mode: the weight term is replaced by 16 bytes per parameter (weights, gradients and Adam states). The precision setting is ignored.'
+      : '';
+    if (params === null) { setStatus('Enter the model size in billions of parameters to see an estimate.', false); st.className = 'status'; st.textContent = 'Enter the model size in billions of parameters to see an estimate.'; clearOutputs(); return; }
+    if (isNaN(params) || params <= 0) { setStatus('Parameters must be a positive number.', false); clearOutputs(); return; }
+
+    var sel = $('prec').value;
+    var bytes = sel === 'custom' ? num('customBytes') : Number(sel);
+    if (bytes === null || isNaN(bytes) || bytes <= 0) { setStatus('Custom bytes per weight must be a positive number.', false); clearOutputs(); return; }
+
+    var names = ['layers', 'kvHeads', 'headDim', 'context', 'batch'];
+    var labels = ['Layers', 'KV heads', 'Head dimension', 'Context length', 'Batch size'];
+    var vals = {};
+    for (var i = 0; i < names.length; i++) {
+      var v = num(names[i]);
+      if (v === null) { setStatus(labels[i] + ' is empty. Fill it in or pick a preset.', false); clearOutputs(); return; }
+      if (isNaN(v) || v < 1 || Math.floor(v) !== v) { setStatus(labels[i] + ' must be a whole number of at least 1.', false); clearOutputs(); return; }
+      vals[names[i]] = v;
+    }
+
+    var ovh = num('ovh');
+    if (ovh === null) ovh = 15;
+    if (isNaN(ovh) || ovh < 0) { setStatus('Overhead must be a number of 0 or more.', false); clearOutputs(); return; }
+
+    var kvBytes = Number($('kvPrec').value);
+    var weights = ft ? params * 1e9 * 16 : params * 1e9 * bytes;
+    var kv = 2 * vals.layers * vals.context * vals.kvHeads * vals.headDim * kvBytes * vals.batch;
+    var total = (weights + kv) * (1 + ovh / 100);
+
+    if (!isFinite(total)) { setStatus('The numbers are too large to estimate. Check the inputs.', false); clearOutputs(); return; }
+
+    var gb = 1e9, gib = Math.pow(2, 30);
+    $('wGB').textContent = fmt(weights / gb);
+    $('kvGB').textContent = fmt(kv / gb);
+    $('totGB').textContent = fmt(total / gb);
+    $('totGiB').textContent = fmt(total / gib);
+
+    var fits = $('fits');
+    fits.innerHTML = '';
+    var totalGB = total / gb;
+    for (var g = 0; g < GPUS.length; g++) {
+      var li = document.createElement('li');
+      var ok = totalGB <= GPUS[g];
+      li.textContent = GPUS[g] + ' GB GPU: ' + (ok ? 'fits' : 'does not fit');
+      li.style.color = ok ? '#15803d' : '#b91c1c';
+      li.style.fontWeight = '600';
+      fits.appendChild(li);
+    }
+
+    last = 'Parameters: ' + params + 'B. Weights ' + fmt(weights / gb) + ' GB, KV cache ' + fmt(kv / gb) +
+      ' GB, total ' + fmt(total / gb) + ' GB (' + fmt(total / gib) + ' GiB) with ' + ovh + '% overhead' +
+      (ft ? ', full fine-tuning estimate' : '') + '. Rough estimate.';
+    setStatus('Estimate updated. This is a rough estimate, not a measurement.', true);
+  }
+
+  function clearOutputs() {
+    $('wGB').textContent = '0';
+    $('kvGB').textContent = '0';
+    $('totGB').textContent = '0';
+    $('totGiB').textContent = '0';
+    $('fits').innerHTML = '';
+    last = '';
+  }
+
+  function applyPreset(btn) {
+    $('params').value = btn.getAttribute('data-params');
+    $('layers').value = btn.getAttribute('data-layers');
+    $('kvHeads').value = btn.getAttribute('data-kv');
+    $('headDim').value = btn.getAttribute('data-dim');
+    update();
+  }
+
+  $('preset7').onclick = function () { applyPreset(this); };
+  $('preset70').onclick = function () { applyPreset(this); };
+
+  $('copy').onclick = function () {
+    if (!last) { setStatus('Nothing to copy yet. Enter valid inputs first.', false); return; }
+    if (!navigator.clipboard || !navigator.clipboard.writeText) { setStatus('Clipboard is not available in this browser.', false); return; }
+    navigator.clipboard.writeText(last).then(
+      function () { setStatus('Result copied.', true); },
+      function () { setStatus('Could not copy the result.', false); }
+    );
+  };
+
+  var inputs = document.querySelectorAll('.tool input, .tool select');
+  for (var k = 0; k < inputs.length; k++) {
+    inputs[k].addEventListener('input', update);
+    inputs[k].addEventListener('change', update);
+  }
+  update();
+})();
+</script>

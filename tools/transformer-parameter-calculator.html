@@ -1,0 +1,221 @@
+<div class="tool">
+  <div class="row">
+    <button class="primary" id="presetGpt2">GPT-2 small preset</button>
+    <button class="primary" id="presetLlama">Llama-style 7B preset</button>
+  </div>
+  <div class="row">
+    <label>Vocabulary size <input type="number" id="vocab" min="1" step="1" placeholder="50257"></label>
+    <label>Hidden size d <input type="number" id="d" min="1" step="1" placeholder="768"></label>
+    <label>Layers L <input type="number" id="layers" min="1" step="1" placeholder="12"></label>
+  </div>
+  <div class="row">
+    <label>Attention heads <input type="number" id="heads" min="1" step="1" placeholder="12"></label>
+    <label>KV heads (blank = heads) <input type="number" id="kv" min="1" step="1" placeholder="same as heads"></label>
+  </div>
+  <div class="row">
+    <label>FFN inner size (blank = 4 x d) <input type="number" id="ffn" min="1" step="1" placeholder="4 x d"></label>
+    <label>FFN type <select id="ffnType"><option value="standard">Standard (2 matrices)</option><option value="gated">Gated / SwiGLU (3 matrices)</option></select></label>
+  </div>
+  <div class="row">
+    <label>Positional embeddings <select id="pos"><option value="none">None or RoPE</option><option value="learned">Learned (needs context length)</option></select></label>
+    <label>Context length (learned only) <input type="number" id="ctx" min="1" step="1" placeholder="1024"></label>
+  </div>
+  <div class="row">
+    <label>Norm <select id="norm"><option value="layernorm">LayerNorm (weight + bias)</option><option value="rmsnorm">RMSNorm (weight only)</option></select></label>
+    <label><input type="checkbox" id="bias" checked> Include biases</label>
+    <label><input type="checkbox" id="tied"> Tied input and output embeddings</label>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="sTotal">-</b><span>Total parameters (exact)</span></div>
+    <div class="stat"><b id="sMil">-</b><span>Millions</span></div>
+    <div class="stat"><b id="sBil">-</b><span>Billions</span></div>
+    <div class="stat"><b id="sGb">-</b><span>FP16 weights (GB)</span></div>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <table>
+    <thead><tr><th>Component</th><th>Per layer</th><th>All layers</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+
+<section class="content">
+<h2>How to use the transformer parameter calculator</h2>
+<ol>
+  <li>Enter the vocabulary size, hidden size d, number of layers and attention heads. These four fields are required.</li>
+  <li>Optionally change the KV heads (for grouped-query attention), the FFN inner size and type, the positional embedding type, the norm type, and the bias and tied-embedding toggles. Leave a field blank to use its default.</li>
+  <li>Or click a preset to load the GPT-2 small or Llama-style 7B configuration and compare the result with the published numbers.</li>
+  <li>Read the breakdown table. The "Per layer" column shows one transformer block, and the "All layers" column multiplies it by the number of layers and adds the embeddings, the output head and the final norm.</li>
+</ol>
+
+<h2>How the parameter count is built</h2>
+<p>A linear layer that maps <i>n</i> inputs to <i>m</i> outputs has <i>n x m</i> weights, plus <i>m</i> bias values when biases are enabled. In the attention block, the query and output projections are d x d. The key and value projections are d x (KV heads x head size), where head size is d divided by the number of attention heads. With grouped-query attention the key and value projections are smaller, so the total is lower. The feed-forward block has two matrices of size d x f in the standard design, or three in the gated (SwiGLU) design, where f is the inner size.</p>
+<p>Each block has two norms. LayerNorm stores a weight and a bias, so it has 2d values per norm. RMSNorm stores only a weight, so it has d values. A model also has one final norm. The token embedding table has V x d values. Learned positional embeddings add context length x d values. RoPE adds none. An untied output head adds another V x d values, while tied embeddings reuse the input table and add nothing. The total is the sum of all these parts. The FP16 size uses 2 bytes per parameter, and this tool reports it in decimal gigabytes (10 to the power of 9 bytes).</p>
+
+<h2>Common uses and worked examples</h2>
+<p>The GPT-2 small preset uses a vocabulary of 50,257, d of 768, 12 layers, 12 heads, an FFN of 3,072, learned positions for 1,024 tokens, LayerNorm, biases and tied embeddings. It gives exactly 124,439,808 parameters, which matches the commonly quoted figure of about 124 million. The Llama-style 7B preset uses 32 layers, d of 4,096, 32 heads with 32 KV heads, a gated FFN of 11,008, RMSNorm, RoPE, no biases and an untied head. It gives 6,738,415,616 parameters, or about 13.5 GB of FP16 weights.</p>
+<p>Use the calculator to compare architectures before you train or download one, to check whether a model card's headline size agrees with its config file, or to see how much a choice such as grouped-query attention or a gated FFN changes the total.</p>
+
+<h2>Tips and pitfalls</h2>
+<p>The count covers the weights only. Training also needs memory for gradients, optimizer states and activations, which can be several times larger than the weights. Some architectures add parts this tool does not model, such as mixture-of-experts routing, multimodal encoders or extra heads. For a mixture-of-experts model, the FFN count must be multiplied by the number of experts. Check the config file of the exact model you are working with when a figure must be precise. If a result is too large to represent as a whole number, the tool shows an error instead of a rounded value.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var PRESETS = {
+    gpt2: { vocab: '50257', d: '768', layers: '12', heads: '12', kv: '', ffn: '3072', ffnType: 'standard', pos: 'learned', ctx: '1024', norm: 'layernorm', bias: true, tied: true },
+    llama: { vocab: '32000', d: '4096', layers: '32', heads: '32', kv: '32', ffn: '11008', ffnType: 'gated', pos: 'none', ctx: '', norm: 'rmsnorm', bias: false, tied: false }
+  };
+  var TEXT_FIELDS = ['vocab', 'd', 'layers', 'heads', 'kv', 'ffn', 'ctx'];
+
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  function readInt(id, name, min) {
+    var raw = $(id).value.trim();
+    if (raw === '') return null;
+    if (!/^\d+$/.test(raw)) throw new Error(name + ' must be a whole number.');
+    var n = Number(raw);
+    if (n < min) throw new Error(name + ' must be at least ' + min + '.');
+    if (n > 1e9) throw new Error(name + ' is too large.');
+    return n;
+  }
+
+  function readConfig() {
+    var vocab = readInt('vocab', 'Vocabulary size', 1);
+    var d = readInt('d', 'Hidden size', 1);
+    var L = readInt('layers', 'Layers', 1);
+    var h = readInt('heads', 'Attention heads', 1);
+    if (vocab === null || d === null || L === null || h === null) return null;
+    var kv = readInt('kv', 'KV heads', 1);
+    if (kv === null) kv = h;
+    var f = readInt('ffn', 'FFN inner size', 1);
+    if (f === null) f = 4 * d;
+    var pos = $('pos').value, ctx = 0;
+    if (pos === 'learned') {
+      ctx = readInt('ctx', 'Context length', 1);
+      if (ctx === null) throw new Error('Enter the context length for learned positional embeddings.');
+    }
+    if (d % h !== 0) throw new Error('Hidden size must be divisible by the number of attention heads.');
+    if (h % kv !== 0) throw new Error('KV heads must divide the number of attention heads evenly.');
+    return {
+      vocab: vocab, d: d, L: L, h: h, kv: kv, f: f, pos: pos, ctx: ctx,
+      ffnType: $('ffnType').value, norm: $('norm').value,
+      bias: $('bias').checked, tied: $('tied').checked
+    };
+  }
+
+  function breakdown(c) {
+    var d = c.d, f = c.f, b = c.bias;
+    var dkv = c.kv * (d / c.h);
+    var normP = c.norm === 'layernorm' ? 2 * d : d;
+    var gated = c.ffnType === 'gated';
+    var ffnW = (gated ? 3 : 2) * d * f;
+    var ffnB = b ? (gated ? 2 * f + d : f + d) : 0;
+    var attnQ = d * d + (b ? d : 0);
+    var attnK = d * dkv + (b ? dkv : 0);
+    var attnO = d * d + (b ? d : 0);
+    var layerNorms = 2 * normP;
+    var pos = c.pos === 'learned' ? c.ctx * d : 0;
+    var head = c.tied ? 0 : c.vocab * d;
+    return [
+      { name: 'Token embeddings', per: null, all: c.vocab * d },
+      { name: 'Positional embeddings', per: null, all: pos },
+      { name: 'Attention Q', per: attnQ, all: attnQ * c.L },
+      { name: 'Attention K', per: attnK, all: attnK * c.L },
+      { name: 'Attention V', per: attnK, all: attnK * c.L },
+      { name: 'Attention O', per: attnO, all: attnO * c.L },
+      { name: 'Feed-forward (FFN)', per: ffnW + ffnB, all: (ffnW + ffnB) * c.L },
+      { name: 'Layer norms', per: layerNorms, all: layerNorms * c.L },
+      { name: 'Final norm', per: null, all: normP },
+      { name: 'Output head', per: null, all: head }
+    ];
+  }
+
+  function setStatus(text, cls) {
+    var s = $('status');
+    s.textContent = text;
+    s.className = cls;
+  }
+
+  function clearResults() {
+    $('sTotal').textContent = '-';
+    $('sMil').textContent = '-';
+    $('sBil').textContent = '-';
+    $('sGb').textContent = '-';
+    $('rows').innerHTML = '';
+  }
+
+  function addCell(tr, text) {
+    var td = document.createElement('td');
+    td.textContent = text;
+    tr.appendChild(td);
+  }
+
+  function render() {
+    var c, rows, total;
+    try {
+      c = readConfig();
+      if (!c) {
+        clearResults();
+        setStatus('Enter the vocabulary size, hidden size, number of layers and attention heads to see the count.', 'status');
+        return;
+      }
+      rows = breakdown(c);
+      total = 0;
+      rows.forEach(function (r) { total += r.all; });
+      if (!Number.isSafeInteger(total)) throw new Error('The result is too large to count exactly. Check the inputs.');
+    } catch (e) {
+      clearResults();
+      setStatus(e.message, 'status err');
+      return;
+    }
+
+    var tb = $('rows');
+    tb.innerHTML = '';
+    var perSum = 0;
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+      addCell(tr, r.name);
+      addCell(tr, r.per === null ? '-' : fmt(r.per));
+      addCell(tr, fmt(r.all));
+      tb.appendChild(tr);
+      if (r.per !== null) perSum += r.per;
+    });
+    var totRow = document.createElement('tr');
+    addCell(totRow, 'Total');
+    addCell(totRow, fmt(perSum));
+    addCell(totRow, fmt(total));
+    tb.appendChild(totRow);
+
+    var gb = total * 2 / 1e9;
+    var gib = total * 2 / 1073741824;
+    $('sTotal').textContent = fmt(total);
+    $('sMil').textContent = (total / 1e6).toFixed(2) + ' M';
+    $('sBil').textContent = (total / 1e9).toFixed(3) + ' B';
+    $('sGb').textContent = gb.toFixed(2) + ' GB';
+    setStatus('Total: ' + fmt(total) + ' parameters. FP16 weights: ' + gb.toFixed(2) + ' GB (decimal), ' + gib.toFixed(2) + ' GiB.', 'status ok');
+  }
+
+  function loadPreset(p) {
+    TEXT_FIELDS.forEach(function (id) { $(id).value = p[id]; });
+    $('ffnType').value = p.ffnType;
+    $('pos').value = p.pos;
+    $('norm').value = p.norm;
+    $('bias').checked = p.bias;
+    $('tied').checked = p.tied;
+    render();
+  }
+
+  $('presetGpt2').onclick = function () { loadPreset(PRESETS.gpt2); };
+  $('presetLlama').onclick = function () { loadPreset(PRESETS.llama); };
+
+  var inputs = document.querySelectorAll('.tool input, .tool select');
+  for (var i = 0; i < inputs.length; i++) {
+    inputs[i].addEventListener('input', render);
+    inputs[i].addEventListener('change', render);
+  }
+  render();
+})();
+</script>

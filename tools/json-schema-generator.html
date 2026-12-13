@@ -1,0 +1,228 @@
+<div class="tool">
+  <label for="in">Paste sample JSON</label>
+  <textarea id="in" spellcheck="false" aria-label="Sample JSON input" placeholder='{"id": 1, "name": "A", "tags": ["x"]}'></textarea>
+  <div class="row">
+    <button id="sample" type="button" data-sample='{"id":1,"name":"A","tags":["x"],"created":"2026-01-01T10:00:00Z"}'>Load sample</button>
+    <button id="clear" type="button">Clear</button>
+    <label for="root-name">Root title</label>
+    <input type="text" id="root-name" placeholder="e.g. Order" />
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="opt-required" /> Mark all present keys as required</label>
+    <label><input type="checkbox" id="opt-noadd" /> additionalProperties false</label>
+    <label><input type="checkbox" id="opt-formats" checked /> Detect string formats</label>
+    <label><input type="checkbox" id="opt-examples" /> Include examples from the sample</label>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <label for="out">Generated JSON Schema (draft 2020-12)</label>
+  <textarea id="out" readonly spellcheck="false" aria-label="Generated JSON Schema"></textarea>
+  <div class="row">
+    <button class="primary" id="copy" type="button">Copy schema</button>
+  </div>
+  <p>This is the structure used for LLM structured outputs and tool input schemas, so the result can be pasted into the parameter definition of a function or tool.</p>
+</div>
+
+<section class="content">
+<h2>How to generate a JSON Schema</h2>
+<ol>
+  <li>Paste a representative JSON document into the box above, or click <b>Load sample</b> to try a short example.</li>
+  <li>Optionally type a root title, for example the name of the record your JSON describes. It is added as the <code>title</code> of the schema.</li>
+  <li>Choose the options you need. The schema updates as you type or change an option.</li>
+  <li>Click <b>Copy schema</b> to copy the pretty-printed result to your clipboard.</li>
+</ol>
+
+<h2>What a JSON Schema describes</h2>
+<p>A JSON Schema is a JSON document that describes the shape of other JSON documents. It states which properties an object may have, the type of each value (string, number, integer, boolean, null, array or object), which properties are required, and optional details such as string formats. The <code>$schema</code> keyword names the dialect, and this tool writes the 2020-12 dialect. Validators read the schema and check whether a given document matches it, which makes schemas useful for API contracts, configuration files and for telling a language model exactly what shape of arguments or output to produce.</p>
+<p>This generator works from one or more example values. It does not know your business rules, so the result is a starting point. Review it before you rely on it, especially the required list and any format names.</p>
+
+<h2>How the inference works</h2>
+<p>The generator reads the sample and gathers every value found at each position. Objects are merged: each key found in any object becomes a property, and the property schema is inferred from all the values stored under that key. A key is marked required only when it appears in every object at that level, unless the option to require all present keys is on. Arrays are merged in the same way, so the <code>items</code> schema covers every element in every array at that position. When the values at one position have different kinds, the tool uses a type array such as <code>["null", "string"]</code> for simple scalar mixes, and <code>anyOf</code> when an object or array is mixed with other kinds.</p>
+<p>Whole numbers are reported as <code>integer</code>, and numbers with a fraction are reported as <code>number</code>. If the sample mixes both, the result is <code>number</code>, because every integer is also a valid number. With the format option on, a string gets a format name such as <code>date-time</code>, <code>date</code>, <code>email</code>, <code>uri</code>, <code>uuid</code> or <code>ipv4</code> only when every sample string at that position matches that format. Otherwise the string is left without a format. The check is a pattern match, so it confirms the shape of the text rather than whether a real mailbox or web address exists.</p>
+
+<h2>Common uses and examples</h2>
+<p>A common use is describing an API response so that a validator can check future responses against it. Another is writing the input schema for a function or tool that an AI model can call: paste a realistic argument object, keep the required option on for fields the model must supply, and turn on additionalProperties false if unexpected fields should be rejected. Teams also use generated schemas as a first draft for configuration files, which they then edit by hand to add ranges, enumerations and descriptions that cannot be inferred from a single example.</p>
+<p>For the sample <code>{"id":1,"name":"A","tags":["x"],"created":"2026-01-01T10:00:00Z"}</code>, the generator produces an object with an integer <code>id</code>, a string <code>name</code>, an array of strings <code>tags</code>, and a <code>created</code> string with the date-time format. All four keys are required because each one is present.</p>
+
+<h2>Tips and pitfalls</h2>
+<ul>
+  <li><b>Use several examples merged into one array.</b> A single example cannot show optional fields. Paste an array of realistic records so that keys missing from some records are marked optional.</li>
+  <li><b>Check the required list.</b> A required field is only as trustworthy as your sample. Turn on the option to mark all present keys as required if every sample record is complete.</li>
+  <li><b>Empty arrays give no item type.</b> If every array in the sample is empty, the schema has no <code>items</code> keyword, which accepts any element.</li>
+  <li><b>Null values widen the type.</b> A field that is a string in one record and null in another becomes a type array that includes null.</li>
+  <li><b>Formats are hints.</b> Some validators ignore formats by default. Check your validator's settings before relying on them.</li>
+</ul>
+<p>Everything runs in your browser. Your sample data is never uploaded, so it is safe to use with API responses that contain private information.</p>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in');
+  var out = document.getElementById('out');
+  var statusEl = document.getElementById('status');
+  var rootName = document.getElementById('root-name');
+  var optRequired = document.getElementById('opt-required');
+  var optNoAdd = document.getElementById('opt-noadd');
+  var optFormats = document.getElementById('opt-formats');
+  var optExamples = document.getElementById('opt-examples');
+  var SCHEMA_URI = 'https:' + '//json-schema.org/draft/2020-12/schema';
+  var ORDER = ['null', 'boolean', 'integer', 'number', 'string', 'array', 'object'];
+  var FORMATS = [
+    ['date-time', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/i, true],
+    ['date', /^\d{4}-\d{2}-\d{2}$/, true],
+    ['email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/, false],
+    ['uri', /^[a-z][a-z0-9+.-]*:\/\/\S+$/i, false],
+    ['uuid', /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, false],
+    ['ipv4', /^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/, false]
+  ];
+
+  function say(msg, cls) { statusEl.textContent = msg; statusEl.className = 'status' + (cls ? ' ' + cls : ''); }
+
+  function describe(err, text) {
+    var m = /position (\d+)/i.exec(err.message);
+    if (!m) return err.message;
+    var before = text.slice(0, +m[1]).split('\n');
+    var base = err.message.replace(/\s*in JSON at position \d+.*$/i, '');
+    return base + ' (line ' + before.length + ', column ' + (before[before.length - 1].length + 1) + ')';
+  }
+
+  function kindOf(v) {
+    if (v === null) return 'null';
+    if (Array.isArray(v)) return 'array';
+    if (typeof v === 'object') return 'object';
+    if (typeof v === 'string') return 'string';
+    if (typeof v === 'boolean') return 'boolean';
+    if (typeof v === 'number') return Number.isInteger(v) ? 'integer' : 'number';
+    return 'null';
+  }
+
+  function detectFormat(strings) {
+    for (var i = 0; i < FORMATS.length; i++) {
+      var name = FORMATS[i][0], re = FORMATS[i][1], needsDate = FORMATS[i][2];
+      var all = strings.every(function (s) {
+        return re.test(s) && (!needsDate || !isNaN(Date.parse(s)));
+      });
+      if (all) return name;
+    }
+    return null;
+  }
+
+  function distinctExamples(vals) {
+    var seen = new Map(), result = [];
+    for (var i = 0; i < vals.length && result.length < 3; i++) {
+      var key = JSON.stringify(vals[i]);
+      if (!seen.has(key)) { seen.set(key, true); result.push(vals[i]); }
+    }
+    return result;
+  }
+
+  function buildKind(kind, vals) {
+    var i, j, s;
+    if (kind === 'array') {
+      var elems = [];
+      for (i = 0; i < vals.length; i++) for (j = 0; j < vals[i].length; j++) elems.push(vals[i][j]);
+      s = { type: 'array' };
+      if (elems.length) s.items = build(elems);
+      return s;
+    }
+    if (kind === 'object') {
+      var keys = [], seenKeys = new Map();
+      for (i = 0; i < vals.length; i++) {
+        var ks = Object.keys(vals[i]);
+        for (j = 0; j < ks.length; j++) {
+          if (!seenKeys.has(ks[j])) { seenKeys.set(ks[j], true); keys.push(ks[j]); }
+        }
+      }
+      var props = {}, required = [];
+      keys.forEach(function (k) {
+        var present = vals.filter(function (o) { return Object.prototype.hasOwnProperty.call(o, k); });
+        var sub = build(present.map(function (o) { return o[k]; }));
+        Object.defineProperty(props, k, { value: sub, enumerable: true, writable: true, configurable: true });
+        if (optRequired.checked || present.length === vals.length) required.push(k);
+      });
+      s = { type: 'object', properties: props };
+      if (required.length) s.required = required;
+      if (optNoAdd.checked) s.additionalProperties = false;
+      return s;
+    }
+    s = { type: kind };
+    if (kind === 'string' && optFormats.checked) {
+      var f = detectFormat(vals);
+      if (f) s.format = f;
+    }
+    if (optExamples.checked && kind !== 'null') s.examples = distinctExamples(vals);
+    return s;
+  }
+
+  function build(values) {
+    var groups = {};
+    values.forEach(function (v) {
+      var k = kindOf(v);
+      (groups[k] = groups[k] || []).push(v);
+    });
+    if (groups.number && groups.integer) {
+      groups.number = groups.number.concat(groups.integer);
+      delete groups.integer;
+    }
+    var kinds = ORDER.filter(function (k) { return groups[k]; });
+    if (kinds.length === 0) return {};
+    if (kinds.length === 1) return buildKind(kinds[0], groups[kinds[0]]);
+    var primitive = kinds.filter(function (k) { return k !== 'array' && k !== 'object'; });
+    var structured = kinds.filter(function (k) { return k === 'array' || k === 'object'; });
+    if (structured.length === 0) return { type: primitive };
+    var branches = [];
+    if (primitive.length === 1) branches.push(buildKind(primitive[0], groups[primitive[0]]));
+    else if (primitive.length > 1) branches.push({ type: primitive });
+    structured.forEach(function (k) { branches.push(buildKind(k, groups[k])); });
+    return { anyOf: branches };
+  }
+
+  function generate() {
+    var text = input.value;
+    if (!text.trim()) {
+      out.value = '';
+      say('Paste some JSON above to generate a schema.', '');
+      return;
+    }
+    var data;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      out.value = '';
+      say('Invalid JSON: ' + describe(e, text), 'err');
+      return;
+    }
+    var schema = build([data]);
+    var result = { '$schema': SCHEMA_URI };
+    var title = rootName.value.trim();
+    if (title) result.title = title;
+    Object.keys(schema).forEach(function (k) { result[k] = schema[k]; });
+    out.value = JSON.stringify(result, null, 2);
+    say('Schema generated from the sample.', 'ok');
+  }
+
+  input.addEventListener('input', generate);
+  [rootName, optRequired, optNoAdd, optFormats, optExamples].forEach(function (el) {
+    el.addEventListener('input', generate);
+    el.addEventListener('change', generate);
+  });
+  document.getElementById('sample').onclick = function () {
+    input.value = this.getAttribute('data-sample');
+    generate();
+    input.focus();
+  };
+  document.getElementById('clear').onclick = function () {
+    input.value = '';
+    generate();
+    input.focus();
+  };
+  document.getElementById('copy').onclick = function () {
+    if (!out.value) { say('Nothing to copy yet.', 'err'); return; }
+    navigator.clipboard.writeText(out.value).then(function () {
+      say('Copied to clipboard.', 'ok');
+    }, function () {
+      say('Copy failed. Select the text and copy it manually.', 'err');
+    });
+  };
+  generate();
+})();
+</script>

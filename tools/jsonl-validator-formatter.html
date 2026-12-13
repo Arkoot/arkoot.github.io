@@ -1,0 +1,307 @@
+<div class="tool">
+  <div class="row">
+    <label for="file">Load a file (up to 10 MB, read locally)</label>
+    <input type="file" id="file" accept=".jsonl,.json,.txt,text/plain,application/json">
+  </div>
+  <label for="in">JSONL input (one JSON value per line)</label>
+  <textarea id="in" spellcheck="false" placeholder='{"name":"Ann","age":30}'></textarea>
+  <div class="row">
+    <button class="primary" id="check">Validate</button>
+    <button id="sample" data-sample='{"messages":[{"role":"system","content":"You are a helpful assistant."},{"role":"user","content":"What is JSON Lines?"},{"role":"assistant","content":"One JSON value per line."}]}
+{"messages":[{"role":"user","content":"Name a colour."},{"role":"assistant","content":"Blue."}],}
+{"prompt":"Capital of France?","completion":"Paris"}
+'>Load sample</button>
+    <button id="clear">Clear</button>
+    <label for="mode">Dataset check</label>
+    <select id="mode"><option value="none">None</option><option value="chat">Chat fine-tuning format</option><option value="prompt">Prompt and completion format</option></select>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="sTotal">0</b><span>Total lines</span></div>
+    <div class="stat"><b id="sValid">0</b><span>Valid JSON</span></div>
+    <div class="stat"><b id="sInvalid">0</b><span>Invalid JSON</span></div>
+    <div class="stat"><b id="sBlank">0</b><span>Blank lines</span></div>
+    <div class="stat"><b id="sFailed">0</b><span>Failed dataset check</span></div>
+  </div>
+  <p><b>Problems (first 20 with line numbers)</b> <span id="errNote"></span></p>
+  <table>
+    <thead><tr><th>Line</th><th>Message</th></tr></thead>
+    <tbody id="errBody"></tbody>
+  </table>
+  <p><b>Top 20 keys in object records</b></p>
+  <table>
+    <thead><tr><th>Key</th><th>Records with this key</th></tr></thead>
+    <tbody id="keyBody"></tbody>
+  </table>
+  <label for="out">Output</label>
+  <textarea id="out" readonly spellcheck="false"></textarea>
+  <div class="row">
+    <button id="toArray">JSONL to JSON array</button>
+    <button id="toJsonl">JSON array to JSONL</button>
+    <button id="rmInvalid">Remove invalid lines</button>
+    <button id="rmDup">Remove duplicate lines</button>
+    <button id="pretty">Pretty-print first record</button>
+  </div>
+  <div class="row"><button id="copy">Copy output</button><button id="dl">Download</button></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the JSONL validator</h2>
+<ol>
+  <li>Load a file with the file picker, or paste the contents into the input box. Files up to 10 MB are accepted.</li>
+  <li>Choose a dataset check if your file is meant for a specific format. Leave it on <b>None</b> to check syntax only.</li>
+  <li>Click <b>Validate</b>. The counters show total lines, valid and invalid JSON, blank lines and records that fail the dataset check. The problem table lists the first 20 problems with their line numbers.</li>
+  <li>Use the converters below the table to write a corrected copy, then copy the output or download it.</li>
+</ol>
+
+<h2>What JSON Lines is and what the checks mean</h2>
+<p>JSON Lines, often written as JSONL, stores one complete JSON value per line. Each line is parsed on its own, which makes the format easy to append to, stream and split. This validator treats every non-blank line as a separate JSON document. A line that does not parse is reported as invalid JSON, with the parser message. Blank lines are counted but are not errors.</p>
+<p>The chat fine-tuning check expects each record to be an object with a <code>messages</code> array. Every message needs a role of <code>system</code>, <code>user</code> or <code>assistant</code> and a string <code>content</code>. A record must contain at least one user message, and its final message must come from the assistant. The prompt and completion check expects each record to be an object whose <code>prompt</code> and <code>completion</code> fields are both strings. These checks confirm the shape of the data only. They do not judge the quality of the text.</p>
+
+<h2>Common dataset mistakes</h2>
+<p>Trailing commas are the most frequent problem. JSON does not allow a comma after the last item of an array or object, so a line that ends with <code>],}</code> fails even though it looks almost correct. Pretty-printed records are another common cause. A JSON object that spans several lines is valid as a whole file but not as JSON Lines, because each line must hold a complete value. Compact each record onto one line, or use the pretty-print button to see the structure of the first record.</p>
+<p>A byte order mark, the invisible character some editors add at the start of a UTF-8 file, can make the first line fail to parse. This tool removes it before validation. Comments and single-quoted strings are also invalid JSON, and so are literal line breaks inside a string value, which must be written as <code>\n</code>.</p>
+
+<h2>Converting and cleaning files</h2>
+<p>JSONL to JSON array joins every record into one array and shows the result indented. JSON array to JSONL does the reverse, writing one compact record per line. Remove invalid lines keeps only lines that parse and drops blank lines. Remove duplicate lines keeps the first copy of each line after trimming surrounding spaces, so two records that differ in key order or spacing are not treated as duplicates.</p>
+<p>The output box is read-only. Use Copy output to place it on the clipboard, or Download to save it as a .json or .jsonl file. Everything runs in your browser. Training data is often confidential, so the file is never uploaded, and nothing is stored between visits.</p>
+</section>
+
+<script>
+(function () {
+  var MAX_BYTES = 10 * 1024 * 1024;
+  var SHOW = 20;
+  var ROLES = ['system', 'user', 'assistant'];
+  var input = document.getElementById('in');
+  var out = document.getElementById('out');
+  var status = document.getElementById('status');
+  var mode = document.getElementById('mode');
+  var kind = 'jsonl';
+
+  function say(msg, ok) {
+    status.textContent = msg;
+    status.className = 'status ' + (ok ? 'ok' : 'err');
+  }
+  function stripBom(t) { return t.charCodeAt(0) === 0xFEFF ? t.slice(1) : t; }
+  function splitLines(t) { return stripBom(t).split(/\r\n|\r|\n/); }
+  function isObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+  function tooBig(t) { return new Blob([t]).size > MAX_BYTES; }
+  function setText(id, v) { document.getElementById(id).textContent = String(v); }
+  function cellRow(tbody, values) {
+    var tr = document.createElement('tr');
+    values.forEach(function (v) {
+      var td = document.createElement('td');
+      td.textContent = String(v);
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  }
+  function ready() {
+    if (!input.value.trim()) { say('Paste or load a file first.', false); return false; }
+    if (tooBig(input.value)) { say('The input is larger than 10 MB. Split it into smaller files.', false); return false; }
+    return true;
+  }
+  function nonBlank() {
+    return splitLines(input.value).map(function (s, i) {
+      return { line: i + 1, text: s.trim() };
+    }).filter(function (x) { return x.text !== ''; });
+  }
+
+  function checkRecord(obj, m) {
+    if (m === 'none') return '';
+    if (!isObject(obj)) return 'record is not a JSON object';
+    if (m === 'chat') {
+      var msgs = obj.messages;
+      if (!Array.isArray(msgs) || msgs.length === 0) return 'messages must be a non-empty array';
+      var users = 0;
+      for (var i = 0; i < msgs.length; i++) {
+        var msg = msgs[i];
+        if (!isObject(msg)) return 'message ' + (i + 1) + ' is not an object';
+        if (ROLES.indexOf(msg.role) < 0) return 'message ' + (i + 1) + ' has an unknown role';
+        if (typeof msg.content !== 'string') return 'message ' + (i + 1) + ' content is not a string';
+        if (msg.role === 'user') users++;
+      }
+      if (users === 0) return 'no message has role user';
+      if (msgs[msgs.length - 1].role !== 'assistant') return 'last message must have role assistant';
+      return '';
+    }
+    if (typeof obj.prompt !== 'string') return 'prompt must be a string';
+    if (typeof obj.completion !== 'string') return 'completion must be a string';
+    return '';
+  }
+
+  function analyze(text) {
+    var list = splitLines(text);
+    var r = { total: list.length, valid: 0, invalid: 0, blank: 0, failed: 0, problems: [], keys: new Map() };
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i].trim();
+      if (s === '') { r.blank++; continue; }
+      var obj;
+      try { obj = JSON.parse(s); }
+      catch (e) {
+        r.invalid++;
+        r.problems.push({ line: i + 1, msg: 'invalid JSON: ' + e.message });
+        continue;
+      }
+      r.valid++;
+      if (isObject(obj)) {
+        Object.keys(obj).forEach(function (k) { r.keys.set(k, (r.keys.get(k) || 0) + 1); });
+      }
+      var m = checkRecord(obj, mode.value);
+      if (m) {
+        r.failed++;
+        r.problems.push({ line: i + 1, msg: m });
+      }
+    }
+    return r;
+  }
+
+  function clearResults() {
+    ['sTotal', 'sValid', 'sInvalid', 'sBlank', 'sFailed'].forEach(function (id) { setText(id, 0); });
+    document.getElementById('errBody').textContent = '';
+    document.getElementById('keyBody').textContent = '';
+    setText('errNote', '');
+  }
+
+  function show(r) {
+    setText('sTotal', r.total);
+    setText('sValid', r.valid);
+    setText('sInvalid', r.invalid);
+    setText('sBlank', r.blank);
+    setText('sFailed', r.failed);
+    var eb = document.getElementById('errBody');
+    eb.textContent = '';
+    r.problems.slice(0, SHOW).forEach(function (p) { cellRow(eb, [p.line, p.msg]); });
+    setText('errNote', r.problems.length > SHOW
+      ? 'Showing the first ' + SHOW + ' of ' + r.problems.length + ' problems.'
+      : (r.problems.length ? '' : 'No problems found.'));
+    var kb = document.getElementById('keyBody');
+    kb.textContent = '';
+    Array.from(r.keys.entries()).sort(function (a, b) {
+      if (b[1] !== a[1]) return b[1] - a[1];
+      return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0);
+    }).slice(0, 20).forEach(function (e) { cellRow(kb, [e[0], e[1]]); });
+  }
+
+  function runValidate() {
+    if (!ready()) return;
+    var r = analyze(input.value);
+    show(r);
+    var bad = r.problems.length;
+    if (bad === 0) {
+      say('All ' + r.valid + ' non-blank lines are valid' + (mode.value === 'none' ? '.' : ' and pass the dataset check.'), true);
+    } else {
+      say(bad + ' problem' + (bad === 1 ? '' : 's') + ' found: ' + r.invalid + ' invalid JSON, ' + r.failed + ' failed dataset check.', false);
+    }
+  }
+
+  document.getElementById('check').onclick = runValidate;
+  mode.onchange = function () { if (input.value.trim()) runValidate(); };
+  document.getElementById('sample').onclick = function () {
+    input.value = this.getAttribute('data-sample') || '';
+    runValidate();
+  };
+  document.getElementById('clear').onclick = function () {
+    input.value = '';
+    out.value = '';
+    clearResults();
+    say('Cleared.', true);
+  };
+  document.getElementById('file').onchange = function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (!f) return;
+    if (f.size > MAX_BYTES) { say('That file is larger than 10 MB. Split it into smaller files.', false); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      input.value = String(reader.result);
+      runValidate();
+    };
+    reader.onerror = function () { say('Could not read that file.', false); };
+    reader.readAsText(f, 'UTF-8');
+  };
+
+  document.getElementById('toArray').onclick = function () {
+    if (!ready()) return;
+    var rows = nonBlank(), items = [];
+    for (var i = 0; i < rows.length; i++) {
+      try { items.push(JSON.parse(rows[i].text)); }
+      catch (e) {
+        say('Line ' + rows[i].line + ' is not valid JSON. Remove invalid lines first, or fix it.', false);
+        return;
+      }
+    }
+    if (!items.length) { say('There are no records to convert.', false); return; }
+    out.value = JSON.stringify(items, null, 2);
+    kind = 'json';
+    say('Converted ' + items.length + ' records to a JSON array.', true);
+  };
+
+  document.getElementById('toJsonl').onclick = function () {
+    if (!ready()) return;
+    var data;
+    try { data = JSON.parse(stripBom(input.value)); }
+    catch (e) { say('Input is not a single valid JSON array: ' + e.message, false); return; }
+    if (!Array.isArray(data)) { say('Input must be a JSON array, for example [{"a":1},{"a":2}].', false); return; }
+    if (!data.length) { say('The array is empty.', false); return; }
+    out.value = data.map(function (v) { return JSON.stringify(v); }).join('\n');
+    kind = 'jsonl';
+    say('Converted ' + data.length + ' items to JSON Lines.', true);
+  };
+
+  document.getElementById('rmInvalid').onclick = function () {
+    if (!ready()) return;
+    var keep = [], removed = 0;
+    nonBlank().forEach(function (x) {
+      try { JSON.parse(x.text); keep.push(x.text); }
+      catch (e) { removed++; }
+    });
+    out.value = keep.join('\n');
+    kind = 'jsonl';
+    say('Removed ' + removed + ' invalid lines and all blank lines. Kept ' + keep.length + '.', true);
+  };
+
+  document.getElementById('rmDup').onclick = function () {
+    if (!ready()) return;
+    var seen = new Set(), keep = [], dupes = 0;
+    nonBlank().forEach(function (x) {
+      if (seen.has(x.text)) { dupes++; }
+      else { seen.add(x.text); keep.push(x.text); }
+    });
+    out.value = keep.join('\n');
+    kind = 'jsonl';
+    say('Removed ' + dupes + ' duplicate lines. Kept ' + keep.length + '. Blank lines were dropped.', true);
+  };
+
+  document.getElementById('pretty').onclick = function () {
+    if (!ready()) return;
+    var rows = nonBlank();
+    if (!rows.length) { say('There is no record to format.', false); return; }
+    try { out.value = JSON.stringify(JSON.parse(rows[0].text), null, 2); }
+    catch (e) {
+      say('Line ' + rows[0].line + ' is not valid JSON on its own. Pretty-print works on one-line records.', false);
+      return;
+    }
+    kind = 'json';
+    say('Pretty-printed the first record.', true);
+  };
+
+  document.getElementById('copy').onclick = function () {
+    if (!out.value) { say('Nothing to copy yet.', false); return; }
+    if (!navigator.clipboard) { say('Copy is not available here. Select the output text and copy it manually.', false); return; }
+    navigator.clipboard.writeText(out.value).then(
+      function () { say('Copied to clipboard.', true); },
+      function () { say('Copy failed. Select the output text and copy it manually.', false); }
+    );
+  };
+
+  document.getElementById('dl').onclick = function () {
+    if (!out.value) { say('Nothing to download yet.', false); return; }
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([out.value], { type: 'text/plain' }));
+    a.download = 'output.' + kind;
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  };
+})();
+</script>

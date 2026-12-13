@@ -1,0 +1,205 @@
+<div class="tool">
+  <label for="tpl">Prompt template</label>
+  <textarea id="tpl" spellcheck="false" placeholder="Hello {{name}}, summarize {{topic|AI}}"></textarea>
+  <div class="row">
+    <button id="example" data-example="Hello {{name}}, summarize {{topic|AI}} for {{audience|a general reader}}.">Load example</button>
+    <button id="clear">Clear</button>
+  </div>
+  <div id="vars"></div>
+  <p><b>Final prompt</b> (unfilled variables are highlighted)</p>
+  <div id="preview" style="white-space:pre-wrap;word-wrap:break-word"></div>
+  <div class="stats">
+    <div class="stat"><b id="s-chars">0</b><span>characters</span></div>
+    <div class="stat"><b id="s-words">0</b><span>words</span></div>
+    <div class="stat"><b id="s-tokens">0</b><span>estimated tokens (characters / 4)</span></div>
+  </div>
+  <div class="row">
+    <button class="primary" id="copy">Copy prompt</button>
+    <button id="copyjson">Copy as JSON string</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the Prompt Template Tester</h2>
+<ol>
+  <li>Type or paste a prompt template into the box above. Mark each variable with double curly braces, for example <code>{{name}}</code>.</li>
+  <li>Add a fallback value with a pipe, for example <code>{{topic|AI}}</code>. The text after the pipe is used whenever that variable's input is left empty.</li>
+  <li>Fill in the inputs that appear below the template. Each unique variable gets one input, listed in the order it first appears. Longer variables, and variables with names such as text, content or notes, get a larger text box.</li>
+  <li>Read the final prompt in the preview. Any variable that still has no value and no default is highlighted and named in the status line.</li>
+  <li>Click <b>Copy prompt</b> to copy the plain text, or <b>Copy as JSON string</b> when you need the prompt quoted and escaped for a JSON request body.</li>
+</ol>
+
+<h2>What it is and how it works</h2>
+<p>A prompt template is a prompt with blanks in it. The same wording can be reused across many requests by changing only the variable parts. This tool finds every unique <code>{{variable}}</code> in your template, builds one input per variable, and substitutes the values in a single pass over the template. Because the template is read once and the inserted text is never scanned again, a value that itself contains double curly braces stays exactly as you typed it.</p>
+<p>The tool runs entirely in your browser. Nothing you type is uploaded, so it is safe to try templates that contain private customer data or internal notes.</p>
+<p>The character and word counts are exact for the final prompt text. The token count is only an estimate: it divides the character count by four, which is a rough rule of thumb for English text. Real tokenizers differ by model and by language, so check the exact figure with your provider's tools before you rely on it for cost or context limits.</p>
+
+<h2>Common uses and examples</h2>
+<ul>
+  <li><b>Reusable summaries:</b> <code>Summarize {{document}} for {{audience|a busy manager}} in {{length|three bullet points}}.</code></li>
+  <li><b>Rewriting with a tone:</b> <code>Rewrite the text below in a {{tone|friendly}} tone.</code> followed by a variable named text.</li>
+  <li><b>Testing one prompt against many inputs:</b> keep a single template and run it with several sets of values to compare how a model responds.</li>
+</ul>
+
+<h2>Tips for writing better prompt templates</h2>
+<ul>
+  <li><b>Separate instructions from data.</b> Put the fixed instructions first and the variable input last, so a long or unusual value is not mistaken for part of the task.</li>
+  <li><b>Use clear delimiters.</b> Wrap variable content in markers such as triple quotes, XML-style tags or a heading, for example <code>&lt;document&gt;{{document}}&lt;/document&gt;</code>, so the model can tell where the data starts and stops.</li>
+  <li><b>Show examples.</b> One or two worked examples of the expected output often make the format more reliable than a longer description.</li>
+  <li><b>Use defaults for optional settings.</b> Tone and length work well with a default. Leave variables that must be specific without a default, so the warning reminds you to fill them in.</li>
+  <li><b>Check the preview before you copy.</b> A highlighted variable means the prompt would be sent with a blank in it.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+  var tpl = document.getElementById('tpl');
+  var varsBox = document.getElementById('vars');
+  var preview = document.getElementById('preview');
+  var status = document.getElementById('status');
+  var parsed = { tokens: [], vars: [] };
+  var lastPrompt = '';
+
+  function say(msg, ok) { status.textContent = msg; status.className = 'status ' + (ok ? 'ok' : 'err'); }
+
+  function parse(text) {
+    var re = /\{\{([^{}]*)\}\}/g, tokens = [], vars = [], byName = Object.create(null);
+    var last = 0, m;
+    while ((m = re.exec(text)) !== null) {
+      var body = m[1], bar = body.indexOf('|');
+      var name = (bar < 0 ? body : body.slice(0, bar)).trim();
+      if (!name) continue;
+      var def = bar < 0 ? null : body.slice(bar + 1).trim();
+      if (m.index > last) tokens.push(text.slice(last, m.index));
+      tokens.push({ name: name, def: def, raw: m[0] });
+      last = m.index + m[0].length;
+      if (!byName[name]) {
+        byName[name] = { name: name, def: def };
+        vars.push(byName[name]);
+      } else if (byName[name].def === null && def !== null) {
+        byName[name].def = def;
+      }
+    }
+    if (last < text.length) tokens.push(text.slice(last));
+    return { tokens: tokens, vars: vars };
+  }
+
+  function readValues() {
+    var out = Object.create(null);
+    Array.prototype.forEach.call(varsBox.querySelectorAll('[data-var]'), function (el) {
+      out[el.getAttribute('data-var')] = el.value;
+    });
+    return out;
+  }
+
+  // Each token is replaced once; inserted values are never parsed again.
+  function fill(tokens, values) {
+    return tokens.map(function (t) {
+      if (typeof t === 'string') return { text: t, name: null };
+      var v = values[t.name];
+      if (v) return { text: v, name: null };
+      if (t.def !== null) return { text: t.def, name: null };
+      return { text: t.raw, name: t.name };
+    });
+  }
+
+  function wantsTextarea(v) {
+    return (v.def || '').length > 60 || /text|body|content|context|notes|code|article|data|input|example/i.test(v.name);
+  }
+
+  function rebuild() {
+    var old = readValues();
+    parsed = parse(tpl.value);
+    varsBox.textContent = '';
+    parsed.vars.forEach(function (v, i) {
+      var id = 'var-' + i;
+      var label = document.createElement('label');
+      label.htmlFor = id;
+      label.textContent = v.name;
+      var el = document.createElement(wantsTextarea(v) ? 'textarea' : 'input');
+      el.id = id;
+      el.setAttribute('data-var', v.name);
+      if (el.tagName === 'INPUT') el.type = 'text';
+      el.placeholder = v.def !== null ? 'Default: ' + v.def : 'No default. Fill this in.';
+      if (old[v.name] !== undefined) el.value = old[v.name];
+      varsBox.appendChild(label);
+      varsBox.appendChild(el);
+    });
+  }
+
+  function setStat(id, value) { document.getElementById(id).textContent = String(value); }
+
+  function render() {
+    if (!tpl.value) {
+      preview.textContent = 'The final prompt appears here as you type.';
+      lastPrompt = '';
+      setStat('s-chars', 0); setStat('s-words', 0); setStat('s-tokens', 0);
+      say('Type a prompt template with {{variables}} to begin.', true);
+      return;
+    }
+    var segs = fill(parsed.tokens, readValues());
+    var prompt = '', missing = [];
+    preview.textContent = '';
+    segs.forEach(function (s) {
+      prompt += s.text;
+      if (s.name !== null) {
+        var mark = document.createElement('mark');
+        mark.textContent = s.text;
+        preview.appendChild(mark);
+        if (missing.indexOf(s.name) < 0) missing.push(s.name);
+      } else {
+        preview.appendChild(document.createTextNode(s.text));
+      }
+    });
+    lastPrompt = prompt;
+    var trimmed = prompt.trim();
+    var chars = Array.from(prompt).length;
+    var words = trimmed ? trimmed.split(/\s+/).length : 0;
+    setStat('s-chars', chars);
+    setStat('s-words', words);
+    setStat('s-tokens', Math.ceil(chars / 4));
+    if (missing.length) say('Warning: still missing ' + missing.join(', ') + '. Fill them in or add defaults.', false);
+    else if (parsed.vars.length) say('All ' + parsed.vars.length + ' variable(s) filled.', true);
+    else say('No variables found. The prompt is used as written.', true);
+  }
+
+  function copyText(text, msg) {
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      say('Clipboard is not available in this browser.', false);
+      return;
+    }
+    navigator.clipboard.writeText(text).then(function () { say(msg, true); }, function () {
+      say('Could not copy. Select the text and copy it by hand.', false);
+    });
+  }
+
+  tpl.addEventListener('input', function () { rebuild(); render(); });
+  varsBox.addEventListener('input', render);
+
+  document.getElementById('copy').onclick = function () {
+    if (!lastPrompt) { say('Nothing to copy yet. Type a template first.', false); return; }
+    copyText(lastPrompt, 'Prompt copied to clipboard.');
+  };
+  document.getElementById('copyjson').onclick = function () {
+    if (!lastPrompt) { say('Nothing to copy yet. Type a template first.', false); return; }
+    copyText(JSON.stringify(lastPrompt), 'JSON string copied to clipboard.');
+  };
+  document.getElementById('example').onclick = function () {
+    tpl.value = this.getAttribute('data-example');
+    varsBox.textContent = '';
+    rebuild();
+    render();
+  };
+  document.getElementById('clear').onclick = function () {
+    tpl.value = '';
+    varsBox.textContent = '';
+    rebuild();
+    render();
+    tpl.focus();
+  };
+
+  rebuild();
+  render();
+})();
+</script>

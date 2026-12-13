@@ -1,0 +1,248 @@
+<div class="tool">
+  <label for="toolName">Tool name</label>
+  <input type="text" id="toolName" placeholder="get_weather" autocomplete="off" spellcheck="false">
+  <label for="toolDesc">Tool description</label>
+  <textarea id="toolDesc" rows="3" placeholder="Say what the tool does and when the model should call it."></textarea>
+
+  <p><b>Parameters</b></p>
+  <div id="params"></div>
+  <div class="row"><button type="button" id="addParam">Add parameter</button></div>
+
+  <div class="row">
+    <label for="format">Output format</label>
+    <select id="format">
+      <option value="anthropic">Anthropic tool definition</option>
+      <option value="openai">OpenAI function-calling tool</option>
+      <option value="schema">Plain JSON Schema</option>
+    </select>
+    <label><input type="checkbox" id="addl"> additionalProperties: false</label>
+  </div>
+  <p id="strictNote" class="note"></p>
+
+  <label for="out">Output (live)</label>
+  <textarea id="out" readonly spellcheck="false" rows="14"></textarea>
+  <div class="row">
+    <button type="button" class="primary" id="copy">Copy</button>
+    <button type="button" id="dl">Download .json</button>
+    <button type="button" id="example" data-example='{"name":"get_weather","description":"Get the current weather for a city. Call this when the user asks about weather conditions.","params":[{"name":"location","type":"string","description":"City name and country, for example Paris, France.","required":true},{"name":"unit","type":"enum","values":"celsius, fahrenheit","description":"Temperature unit for the answer.","required":false}]}'>Load example</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the function calling schema builder</h2>
+<ol>
+  <li>Type a tool name. Use letters, digits, underscores or hyphens, up to 64 characters, for example <code>get_weather</code>.</li>
+  <li>Describe the tool in one or two sentences. The model reads this text to decide when to call the tool.</li>
+  <li>Click <b>Add parameter</b> for each input the tool needs. Give it a name, choose a type, add a short description, and tick <b>required</b> if the call cannot work without it.</li>
+  <li>Choose an output format. The JSON on the right updates as you type. Use <b>Copy</b> to paste it into your code or <b>Download .json</b> to save it.</li>
+</ol>
+<p>Not sure what to enter? Click <b>Load example</b> to fill the form with a <code>get_weather</code> tool that has a required text parameter and an optional unit choice. Every value is kept in the page only, so you can change anything without starting over.</p>
+
+<h2>How tool definitions work</h2>
+<p>Large language models can call functions that your application defines. You describe each function as a tool: a name, a text description, and a schema for its input. The schema is written in JSON Schema, a standard way to describe the shape of a JSON object: which properties exist, what type each one has, and which ones are required. When the model decides a tool is useful, it returns a tool call with arguments that match your schema. Your code runs the real function and sends the result back to the model. The model never executes anything itself, so the schema and the description are the only contract it has with your code.</p>
+
+<h2>Anthropic, OpenAI and plain JSON Schema formats</h2>
+<p>The Anthropic format puts the name, description and an <code>input_schema</code> object in one block, which is the shape the Messages API expects in its <code>tools</code> list. The OpenAI format wraps the same information in <code>type: "function"</code> and a <code>function</code> object whose <code>parameters</code> field holds the schema. The plain JSON Schema output is the bare object, useful for validation libraries, documentation or other APIs. Parameter types follow JSON Schema: string, integer, number and boolean are used directly, an array asks for one item type, and an enum limits a string to a fixed list of comma separated values.</p>
+
+<h2>Tips for good descriptions and strict mode</h2>
+<p>Write the tool description for the model, not for a human reader. Say what the tool returns, when to use it and when not to. Give every parameter a short description with a concrete example, and use required only for inputs the tool truly cannot work without. Prefer an enum over free text when the set of valid values is small, because the model then cannot invent a value you do not handle. If you use OpenAI strict mode, the API expects <code>additionalProperties</code> set to false and every property listed in <code>required</code>. The strict note above the output checks this for you. Always validate the model's arguments in your own code before running anything, because a schema describes what is expected but does not guarantee it.</p>
+</section>
+
+<script>
+(function () {
+  var NAME_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+  var TYPES = ['string', 'integer', 'number', 'boolean', 'array', 'enum'];
+  var ITEM_TYPES = ['string', 'integer', 'number', 'boolean'];
+  var seq = 0;
+  var toolName = document.getElementById('toolName');
+  var toolDesc = document.getElementById('toolDesc');
+  var paramsBox = document.getElementById('params');
+  var format = document.getElementById('format');
+  var addl = document.getElementById('addl');
+  var out = document.getElementById('out');
+  var status = document.getElementById('status');
+  var strictNote = document.getElementById('strictNote');
+
+  function say(m, ok) {
+    status.textContent = m;
+    status.className = ok === true ? 'status ok' : ok === false ? 'status err' : 'status';
+  }
+  function opt(v) { return '<option value="' + v + '">' + v + '</option>'; }
+  function trim(s) { return String(s || '').trim(); }
+
+  function addParam(p) {
+    p = p || {};
+    seq++;
+    var id = 'p' + seq;
+    var row = document.createElement('div');
+    row.className = 'row param';
+    row.innerHTML =
+      '<input type="text" id="' + id + '-name" class="pname" placeholder="name" aria-label="Parameter name" spellcheck="false">' +
+      '<select id="' + id + '-type" class="ptype" aria-label="Parameter type">' + TYPES.map(opt).join('') + '</select>' +
+      '<select id="' + id + '-items" class="pitems" aria-label="Array item type">' + ITEM_TYPES.map(opt).join('') + '</select>' +
+      '<input type="text" id="' + id + '-values" class="pvalues" placeholder="celsius, fahrenheit" aria-label="Enum values, comma separated" spellcheck="false">' +
+      '<input type="text" id="' + id + '-desc" class="pdesc" placeholder="description" aria-label="Parameter description">' +
+      '<label><input type="checkbox" id="' + id + '-req" class="preq"> required</label>' +
+      '<button type="button" id="' + id + '-del" class="pdel">Remove</button>';
+    row.querySelector('.pname').value = p.name || '';
+    row.querySelector('.ptype').value = p.type || 'string';
+    row.querySelector('.pitems').value = p.itemType || 'string';
+    row.querySelector('.pvalues').value = p.values || '';
+    row.querySelector('.pdesc').value = p.description || '';
+    row.querySelector('.preq').checked = !!p.required;
+    paramsBox.appendChild(row);
+    syncRow(row);
+    update();
+  }
+
+  function syncRow(row) {
+    var type = row.querySelector('.ptype').value;
+    row.querySelector('.pitems').hidden = type !== 'array';
+    row.querySelector('.pvalues').hidden = type !== 'enum';
+  }
+
+  function readParams() {
+    var list = [];
+    var rows = paramsBox.querySelectorAll('.param');
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      list.push({
+        name: trim(r.querySelector('.pname').value),
+        type: r.querySelector('.ptype').value,
+        itemType: r.querySelector('.pitems').value,
+        values: r.querySelector('.pvalues').value,
+        description: trim(r.querySelector('.pdesc').value),
+        required: r.querySelector('.preq').checked
+      });
+    }
+    return list;
+  }
+
+  function paramSchema(p) {
+    if (p.type === 'enum') {
+      var vals = p.values.split(',').map(trim).filter(function (v, i, a) { return v !== '' && a.indexOf(v) === i; });
+      if (!vals.length) return 'Enum parameter "' + p.name + '" needs at least one value.';
+      return { type: 'string', enum: vals };
+    }
+    if (p.type === 'array') return { type: 'array', items: { type: p.itemType } };
+    return { type: p.type };
+  }
+
+  function buildProps(list) {
+    var props = Object.create(null), seen = Object.create(null), req = [];
+    for (var i = 0; i < list.length; i++) {
+      var p = list[i];
+      if (!p.name) return { error: 'Every parameter needs a name.' };
+      if (!NAME_RE.test(p.name)) return { error: 'Parameter name "' + p.name + '" may use only letters, digits, _ or - (max 64).' };
+      if (seen[p.name]) return { error: 'Duplicate parameter name: ' + p.name };
+      seen[p.name] = true;
+      var s = paramSchema(p);
+      if (typeof s === 'string') return { error: s };
+      if (p.description) s.description = p.description;
+      props[p.name] = s;
+      if (p.required) req.push(p.name);
+    }
+    return { props: props, required: req };
+  }
+
+  function buildOutput(fmt, name, desc, built, closed) {
+    var params = { type: 'object', properties: built.props, required: built.required };
+    if (closed) params.additionalProperties = false;
+    if (fmt === 'anthropic') {
+      var a = { name: name };
+      if (desc) a.description = desc;
+      a.input_schema = params;
+      return a;
+    }
+    if (fmt === 'openai') {
+      var f = { name: name };
+      if (desc) f.description = desc;
+      f.parameters = params;
+      return { type: 'function', function: f };
+    }
+    var s = { '$schema': 'https:' + '//json-schema.org/draft/2020-12/schema', title: name };
+    if (desc) s.description = desc;
+    s.type = params.type;
+    s.properties = params.properties;
+    s.required = params.required;
+    if (closed) s.additionalProperties = false;
+    return s;
+  }
+
+  function update() {
+    var name = trim(toolName.value);
+    var desc = trim(toolDesc.value);
+    var list = readParams();
+    var closed = addl.checked;
+    var reqCount = list.filter(function (p) { return p.required; }).length;
+
+    strictNote.textContent = list.length
+      ? 'Strict mode check: ' + (closed ? 'additionalProperties is false' : 'additionalProperties is not set') + ', ' + reqCount + ' of ' + list.length + ' parameters required. OpenAI strict mode needs both the false setting and every parameter required.'
+      : '';
+
+    if (!name && !list.length && !desc) {
+      out.value = '';
+      say('Enter a tool name to start. The schema appears here as you type.', null);
+      return;
+    }
+    if (!name) { out.value = ''; say('Tool name is required.', false); return; }
+    if (!NAME_RE.test(name)) { out.value = ''; say('Tool name may use only letters, digits, _ or - (1 to 64 characters).', false); return; }
+
+    var built = buildProps(list);
+    if (built.error) { out.value = ''; say(built.error, false); return; }
+
+    out.value = JSON.stringify(buildOutput(format.value, name, desc, built, closed), null, 2);
+    say('Schema ready: ' + list.length + ' parameter(s), ' + built.required.length + ' required.', true);
+  }
+
+  paramsBox.addEventListener('input', update);
+  paramsBox.addEventListener('change', function (e) {
+    if (e.target.classList.contains('ptype')) syncRow(e.target.closest('.param'));
+    update();
+  });
+  paramsBox.addEventListener('click', function (e) {
+    if (e.target.classList.contains('pdel')) {
+      e.target.closest('.param').remove();
+      update();
+    }
+  });
+
+  toolName.addEventListener('input', update);
+  toolDesc.addEventListener('input', update);
+  format.addEventListener('change', update);
+  addl.addEventListener('change', update);
+
+  document.getElementById('addParam').onclick = function () { addParam({}); };
+
+  document.getElementById('copy').onclick = function () {
+    if (!out.value) { say('Nothing to copy yet.', false); return; }
+    navigator.clipboard.writeText(out.value).then(
+      function () { say('Copied to clipboard.', true); },
+      function () { say('Copy failed. Select the output text and copy it manually.', false); }
+    );
+  };
+
+  document.getElementById('dl').onclick = function () {
+    if (!out.value) { say('Nothing to download yet.', false); return; }
+    var url = URL.createObjectURL(new Blob([out.value], { type: 'application/json' }));
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = (trim(toolName.value) || 'tool-schema') + '.json';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  };
+
+  document.getElementById('example').onclick = function () {
+    var data;
+    try { data = JSON.parse(this.getAttribute('data-example')); } catch (err) { say('Example data could not be read.', false); return; }
+    toolName.value = data.name;
+    toolDesc.value = data.description;
+    paramsBox.innerHTML = '';
+    data.params.forEach(function (p) { addParam(p); });
+    say('Example loaded. Change any field to make your own tool.', true);
+  };
+
+  update();
+})();
+</script>

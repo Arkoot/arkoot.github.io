@@ -1,0 +1,241 @@
+<div class="tool">
+  <h3>Compare two vectors</h3>
+  <label for="va">Vector A</label>
+  <textarea id="va" rows="3" placeholder="1, 2, 3" aria-label="Vector A"></textarea>
+  <label for="vb">Vector B</label>
+  <textarea id="vb" rows="3" placeholder="4, 5, 6" aria-label="Vector B"></textarea>
+  <div class="row">
+    <button class="primary" id="example" data-a="1, 2, 3" data-b="4, 5, 6">Load example</button>
+    <button id="clearPair">Clear</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="stats">
+    <div class="stat"><b id="sCos">-</b><span>Cosine similarity</span></div>
+    <div class="stat"><b id="sAngle">-</b><span>Angle (degrees)</span></div>
+    <div class="stat"><b id="sDot">-</b><span>Dot product</span></div>
+    <div class="stat"><b id="sNa">-</b><span>Norm of A (L2)</span></div>
+    <div class="stat"><b id="sNb">-</b><span>Norm of B (L2)</span></div>
+    <div class="stat"><b id="sEuc">-</b><span>Euclidean distance</span></div>
+    <div class="stat"><b id="sMan">-</b><span>Manhattan distance</span></div>
+  </div>
+  <label for="unit">Unit-normalized vectors (length 1)</label>
+  <textarea id="unit" rows="2" readonly aria-label="Unit-normalized vectors"></textarea>
+  <div class="row"><button id="copyUnit">Copy normalized vectors</button></div>
+
+  <h3>Pairwise similarity matrix</h3>
+  <label for="mx">One labeled vector per line, up to 12 (for example <code>A: 1, 0, 0</code>)</label>
+  <textarea id="mx" rows="6" placeholder="A: 1, 0, 0&#10;B: 0.8, 0.6, 0&#10;C: 0, 1, 0" aria-label="Labeled vectors, one per line"></textarea>
+  <div class="row"><button class="primary" id="buildMx">Build matrix</button></div>
+  <div class="status" id="mstatus" role="status" aria-live="polite"></div>
+  <div id="matrixOut" style="overflow-x:auto"></div>
+</div>
+
+<section class="content">
+<h2>How to use the cosine similarity calculator</h2>
+<p>Enter two vectors in the boxes at the top. Numbers can be separated by commas, spaces or new lines, and both vectors must have the same number of values. The results update as you type. The calculator shows the cosine similarity, the angle between the vectors in degrees, the dot product, the length (L2 norm) of each vector, the Euclidean distance and the Manhattan distance. Below the results you can copy the unit-normalized version of both vectors.</p>
+<p>To compare many items at once, use the matrix section. Type one labeled vector per line in the form <code>label: 1, 2, 3</code>. Enter up to 12 vectors, all with the same number of values, then press Build matrix. Each cell shows the cosine similarity between two labeled rows. Blue means a positive similarity, red means a negative one, and a stronger color means a value further from zero.</p>
+
+<h2>What cosine similarity measures</h2>
+<p>Cosine similarity is the cosine of the angle between two vectors. It equals the dot product divided by the product of the two lengths, so it always falls between -1 and 1. A value of 1 means the vectors point in exactly the same direction, 0 means they are perpendicular, and -1 means they point in opposite directions. Because only the direction matters, two vectors that differ only in length, such as [1, 2, 3] and [2, 4, 6], still score 1.</p>
+<p>The calculator also reports the angle itself, in degrees. The angle is often easier to read than the raw similarity near the top of the scale. For example, a similarity of 0.99 corresponds to about 8 degrees, while 0.9 corresponds to about 26 degrees.</p>
+
+<h2>Why embeddings use cosine similarity</h2>
+<p>An embedding is a list of numbers that a model produces for a piece of text, an image or another item, so that items with similar meaning end up with vectors pointing in similar directions. Cosine similarity is the usual way to compare such vectors because it measures direction and ignores length. Length can depend on details of the input or the model that have nothing to do with meaning, so leaving it out makes comparisons more consistent. When embeddings are normalized to length 1, the cosine similarity is the same as the dot product, which is why many search and retrieval systems use one or the other.</p>
+
+<h2>Tips and pitfalls</h2>
+<p>Cosine similarity is undefined for a zero vector, because the formula divides by its length, so the calculator shows a message instead of a number. Both vectors must have the same dimension, which means they should come from the same model or the same feature list. Scientific notation such as 1e-3 is accepted. Results are rounded for display, but the calculation uses full precision. Lengths are computed with a scaled sum of squares, so very large or very small values do not overflow or underflow, and the angle uses a formula that stays accurate for vectors that are almost parallel. Everything runs in your browser, so the numbers you enter are not uploaded anywhere.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var NUM = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
+
+  function setStatus(el, msg, kind) {
+    el.textContent = msg;
+    el.className = kind ? 'status ' + kind : 'status';
+  }
+  function clamp(x) { return Math.max(-1, Math.min(1, x)); }
+  function fmt(x, d) { return Number(x.toFixed(d)).toString(); }
+
+  // Parses "1, 2 3" style text into numbers. Throws a readable error.
+  function parseVector(text) {
+    var tokens = text.trim().split(/[\s,]+/).filter(function (t) { return t !== ''; });
+    return tokens.map(function (t) {
+      if (!NUM.test(t)) throw new Error('"' + t + '" is not a number.');
+      var x = Number(t);
+      if (!isFinite(x)) throw new Error('"' + t + '" is too large to use.');
+      return x;
+    });
+  }
+  // Scaled sum of squares: divide by the largest magnitude first to avoid overflow/underflow.
+  function norm(v) {
+    var m = 0, s = 0, i;
+    for (i = 0; i < v.length; i++) if (Math.abs(v[i]) > m) m = Math.abs(v[i]);
+    if (m === 0) return 0;
+    for (i = 0; i < v.length; i++) { var r = v[i] / m; s += r * r; }
+    return m * Math.sqrt(s);
+  }
+  function unit(v, n) { return v.map(function (x) { return x / n; }); }
+  function dot(a, b) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
+
+  function analyse(a, b) {
+    if (a.length === 0 || b.length === 0) throw new Error('Enter at least one number in each vector.');
+    if (a.length !== b.length) throw new Error('Vectors must have the same length. A has ' + a.length + ' values and B has ' + b.length + '.');
+    var na = norm(a), nb = norm(b);
+    if (na === 0) throw new Error('Vector A is all zeros: cosine is undefined for a zero vector.');
+    if (nb === 0) throw new Error('Vector B is all zeros: cosine is undefined for a zero vector.');
+    var u = unit(a, na), w = unit(b, nb);
+    var diff = a.map(function (x, i) { return x - b[i]; });
+    var um = u.map(function (x, i) { return x - w[i]; });
+    var up = u.map(function (x, i) { return x + w[i]; });
+    var r = {
+      dot: dot(a, b), na: na, nb: nb,
+      cos: clamp(dot(u, w)),
+      // Angle between unit vectors as 2*atan2(|u-w|, |u+w|): stable for all angles.
+      angle: 2 * Math.atan2(norm(um), norm(up)) * 180 / Math.PI,
+      euclid: norm(diff),
+      manhattan: diff.reduce(function (s, x) { return s + Math.abs(x); }, 0),
+      u: u, w: w
+    };
+    var checks = [r.dot, r.na, r.nb, r.euclid, r.manhattan, r.angle, r.cos];
+    if (!checks.every(function (x) { return isFinite(x); })) throw new Error('The numbers are too large to show. Try smaller values.');
+    return r;
+  }
+
+  function clearResults() {
+    ['sCos', 'sAngle', 'sDot', 'sNa', 'sNb', 'sEuc', 'sMan'].forEach(function (id) { $(id).textContent = '-'; });
+    $('unit').value = '';
+  }
+
+  function runPair() {
+    var st = $('status'), ta = $('va').value, tb = $('vb').value;
+    if (!ta.trim() && !tb.trim()) {
+      clearResults();
+      setStatus(st, 'Enter two vectors to see the results.', '');
+      return;
+    }
+    try {
+      var r = analyse(parseVector(ta), parseVector(tb));
+      $('sCos').textContent = fmt(r.cos, 4);
+      $('sAngle').textContent = fmt(r.angle, 2);
+      $('sDot').textContent = fmt(r.dot, 6);
+      $('sNa').textContent = fmt(r.na, 4);
+      $('sNb').textContent = fmt(r.nb, 4);
+      $('sEuc').textContent = fmt(r.euclid, 4);
+      $('sMan').textContent = fmt(r.manhattan, 4);
+      $('unit').value = 'A: ' + r.u.map(function (x) { return fmt(x, 6); }).join(', ') +
+        '\nB: ' + r.w.map(function (x) { return fmt(x, 6); }).join(', ');
+      setStatus(st, 'Calculated for ' + r.u.length + '-dimensional vectors.', 'ok');
+    } catch (e) {
+      clearResults();
+      setStatus(st, e.message, 'err');
+    }
+  }
+
+  // Parses "label: 1, 2, 3" lines.
+  function parseMatrix(text) {
+    var lines = text.split(/\r?\n/), rows = [], dim = -1;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) continue;
+      var k = line.indexOf(':');
+      var label = k > 0 ? line.slice(0, k).trim() : '';
+      if (!label) throw new Error('Line ' + (i + 1) + ' must look like "label: 1, 2, 3".');
+      var vec;
+      try { vec = parseVector(line.slice(k + 1)); } catch (e) { throw new Error('Line ' + (i + 1) + ': ' + e.message); }
+      if (vec.length === 0) throw new Error('"' + label + '" has no numbers.');
+      if (dim < 0) dim = vec.length;
+      else if (vec.length !== dim) throw new Error('"' + label + '" has ' + vec.length + ' values but earlier rows have ' + dim + '. All vectors must have the same length.');
+      rows.push({ label: label, v: vec });
+    }
+    if (rows.length < 2) throw new Error('Enter at least two labeled vectors.');
+    if (rows.length > 12) throw new Error('Enter at most 12 vectors. You entered ' + rows.length + '.');
+    return rows;
+  }
+
+  function colour(v) {
+    var alpha = Math.min(0.6, Math.abs(v) * 0.6).toFixed(3);
+    return v < 0 ? 'rgba(220,38,38,' + alpha + ')' : 'rgba(37,99,235,' + alpha + ')';
+  }
+
+  function runMatrix() {
+    var st = $('mstatus'), out = $('matrixOut'), text = $('mx').value;
+    out.textContent = '';
+    if (!text.trim()) {
+      setStatus(st, 'Enter two or more labeled vectors, one per line.', '');
+      return;
+    }
+    try {
+      var rows = parseMatrix(text);
+      var units = rows.map(function (r) {
+        var n = norm(r.v);
+        if (n === 0) throw new Error('"' + r.label + '" is all zeros: cosine is undefined for a zero vector.');
+        return unit(r.v, n);
+      });
+      var table = document.createElement('table');
+      table.setAttribute('aria-label', 'Pairwise cosine similarity matrix');
+      var head = document.createElement('tr');
+      head.appendChild(document.createElement('th'));
+      rows.forEach(function (r) {
+        var th = document.createElement('th');
+        th.textContent = r.label;
+        head.appendChild(th);
+      });
+      var thead = document.createElement('thead');
+      thead.appendChild(head);
+      table.appendChild(thead);
+      var tbody = document.createElement('tbody');
+      rows.forEach(function (ri, i) {
+        var tr = document.createElement('tr');
+        var rowTh = document.createElement('th');
+        rowTh.textContent = ri.label;
+        tr.appendChild(rowTh);
+        rows.forEach(function (rj, j) {
+          var v = i === j ? 1 : clamp(dot(units[i], units[j]));
+          var td = document.createElement('td');
+          td.textContent = fmt(v, 4);
+          td.style.background = colour(v);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      out.appendChild(table);
+      setStatus(st, 'Matrix built for ' + rows.length + ' vectors of length ' + rows[0].v.length + '.', 'ok');
+    } catch (e) {
+      setStatus(st, e.message, 'err');
+    }
+  }
+
+  function copyText(text) {
+    var st = $('status');
+    if (!text) { setStatus(st, 'Nothing to copy yet.', 'err'); return; }
+    try {
+      navigator.clipboard.writeText(text).then(function () {
+        setStatus(st, 'Copied to clipboard.', 'ok');
+      }, function () {
+        setStatus(st, 'Copy failed. Select the text and copy it by hand.', 'err');
+      });
+    } catch (e) {
+      setStatus(st, 'Copy is not available in this browser.', 'err');
+    }
+  }
+
+  $('va').addEventListener('input', runPair);
+  $('vb').addEventListener('input', runPair);
+  $('example').onclick = function () {
+    $('va').value = this.getAttribute('data-a');
+    $('vb').value = this.getAttribute('data-b');
+    runPair();
+  };
+  $('clearPair').onclick = function () {
+    $('va').value = '';
+    $('vb').value = '';
+    runPair();
+  };
+  $('copyUnit').onclick = function () { copyText($('unit').value); };
+  $('buildMx').onclick = runMatrix;
+  runPair();
+})();
+</script>
