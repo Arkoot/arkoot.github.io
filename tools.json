@@ -180,5 +180,18 @@
       {"q": "What is URL-safe Base64?", "a": "URL-safe Base64 replaces + with - and / with _ and usually drops the = padding, so the result can be used in URLs and file names without escaping."},
       {"q": "Does it support emoji and non-English text?", "a": "Yes. Text is converted to UTF-8 bytes before encoding, so any Unicode text round-trips correctly."}
     ]
+  },
+  {
+    "slug": "regex-tester",
+    "name": "Regex Tester",
+    "title": "Regex Tester Online - Test JavaScript Regular Expressions",
+    "description": "Test regular expressions online with live match highlighting, capture groups and flags. Free JavaScript regex tester that runs privately in your browser.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {"q": "Which regex flavor does this tester use?", "a": "It uses the JavaScript (ECMAScript) regular expression engine built into your browser, so patterns behave exactly as they do in JavaScript and Node.js."},
+      {"q": "What do the regex flags g, i, m, s and u do?", "a": "g finds all matches, i ignores case, m makes ^ and $ match at line breaks, s lets . match newlines, and u enables full Unicode support."},
+      {"q": "Why does my pattern match nothing?", "a": "Common causes are a missing g flag when expecting several matches, forgetting to escape special characters such as . or ( with a backslash, and anchors ^ and $ without the m flag on multi-line text."}
+    ]
   }
 ]

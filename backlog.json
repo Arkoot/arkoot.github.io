@@ -1,5 +1,5 @@
 [
-  {"slug": "regex-tester", "name": "Regex Tester", "category": "Developer", "persona": "developer", "keyword": "regex tester online", "hint": "Pattern + flags + test text, highlight matches, list capture groups", "status": "todo"},
+  {"slug": "regex-tester", "name": "Regex Tester", "category": "Developer", "persona": "developer", "keyword": "regex tester online", "hint": "Pattern + flags + test text, highlight matches, list capture groups", "status": "done"},
   {"slug": "text-diff-checker", "name": "Text Diff Checker", "category": "Developer", "persona": "developer", "keyword": "text diff checker", "hint": "Two text boxes, line-by-line diff with added/removed highlighting", "status": "todo"},
   {"slug": "html-encode-decode", "name": "HTML Entity Encode & Decode", "category": "Developer", "persona": "developer", "keyword": "html entities encoder decoder", "hint": "Escape and unescape &, <, >, quotes and numeric entities", "status": "todo"},
   {"slug": "color-converter", "name": "Color Converter (HEX, RGB, HSL)", "category": "Developer", "persona": "developer", "keyword": "hex to rgb converter", "hint": "Convert between HEX, RGB, HSL with a live swatch and picker", "status": "todo"},

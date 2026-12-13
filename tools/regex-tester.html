@@ -1,0 +1,161 @@
+<div class="tool">
+  <label for="pattern">Regular expression (without slashes)</label>
+  <input type="text" id="pattern" spellcheck="false" autocomplete="off" placeholder="\b\w+\b" style="font-family:monospace">
+  <div class="row">
+    <label><input type="checkbox" id="flag-g" checked> g (global)</label>
+    <label><input type="checkbox" id="flag-i"> i (ignore case)</label>
+    <label><input type="checkbox" id="flag-m"> m (multiline)</label>
+    <label><input type="checkbox" id="flag-s"> s (dotAll)</label>
+    <label><input type="checkbox" id="flag-u"> u (unicode)</label>
+    <button id="sample">Load sample</button>
+  </div>
+  <label for="text">Test text</label>
+  <textarea id="text" spellcheck="false" placeholder="Type or paste the text to test here."></textarea>
+  <label>Highlighted matches</label>
+  <div id="highlight"></div>
+  <label>Match details</label>
+  <div id="matches"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to test a regular expression</h2>
+<ol>
+  <li>Type your pattern into the regular expression box. Leave out the surrounding slashes, so write <code>\d+</code> rather than <code>/\d+/</code>.</li>
+  <li>Type or paste the text you want to test into the test text box. Matches are highlighted as soon as you type.</li>
+  <li>Tick the flags you need. The g flag is on by default so every match is listed. Untick it to see only the first match.</li>
+  <li>Read the match details below the text. Each entry shows the match number, the matched text, its start position and any capture groups. Named groups appear under their names.</li>
+  <li>If the pattern is invalid, the status line shows the error message from the JavaScript engine so you can correct it.</li>
+</ol>
+<p>The tester runs entirely in your browser. Nothing you type is sent anywhere, so it is safe to try patterns against real log lines, customer data or configuration files. To keep the page responsive, the tool lists at most 1000 matches. If there are more, the status line says so.</p>
+
+<h2>Regex flags explained</h2>
+<ul>
+  <li><b>g</b> (global) finds every match in the text instead of stopping after the first one.</li>
+  <li><b>i</b> (ignore case) makes letters match regardless of upper or lower case.</li>
+  <li><b>m</b> (multiline) makes <code>^</code> and <code>$</code> match at the start and end of each line, not only at the start and end of the whole text.</li>
+  <li><b>s</b> (dotAll) lets the dot <code>.</code> match line break characters as well as ordinary characters.</li>
+  <li><b>u</b> (unicode) treats the pattern and text as Unicode code points, so escapes such as <code>\u{1F600}</code> and property names such as <code>\p{L}</code> work correctly.</li>
+</ul>
+<p>Flags combine freely, so <code>gi</code> finds every match while ignoring case. Changing a flag re-runs the test immediately, so you can see exactly what each one changes.</p>
+
+<h2>Common regex patterns</h2>
+<ul>
+  <li><b>Email-like text:</b> <code>\b[\w.+-]+@[\w-]+\.[\w.]+\b</code> finds simple addresses. It is a rough check, not a full validator for the email standard.</li>
+  <li><b>Digits:</b> <code>\d+</code> matches one or more digits, and <code>\d{3}-\d{4}</code> matches a fixed shape such as 555-1234.</li>
+  <li><b>Whitespace:</b> <code>\s+</code> matches spaces, tabs and line breaks. Use it to split text on any kind of gap.</li>
+  <li><b>Word boundaries:</b> <code>\bcat\b</code> matches the word cat but not the word category.</li>
+  <li><b>Groups:</b> parentheses such as <code>(\d{4})-(\d{2})</code> capture part of a match, and <code>(?&lt;year&gt;\d{4})</code> names the group so it is easy to find later.</li>
+</ul>
+
+<h2>Tips for readable regexes and avoiding catastrophic backtracking</h2>
+<p>Write small patterns and build them up step by step. Test each piece with the tool before adding the next, and give important groups names so the code that reads the result stays clear. Prefer specific character classes such as <code>[0-9]</code> or <code>[^"]</code> over a bare dot when you know what you are looking for.</p>
+<p>Some patterns can take a very long time on certain inputs. This is called catastrophic backtracking. It usually happens when a repeated group is itself repeated, for example <code>(a+)+$</code> applied to a long run of letters that ends with a character that does not match. Avoid nested quantifiers, avoid overlapping alternatives inside a repeated group, and anchor patterns where you can. If the tester seems to freeze, shorten the test text and simplify the pattern.</p>
+<p>Keep the pattern readable as well as correct. Add a short comment next to a complex regex in your source code, and remember that the same expression works in any JavaScript or Node.js project that follows the ECMAScript rules.</p>
+</section>
+
+<script>
+(function () {
+  var MAX = 1000;
+  var SAMPLE_PATTERN = '\\b[\\w.+-]+@[\\w-]+\\.[\\w.]+\\b';
+  var SAMPLE_TEXT = 'Contact sales@example.com or support@example.org for help.\nInvalid: not-an-email@ and plain text.\nPersonal: jane.doe+news@mail.example.co.uk';
+  var pattern = document.getElementById('pattern');
+  var input = document.getElementById('text');
+  var highlight = document.getElementById('highlight');
+  var list = document.getElementById('matches');
+  var status = document.getElementById('status');
+  var sample = document.getElementById('sample');
+
+  highlight.style.whiteSpace = 'pre-wrap';
+  highlight.style.wordBreak = 'break-word';
+
+  function say(msg, ok) { status.textContent = msg; status.className = 'status ' + (ok ? 'ok' : 'err'); }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function flagOn(f) { return document.getElementById('flag-' + f).checked; }
+  function show(v) { return v === undefined ? '(not matched)' : '"' + v + '"'; }
+
+  function collect(re, text) {
+    var found = [], m;
+    re.lastIndex = 0;
+    while (found.length <= MAX && (m = re.exec(text)) !== null) {
+      found.push(m);
+      if (m[0].length === 0) re.lastIndex++;
+    }
+    return found;
+  }
+
+  function renderHighlight(text, found) {
+    var html = '', last = 0;
+    found.forEach(function (m) {
+      if (m[0].length === 0) return;
+      html += esc(text.slice(last, m.index)) + '<mark>' + esc(m[0]) + '</mark>';
+      last = m.index + m[0].length;
+    });
+    html += esc(text.slice(last));
+    highlight.innerHTML = html;
+  }
+
+  function renderList(found) {
+    var ol = document.createElement('ol');
+    found.forEach(function (m, i) {
+      var li = document.createElement('li');
+      li.textContent = '#' + (i + 1) + ' "' + m[0] + '" at position ' + m.index + ' (length ' + m[0].length + ')';
+      var parts = [];
+      for (var g = 1; g < m.length; g++) parts.push('group ' + g + ': ' + show(m[g]));
+      if (m.groups) {
+        Object.keys(m.groups).forEach(function (name) { parts.push(name + ': ' + show(m.groups[name])); });
+      }
+      if (parts.length) {
+        var sub = document.createElement('div');
+        sub.textContent = parts.join(' | ');
+        li.appendChild(sub);
+      }
+      ol.appendChild(li);
+    });
+    list.textContent = '';
+    list.appendChild(ol);
+  }
+
+  function run() {
+    var src = pattern.value;
+    highlight.innerHTML = '';
+    list.textContent = '';
+    if (!src) { say('Enter a pattern to see matches.', true); return; }
+
+    var flags = 'g';
+    ['i', 'm', 's', 'u'].forEach(function (f) { if (flagOn(f)) flags += f; });
+
+    var re;
+    try { re = new RegExp(src, flags); }
+    catch (e) { say('Invalid pattern: ' + e.message, false); return; }
+
+    var text = input.value;
+    var found = collect(re, text);
+    var truncated = found.length > MAX && flagOn('g');
+    if (found.length > MAX) found = found.slice(0, MAX);
+    if (!flagOn('g') && found.length > 1) found = found.slice(0, 1);
+
+    renderHighlight(text, found);
+    renderList(found);
+
+    var msg = found.length + (found.length === 1 ? ' match' : ' matches');
+    if (!flagOn('g') && found.length) msg += ' (g is off, showing the first only)';
+    if (truncated) msg += ' (showing the first 1000, there are more)';
+    say(msg, true);
+  }
+
+  pattern.addEventListener('input', run);
+  input.addEventListener('input', run);
+  ['g', 'i', 'm', 's', 'u'].forEach(function (f) {
+    document.getElementById('flag-' + f).addEventListener('change', run);
+  });
+  sample.onclick = function () {
+    pattern.value = SAMPLE_PATTERN;
+    input.value = SAMPLE_TEXT;
+    run();
+  };
+  run();
+})();
+</script>
