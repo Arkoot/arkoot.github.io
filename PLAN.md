@@ -72,3 +72,18 @@ Facts: Pro has a 5-hour window and a weekly pool, not a daily token limit. The p
 
 ## Staging flow (parallel safe)
 Builders write `staging/<slug>/<slug>.html` + `entry.json`, run `python scripts/validate_util.py <slug>`; the planner runs `python scripts/promote.py <slug>...`, then build + check_js + browser test, then commit and push.
+
+## Status update (2026-12-13, end of day)
+- **64 utils live** at https://srishidev10.github.io/ai-built-utils/ (sitemap 67 URLs). Every util was tested in a real browser; numeric tools were checked against hand calculations.
+- Built in 5 parallel waves of Haiku builders (5, 8, 12, 12, 12 utils). Planner (Sonnet) wrote short specs in `specs/`, verified every result, promoted with `scripts/promote.py`.
+- Node 20 installed via fnm (C: drive) so `scripts/check_js.py` runs a real JavaScript syntax check locally; GitHub Actions also runs it before every deploy.
+- Backlog left (5 todo): random-number-generator, lorem-ipsum-generator, compound-interest-calculator, roman-numeral-converter, number-to-words. The agent refills the backlog with new ideas when fewer than 8 remain.
+
+### Usage calibration (Pro plan)
+Whole day of building 64 utils (about 4.5M Haiku tokens plus planning in this session): weekly pool 15% -> 18%. The 5-hour window peaked around 39%. So one util is roughly 0.05% of the weekly pool; 4 utils/day from the scheduled agent is about 0.2% per day.
+
+### Still open
+- Custom short address: user chose the free route: create GitHub org `utilnest` (https://github.com/organizations/new?plan=free), then transfer this repo into it and rename to `utilnest.github.io` -> https://utilnest.github.io
+- Scheduled agent: `.github/workflows/agent.yml` is **disabled**. Needs a secret (API key with a spend cap recommended, or `claude setup-token`) and the token-budget gate from the plan above. User will give the limit later.
+- Search Console / Bing Webmaster: submit sitemap after the address change (user verifies ownership).
+- Polish ideas: SQL formatter CASE/END indentation; runway calculator shows whole months (6.7 -> 7).
