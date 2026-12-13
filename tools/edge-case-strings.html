@@ -1,0 +1,316 @@
+<div class="tool">
+  <label for="q">Search test strings</label>
+  <div class="row">
+    <input type="text" id="q" placeholder="Try: emoji, dates, SQL, U+200B" style="max-width:340px">
+    <button id="copyCat">Copy category</button>
+  </div>
+  <div class="row" id="chips"></div>
+  <div class="stats">
+    <div class="stat"><b id="count">0</b><span>strings shown</span></div>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <ul id="list" style="list-style:none;padding:0"></ul>
+</div>
+
+<section class="content">
+<h2>How to use this list</h2>
+<ol>
+  <li>Type in the search box to filter the list. Search also matches the note and the code points, so <code>U+200B</code> finds the zero-width space.</li>
+  <li>Pick a category chip to show one group, such as Unicode or dates.</li>
+  <li>Click <b>Copy</b> next to a string to put it on your clipboard, then paste it into a field or API request in your own application.</li>
+  <li>For the three long-string items, click the generate button first, then copy the result.</li>
+</ol>
+<p>Click <b>Copy category</b> to copy every visible string in the current filter, one per line. Long strings are included only after you generate them.</p>
+
+<h2>What these strings are for</h2>
+<p>These strings are for testing your own software and for validating that your inputs are handled safely. Each entry is a value that is valid but unusual, invalid, or likely to be mishandled, and each has a short note on what it tests. Some entries look like attacks, such as SQL fragments, template syntax and script tag text. They are included so you can check that your application stores and displays them as plain text. Use them only on software you own or are authorised to test.</p>
+<p>The page only copies text to your clipboard. It does not send anything to a server and does not run any string against a system. Visible spaces are shown as a middle dot, and invisible characters get a label such as [ZWSP] or [NBSP], so you can see exactly what you are copying.</p>
+
+<h2>Common uses and examples</h2>
+<p>A QA engineer might paste the empty string, the spaces-only string and the NBSP-only string into a required name field. The expected result is a clear validation error, not a blank record. Next, paste the family emoji sequence into a field with a 10-character limit and check how your app counts it. The sequence is seven code points but eleven UTF-16 units, so different limits give different answers. Paste the SQL fragment into a search box and confirm that it behaves like ordinary text. For an API, send the numeric edge values in JSON and check that 9007199254740993 is not silently rounded.</p>
+<p>Dates work the same way. Submit 2023-02-29 and make sure it is rejected rather than rolled over to 1 March. Submit 2026-03-08T02:30:00 and check how your system handles a local time that does not exist in US time zones on that day.</p>
+
+<h2>Tips and pitfalls</h2>
+<p>Clipboards can change some characters. A lone surrogate may be replaced by a replacement character, so test that case with a file upload or a raw API body when it matters. Local date parsing depends on the time zone of the machine running the test, so run the date items in more than one zone. A value that passes one form can still fail in an export, a database column or a PDF, so follow each string through the whole pipeline. Finally, keep a record of which strings caused a failure, so the same case can be re-run after a fix.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var CATS = ['whitespace', 'Unicode', 'special characters', 'escaping checks', 'numbers', 'dates', 'long strings'];
+  var ITEMS = [
+    /* whitespace */
+    { c: 'whitespace', v: '', n: 'Empty string. Required-field checks should reject it, and it should be distinct from a missing value.' },
+    { c: 'whitespace', v: '   ', n: 'Only spaces. Many forms trim this to empty, so a required check should still fail.' },
+    { c: 'whitespace', v: ' leading space', n: 'Leading space. Tests whether values are trimmed or stored with the space.' },
+    { c: 'whitespace', v: 'trailing space ', n: 'Trailing space. Tests trimming and exact-match lookups such as login names.' },
+    { c: 'whitespace', v: '\tTab at both ends\t', n: 'Tabs at both ends. Tests trimming of tab characters, not just spaces.' },
+    { c: 'whitespace', v: '\t', n: 'A single tab. Often passes a non-empty check but looks blank to a user.' },
+    { c: 'whitespace', v: 'line\nbreak', n: 'Embedded line feed. Tests single-line fields and how newlines are stored or rejected.' },
+    { c: 'whitespace', v: '\r\n', n: 'Windows CRLF line ending on its own. Tests line-ending normalization.' },
+    { c: 'whitespace', v: 'non\u00A0breaking', n: 'No-break space inside a word. Looks like a normal space but is a different code point, so exact matching and search can fail.' },
+    { c: 'whitespace', v: '\u00A0', n: 'Only an NBSP. Looks blank. Check whether your trim routine, and your backend, removes it.' },
+    { c: 'whitespace', v: '\u2003', n: 'Em space. A Unicode space that is not the plain space character.' },
+    { c: 'whitespace', v: '\uFEFFbyte order mark', n: 'Leading byte order mark. Invisible, but it can break exact-match keys and CSV headers.' },
+
+    /* Unicode */
+    { c: 'Unicode', v: '\u{1F600}', n: 'Emoji. Four bytes in UTF-8 and two UTF-16 units. Length limits can count bytes, UTF-16 units or code points, so each gives a different number.' },
+    { c: 'Unicode', v: '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u200D\u{1F466}', n: 'ZWJ emoji sequence (family). Shows as one glyph but is several code points. Tests grapheme-aware length and truncation.' },
+    { c: 'Unicode', v: '\u{1F44D}\u{1F3FD}', n: 'Emoji with a skin tone modifier. Two code points, one glyph.' },
+    { c: 'Unicode', v: '\u0645\u0631\u062D\u0628\u0627', n: 'Arabic text, which runs right to left. Tests right-to-left rendering and layout.' },
+    { c: 'Unicode', v: '\u05E9\u05DC\u05D5\u05DD', n: 'Hebrew text, which runs right to left.' },
+    { c: 'Unicode', v: 'abc \u05E9\u05DC\u05D5\u05DD 123', n: 'Mixed left-to-right and right-to-left text. Tests bidirectional display and cursor movement in inputs.' },
+    { c: 'Unicode', v: '\u202Eabc', n: 'Right-to-left override character before plain text. It can make text display in a misleading order. Tests whether it is stripped or shown as-is.' },
+    { c: 'Unicode', v: 'zero\u200Bwidth', n: 'Zero-width space inside a word. Invisible, but it changes the string and its length.' },
+    { c: 'Unicode', v: 'e\u0301', n: 'Letter e plus a combining acute accent. Looks like one character but is two code points.' },
+    { c: 'Unicode', v: '\u00E9', n: 'Precomposed e with acute accent. Looks the same as the item above but is a different string unless both are normalized.' },
+    { c: 'Unicode', v: '\u4E2D\u6587\u6D4B\u8BD5', n: 'CJK characters. Tests font fallback, column widths and wrapping without spaces.' },
+    { c: 'Unicode', v: '\uFF21\uFF22\uFF23\uFF11\uFF12\uFF13', n: 'Fullwidth Latin letters and digits. Visually wide, and some ASCII-only validators reject them.' },
+    { c: 'Unicode', v: '\uD83D', n: 'Lone high surrogate. Not valid Unicode on its own. Tests whether your code rejects it or corrupts it.' },
+
+    /* special characters */
+    { c: 'special characters', v: '"double quotes"', n: 'Double quotes. Tests quoting in CSV, JSON and HTML attributes.' },
+    { c: 'special characters', v: "'single quotes'", n: 'Single quotes. Tests SQL and JavaScript string handling.' },
+    { c: 'special characters', v: '`backticks`', n: 'Backticks. Tests template literals and Markdown code output.' },
+    { c: 'special characters', v: 'C:\\Users\\test', n: 'Backslashes. Tests path handling and escape sequences.' },
+    { c: 'special characters', v: '\\n is not a newline', n: 'Literal backslash followed by n. Should stay two characters, not become a line break.' },
+    { c: 'special characters', v: '<b>bold</b>', n: 'Angle brackets with tags. If your page renders it as HTML, it shows as bold text instead of the tags.' },
+    { c: 'special characters', v: 'Tom & Jerry', n: 'Ampersand. Tests HTML entity encoding in output and in XML.' },
+    { c: 'special characters', v: '&amp;', n: 'Already-encoded ampersand entity. Double-encoding bugs show up as &amp;amp;.' },
+    { c: 'special characters', v: '100%', n: 'Percent sign. Tests printf-style formatting and URL encoding.' },
+    { c: 'special characters', v: '%20%zz', n: 'Malformed percent-encoding. Tests decoder error handling.' },
+    { c: 'special characters', v: 'null', n: 'The text null. Tests whether your code treats the word as a missing value.' },
+    { c: 'special characters', v: 'undefined', n: 'The text undefined. Same check as null.' },
+    { c: 'special characters', v: 'None', n: 'The text None, which is a missing value in Python. Same check as null.' },
+    { c: 'special characters', v: 'NaN', n: 'The text NaN, meaning Not a Number. Same check as null.' },
+
+    /* escaping checks: inert text, must be stored and shown as plain text */
+    { c: 'escaping checks', v: "' OR '1'='1", n: 'SQL-style quote and an always-true condition. Must be stored or rejected as plain text. Parameterized queries should treat it as data.' },
+    { c: 'escaping checks', v: '" OR "1"="1', n: 'The same idea with double quotes.' },
+    { c: 'escaping checks', v: "'; DROP TABLE users; --", n: 'Statement terminator plus a comment marker. Should be handled as text, never as SQL.' },
+    { c: 'escaping checks', v: '/* comment */', n: 'Block comment markers. Tests whether comment syntax is stripped or escaped.' },
+    { c: 'escaping checks', v: '-- comment', n: 'SQL line comment marker.' },
+    { c: 'escaping checks', v: '<scr' + 'ipt>alert(1)</scr' + 'ipt>', n: 'Script tag text. Your page must show it as text and must not run it.' },
+    { c: 'escaping checks', v: '<img src=x onerror=alert(1)>', n: 'Image tag with an error handler. Should display as text.' },
+    { c: 'escaping checks', v: '<' + '!' + '-- comment --' + '>', n: 'HTML comment markers. Tests comment stripping and sanitizers.' },
+    { c: 'escaping checks', v: '${7*7}', n: 'JavaScript template syntax. If the output reads 49, a template engine ran it.' },
+    { c: 'escaping checks', v: '{{7*7}}', n: 'Handlebars, Jinja and similar template syntax. If the output reads 49, a template engine ran it.' },
+    { c: 'escaping checks', v: '<%= 7*7 %>', n: 'ERB and EJS template tag. Output of 49 means it was executed as a template.' },
+    { c: 'escaping checks', v: '../../etc/passwd', n: 'Path traversal. A file path built from this input must not leave its folder.' },
+    { c: 'escaping checks', v: '..\\..\\windows\\win.ini', n: 'Windows-style path traversal.' },
+    { c: 'escaping checks', v: '%2e%2e%2f%2e%2e%2fetc%2fpasswd', n: 'URL-encoded path traversal. Tests whether decoding happens before the path check.' },
+    { c: 'escaping checks', v: '%s%s%s%s%s%s%s%s', n: 'Format string placeholders. Unsafe printf-style logging can crash on these. Safe code should log them as text.' },
+    { c: 'escaping checks', v: '%n%n%n%x%x%x', n: 'More format specifiers. Should be logged and displayed as text.' },
+
+    /* numbers */
+    { c: 'numbers', v: '0', n: 'Zero. Falsy checks must not reject it when zero is valid.' },
+    { c: 'numbers', v: '-0', n: 'Negative zero. Equal to zero in most comparisons, but Object.is(-0, 0) is false in JavaScript.' },
+    { c: 'numbers', v: '-1', n: 'Negative one. Tests whether negative values are allowed.' },
+    { c: 'numbers', v: '1e308', n: 'Close to the largest finite double. Doubling it overflows to Infinity.' },
+    { c: 'numbers', v: '2147483647', n: 'Largest signed 32-bit integer.' },
+    { c: 'numbers', v: '2147483648', n: 'One above the signed 32-bit maximum. Overflows an int32 column or variable.' },
+    { c: 'numbers', v: '9007199254740993', n: '2^53 + 1. Not exactly representable as a JavaScript number, so it can silently become 9007199254740992.' },
+    { c: 'numbers', v: '0.30000000000000004', n: 'The result of 0.1 + 0.2 in binary floating point. Money and equality checks need exact handling.' },
+    { c: 'numbers', v: '0.1 + 0.2', n: 'Expression text. A number field should reject it, not calculate it.' },
+    { c: 'numbers', v: '007', n: 'Leading zeros. Some parsers read this as octal or drop the zeros. Codes such as ZIP or ID numbers may need to stay text.' },
+    { c: 'numbers', v: '1e400', n: 'Overflows a double to Infinity in JavaScript. Tests whether it is rejected.' },
+    { c: 'numbers', v: '+5', n: 'Explicit plus sign.' },
+
+    /* dates */
+    { c: 'dates', v: '2024-02-29', n: 'Valid leap day, because 2024 is a leap year.' },
+    { c: 'dates', v: '2023-02-29', n: 'Invalid date, because 2023 is not a leap year. Should be rejected, not rolled over to 1 March.' },
+    { c: 'dates', v: '0000-00-00', n: 'All zeros. Invalid month and day. Some databases accept it as a special zero date.' },
+    { c: 'dates', v: '9999-12-31', n: 'Largest four-digit year. Tests overflow and display of far-future dates.' },
+    { c: 'dates', v: '1970-01-01', n: 'Unix epoch. Often used as a default or as a stand-in for null.' },
+    { c: 'dates', v: '2026-03-08', n: 'US daylight saving time starts on this date in 2026. Tests date-only handling near clock changes.' },
+    { c: 'dates', v: '2026-03-08T02:30:00', n: 'A local time that does not exist in US time zones on that day, because clocks jump from 2:00 to 3:00.' },
+    { c: 'dates', v: '2026-11-01T01:30:00', n: 'A local time that happens twice in US time zones on that day. Tests which offset is chosen.' },
+    { c: 'dates', v: '12/31/2026', n: 'US-style date. Ambiguous with day-first input.' },
+    { c: 'dates', v: '31.12.2026', n: 'Day-first date with dots. Parsers often read it differently from US-style input.' },
+    { c: 'dates', v: '2026-13-01', n: 'Month 13. Invalid.' },
+
+    /* long strings: generated on click */
+    { c: 'long strings', gen: 256, n: '256 characters. Just over a common VARCHAR(255) limit.' },
+    { c: 'long strings', gen: 1000, n: '1,000 characters. Tests field limits and textarea behaviour.' },
+    { c: 'long strings', gen: 10000, n: '10,000 characters. Tests request size limits, truncation and performance.' }
+  ];
+
+  var gen = {};
+  var state = { cat: '' };
+
+  function hex(cp) { return cp.toString(16).toUpperCase().padStart(4, '0'); }
+
+  function cpText(s) {
+    return Array.from(s).map(function (ch) { return 'U+' + hex(ch.codePointAt(0)); }).join(' ');
+  }
+
+  function symbol(ch) {
+    var cp = ch.codePointAt(0);
+    if (ch === ' ') return '\u00B7';
+    if (cp === 0x09) return '[TAB]';
+    if (cp === 0x0A) return '[LF]';
+    if (cp === 0x0D) return '[CR]';
+    if (cp === 0xA0) return '[NBSP]';
+    if (cp === 0x200B) return '[ZWSP]';
+    if (cp === 0x200D) return '[ZWJ]';
+    if (cp === 0x2003) return '[EM SPACE]';
+    if (cp === 0x3000) return '[IDEOGRAPHIC SPACE]';
+    if (cp === 0xFEFF) return '[BOM]';
+    if (cp === 0x202E) return '[RLO]';
+    if (cp >= 0x0300 && cp <= 0x036F) return '[U+' + hex(cp) + ']';
+    if (cp >= 0xD800 && cp <= 0xDFFF) return '[LONE SURROGATE U+' + hex(cp) + ']';
+    if (cp < 0x20 || cp === 0x7F) return '[U+' + hex(cp) + ']';
+    return ch;
+  }
+
+  function visible(s) {
+    if (s === '') return '[empty string]';
+    return Array.from(s).map(symbol).join('');
+  }
+
+  function makeLong(n) {
+    var pattern = 'abcdefghijklmnopqrstuvwxyz0123456789', s = '';
+    while (s.length < n) s += pattern;
+    return s.slice(0, n);
+  }
+
+  function valueOf(idx) {
+    var it = ITEMS[idx];
+    return it.gen ? gen[idx] : it.v;
+  }
+
+  function setStatus(msg, cls) {
+    var st = $('status');
+    st.textContent = msg;
+    st.className = cls ? 'status ' + cls : 'status';
+  }
+
+  function copyText(text, msg) {
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      setStatus('Clipboard is not available here. Select the text and copy it by hand.', 'err');
+      return;
+    }
+    navigator.clipboard.writeText(text).then(
+      function () { setStatus(msg, 'ok'); },
+      function () { setStatus('The browser blocked the copy. Try again after clicking the page.', 'err'); }
+    );
+  }
+
+  function matches(it, q) {
+    if (!q) return true;
+    var v = it.gen ? '' : it.v;
+    var hay = (it.c + ' ' + it.n + ' ' + v + ' ' + cpText(v) + ' ' + (it.gen ? it.gen + ' characters' : '')).toLowerCase();
+    return hay.indexOf(q) !== -1;
+  }
+
+  function visibleIdx() {
+    var q = $('q').value.trim().toLowerCase(), out = [];
+    ITEMS.forEach(function (it, idx) {
+      if (state.cat && it.c !== state.cat) return;
+      if (matches(it, q)) out.push(idx);
+    });
+    return out;
+  }
+
+  function buildItem(it, idx) {
+    var li = document.createElement('li');
+    li.style.marginBottom = '1.2em';
+
+    var tag = document.createElement('b');
+    tag.textContent = it.c + ' #' + (idx + 1);
+    li.appendChild(tag);
+
+    var code = document.createElement('code');
+    code.style.wordBreak = 'break-all';
+    code.style.display = 'block';
+    li.appendChild(code);
+
+    var meta = document.createElement('small');
+    meta.style.display = 'block';
+    li.appendChild(meta);
+
+    var note = document.createElement('p');
+    note.textContent = it.n;
+    li.appendChild(note);
+
+    function refresh() {
+      if (it.gen) {
+        var g = gen[idx];
+        code.textContent = g ? g.slice(0, 60) + '... (' + g.length + ' characters)' : '(not generated yet)';
+        meta.textContent = 'Length: ' + (g ? g.length : it.gen) + ' characters';
+      } else {
+        code.textContent = visible(it.v);
+        var cps = Array.from(it.v);
+        meta.textContent = 'UTF-16 length: ' + it.v.length + ' | code points: ' + cps.length +
+          (cps.length ? ' | ' + cpText(it.v.slice(0, 40)) + (cps.length > 40 ? ' ...' : '') : '');
+      }
+    }
+    refresh();
+
+    var row = document.createElement('div');
+    row.className = 'row';
+
+    if (it.gen) {
+      var gb = document.createElement('button');
+      gb.textContent = 'Generate ' + it.gen + ' characters';
+      gb.onclick = function () { gen[idx] = makeLong(it.gen); refresh(); setStatus('Generated ' + it.gen + ' characters.', 'ok'); };
+      row.appendChild(gb);
+    }
+
+    var cb = document.createElement('button');
+    cb.textContent = 'Copy';
+    cb.setAttribute('aria-label', 'Copy test string ' + (idx + 1));
+    cb.onclick = function () {
+      if (it.gen && !gen[idx]) { gen[idx] = makeLong(it.gen); refresh(); }
+      copyText(valueOf(idx), 'Copied ' + (it.gen ? it.gen + ' characters' : 'the string') + '.');
+    };
+    row.appendChild(cb);
+    li.appendChild(row);
+
+    return li;
+  }
+
+  function render() {
+    var list = $('list');
+    while (list.firstChild) list.removeChild(list.firstChild);
+    var idxs = visibleIdx();
+    idxs.forEach(function (idx) { list.appendChild(buildItem(ITEMS[idx], idx)); });
+    $('count').textContent = idxs.length;
+    if (!idxs.length) setStatus('No test strings match that search.', 'err');
+    else setStatus('', '');
+  }
+
+  function buildChips() {
+    var box = $('chips');
+    var all = ['']; CATS.forEach(function (c) { all.push(c); });
+    all.forEach(function (c) {
+      var b = document.createElement('button');
+      b.textContent = c || 'All';
+      b.setAttribute('aria-pressed', c === state.cat ? 'true' : 'false');
+      b.onclick = function () {
+        state.cat = c;
+        Array.prototype.forEach.call(box.querySelectorAll('button'), function (x) {
+          x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+        });
+        render();
+      };
+      box.appendChild(b);
+    });
+  }
+
+  $('q').oninput = render;
+  $('copyCat').onclick = function () {
+    var texts = [], skipped = 0;
+    visibleIdx().forEach(function (idx) {
+      if (ITEMS[idx].gen && !gen[idx]) { skipped++; return; }
+      texts.push(valueOf(idx));
+    });
+    if (!texts.length) { setStatus('Nothing to copy. Generate the long strings first, or clear the filter.', 'err'); return; }
+    copyText(texts.join('\n'), 'Copied ' + texts.length + ' strings' +
+      (skipped ? '. Skipped ' + skipped + ' long strings that were not generated.' : '.'));
+  };
+
+  buildChips();
+  render();
+})();
+</script>

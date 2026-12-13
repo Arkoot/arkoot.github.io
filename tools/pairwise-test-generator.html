@@ -1,0 +1,266 @@
+<div class="tool">
+  <label for="in">Parameters, one per line (Name: value1, value2, value3)</label>
+  <textarea id="in" spellcheck="false" placeholder="Browser: Chrome, Firefox, Safari"></textarea>
+  <div class="row">
+    <button class="primary" id="gen">Generate tests</button>
+    <button id="sample" data-sample="Browser: Chrome, Firefox, Safari&#10;OS: Windows, macOS, Linux&#10;Language: EN, FR">Load sample</button>
+    <button id="clear">Clear</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="stats">
+    <div class="stat"><b id="sFull">0</b><span>Full combinations</span></div>
+    <div class="stat"><b id="sPair">0</b><span>Pairwise test cases</span></div>
+    <div class="stat"><b id="sRed">0%</b><span>Reduction</span></div>
+  </div>
+  <div class="status" id="verify" role="status" aria-live="polite"></div>
+  <div id="result"></div>
+  <div class="row"><button id="copyCsv">Copy as CSV</button><button id="copyMd">Copy as Markdown table</button><button id="dl">Download CSV</button></div>
+</div>
+
+<section class="content">
+<h2>How to use the pairwise test generator</h2>
+<ol>
+  <li>Type one parameter per line in the form <b>Name: value1, value2, value3</b>. For example, <code>Browser: Chrome, Firefox, Safari</code>.</li>
+  <li>Use 2 to 12 parameters, and 2 to 12 values for each parameter.</li>
+  <li>Read the table. Each row is one test case, and each column holds the value that test uses for that parameter.</li>
+  <li>Check the summary. It shows the number of full combinations, the number of pairwise test cases and the reduction between them. The verification line confirms that every value pair is covered.</li>
+  <li>Copy the table as CSV or as a Markdown table, or download the CSV file for your test management tool.</li>
+</ol>
+
+<h2>What pairwise (all-pairs) testing is</h2>
+<p>Testing every full combination of parameters grows very fast. Three parameters with 3, 3 and 2 values already give 18 combinations, and each extra parameter multiplies that count again. Pairwise testing relies on a simple observation: most defects are triggered by the interaction of only two parameters. If every value of every parameter has been tested together with every value of every other parameter at least once, most of those two-factor defects will have been exercised. This tool builds a set of test cases in which each such value pair appears in at least one test.</p>
+<p>The tool uses a deterministic greedy method in the style of the AETG and IPO strategies. It takes the first value pair that is not yet covered, fixes those two values in a new test, and then chooses a value for each remaining parameter in turn. For each choice it picks the value that covers the largest number of still uncovered pairs. Ties go to the lower value in your list, so the same input always gives the same output. The process repeats until no uncovered pair remains.</p>
+
+<h2>Example: browser, operating system and language</h2>
+<p>Take the sample input: Browser with three values, OS with three values and Language with two values. The full set has 18 combinations. Pairwise coverage needs far fewer test cases, because one test covers one pair for each two parameters it contains. Compare the two numbers in the summary to see the reduction for your own parameters. The verification line recomputes every pair from the final table, so you can trust that each pair really appears in a test rather than relying only on the generator's internal bookkeeping.</p>
+
+<h2>Tips and limits</h2>
+<p>Pairwise coverage finds most interaction defects, but not all of them. A bug that needs three or more parameters to combine in one specific way can still escape. For critical workflows, add a few targeted tests on top of the generated set. The tool does not handle constraints, so a combination that cannot happen in your product, such as an unsupported browser on a given operating system, will still appear in a test. Remove or mark such cases after you export the table. The result is a good starting point, not a proven minimum, because the greedy method does not always find the smallest possible set. Everything runs in your browser, and your parameter names and values are never uploaded.</p>
+</section>
+
+<script>
+(function () {
+  var MAX_P = 12, MAX_V = 12;
+  var input = document.getElementById('in');
+  var status = document.getElementById('status');
+  var verifyEl = document.getElementById('verify');
+  var result = document.getElementById('result');
+  var sFull = document.getElementById('sFull');
+  var sPair = document.getElementById('sPair');
+  var sRed = document.getElementById('sRed');
+  var current = null;
+
+  function say(m, ok) {
+    status.textContent = m;
+    status.className = ok === undefined ? 'status' : 'status ' + (ok ? 'ok' : 'err');
+  }
+
+  function parseInput(text) {
+    var lines = text.split(/\r?\n/), params = [], names = {}, errors = [];
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) continue;
+      var no = i + 1, c = line.indexOf(':');
+      if (c < 0) { errors.push('Line ' + no + ': missing colon. Use the form Name: value1, value2.'); continue; }
+      var name = line.slice(0, c).trim();
+      if (!name) { errors.push('Line ' + no + ': the parameter name before the colon is empty.'); continue; }
+      var nk = '$' + name.toLowerCase();
+      if (names[nk]) { errors.push('Line ' + no + ': duplicate parameter name "' + name + '".'); continue; }
+      names[nk] = true;
+      var parts = line.slice(c + 1).split(','), vals = [], seen = {}, problem = null;
+      for (var j = 0; j < parts.length && !problem; j++) {
+        var v = parts[j].trim();
+        if (!v) problem = 'Line ' + no + ': "' + name + '" has an empty value (check for a stray comma).';
+        else if (seen['$' + v]) problem = 'Line ' + no + ': duplicate value "' + v + '" in "' + name + '".';
+        else { seen['$' + v] = true; vals.push(v); }
+      }
+      if (problem) { errors.push(problem); continue; }
+      if (vals.length < 2) { errors.push('Line ' + no + ': "' + name + '" needs at least 2 values.'); continue; }
+      if (vals.length > MAX_V) { errors.push('Line ' + no + ': "' + name + '" has ' + vals.length + ' values; the limit is ' + MAX_V + '.'); continue; }
+      params.push({ name: name, values: vals });
+    }
+    if (errors.length) return { error: errors.join(' ') };
+    if (params.length > MAX_P) return { error: 'Too many parameters: ' + params.length + '. The limit is ' + MAX_P + '.' };
+    if (params.length < 2) return { error: 'Enter at least 2 parameters (found ' + params.length + ').' };
+    return { params: params };
+  }
+
+  function pairKey(p, a, q, b) { return p + ':' + a + '|' + q + ':' + b; }
+
+  // Greedy all-pairs construction. Rows hold value indices per parameter.
+  function generate(params) {
+    var n = params.length, sizes = [], p, q, a, b, i, k, v, j;
+    for (p = 0; p < n; p++) sizes.push(params[p].values.length);
+    var uncovered = {}, count = 0, order = [];
+    for (p = 0; p < n; p++) for (q = p + 1; q < n; q++) for (a = 0; a < sizes[p]; a++) for (b = 0; b < sizes[q]; b++) {
+      uncovered[pairKey(p, a, q, b)] = true;
+      count++;
+      order.push([p, a, q, b]);
+    }
+    var rows = [], ptr = 0;
+    while (count > 0) {
+      // Seed with the first uncovered pair in list order (covered pairs never become uncovered, so ptr only moves forward).
+      while (!uncovered[pairKey(order[ptr][0], order[ptr][1], order[ptr][2], order[ptr][3])]) ptr++;
+      var seed = order[ptr], row = [], fixed = [seed[0], seed[2]];
+      for (i = 0; i < n; i++) row.push(-1);
+      row[seed[0]] = seed[1];
+      row[seed[2]] = seed[3];
+      for (k = 0; k < n; k++) {
+        if (row[k] !== -1) continue;
+        var best = 0, bestScore = -1;
+        for (v = 0; v < sizes[k]; v++) {
+          var score = 0;
+          for (j = 0; j < fixed.length; j++) {
+            var f = fixed[j];
+            var key = f < k ? pairKey(f, row[f], k, v) : pairKey(k, v, f, row[f]);
+            if (uncovered[key]) score++;
+          }
+          if (score > bestScore) { bestScore = score; best = v; }
+        }
+        row[k] = best;
+        fixed.push(k);
+      }
+      for (p = 0; p < n; p++) for (q = p + 1; q < n; q++) {
+        var pk = pairKey(p, row[p], q, row[q]);
+        if (uncovered[pk]) { delete uncovered[pk]; count--; }
+      }
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  // Independent check: scan every test row for every value pair.
+  function verify(params, rows) {
+    var n = params.length, total = 0, covered = 0, p, q, a, b, r, found;
+    for (p = 0; p < n; p++) for (q = p + 1; q < n; q++) {
+      for (a = 0; a < params[p].values.length; a++) for (b = 0; b < params[q].values.length; b++) {
+        total++;
+        found = false;
+        for (r = 0; r < rows.length && !found; r++) {
+          if (rows[r][p] === a && rows[r][q] === b) found = true;
+        }
+        if (found) covered++;
+      }
+    }
+    return { total: total, covered: covered };
+  }
+
+  function csvCell(s) { return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function mdCell(s) { return s.replace(/\|/g, '\\|'); }
+
+  function buildTexts(params, rows) {
+    var header = ['Test #'].concat(params.map(function (p) { return p.name; }));
+    var csv = [header.map(csvCell).join(',')];
+    var md = ['| ' + header.map(mdCell).join(' | ') + ' |', '|' + header.map(function () { return ' --- |'; }).join('')];
+    rows.forEach(function (row, idx) {
+      var vals = [String(idx + 1)].concat(row.map(function (v, p) { return params[p].values[v]; }));
+      csv.push(vals.map(csvCell).join(','));
+      md.push('| ' + vals.map(mdCell).join(' | ') + ' |');
+    });
+    return { csv: csv.join('\n'), md: md.join('\n') };
+  }
+
+  function renderTable(params, rows) {
+    var table = document.createElement('table');
+    var thead = document.createElement('thead'), hr = document.createElement('tr');
+    ['Test #'].concat(params.map(function (p) { return p.name; })).forEach(function (h) {
+      var th = document.createElement('th'); th.textContent = h; hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    table.appendChild(thead);
+    var tbody = document.createElement('tbody');
+    rows.forEach(function (row, idx) {
+      var tr = document.createElement('tr');
+      var td0 = document.createElement('td'); td0.textContent = String(idx + 1); tr.appendChild(td0);
+      row.forEach(function (v, p) {
+        var td = document.createElement('td'); td.textContent = params[p].values[v]; tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    result.innerHTML = '';
+    result.appendChild(table);
+  }
+
+  function clearOutput() {
+    current = null;
+    result.innerHTML = '';
+    sFull.textContent = '0';
+    sPair.textContent = '0';
+    sRed.textContent = '0%';
+    verifyEl.textContent = '';
+    verifyEl.className = 'status';
+  }
+
+  function run() {
+    var text = input.value;
+    if (!text.trim()) {
+      clearOutput();
+      say('Enter one parameter per line, for example Browser: Chrome, Firefox, Safari.');
+      return;
+    }
+    var parsed = parseInput(text);
+    if (parsed.error) {
+      clearOutput();
+      say(parsed.error, false);
+      return;
+    }
+    var params = parsed.params;
+    var rows = generate(params);
+    var chk = verify(params, rows);
+
+    // Full combinations as BigInt (product of value counts).
+    var full = BigInt(1);
+    params.forEach(function (p) { full = full * BigInt(p.values.length); });
+    var fullText = full.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    var tenths = full > BigInt(0) ? (full - BigInt(rows.length)) * BigInt(1000) / full : BigInt(0);
+    sFull.textContent = fullText;
+    sPair.textContent = String(rows.length);
+    sRed.textContent = (Number(tenths) / 10).toFixed(1) + '%';
+
+    if (chk.covered === chk.total) {
+      verifyEl.textContent = 'Verification: 100% of ' + chk.total + ' value pairs are covered by the ' + rows.length + ' test cases (recomputed from the rows).';
+      verifyEl.className = 'status ok';
+    } else {
+      verifyEl.textContent = 'Verification failed: only ' + chk.covered + ' of ' + chk.total + ' value pairs are covered.';
+      verifyEl.className = 'status err';
+    }
+
+    renderTable(params, rows);
+    current = buildTexts(params, rows);
+    say('Generated ' + rows.length + ' test cases from ' + params.length + ' parameters.', true);
+  }
+
+  input.addEventListener('input', run);
+  document.getElementById('gen').onclick = run;
+  document.getElementById('sample').onclick = function () {
+    input.value = this.getAttribute('data-sample') || '';
+    run();
+  };
+  document.getElementById('clear').onclick = function () {
+    input.value = '';
+    run();
+  };
+  document.getElementById('copyCsv').onclick = function () {
+    if (!current) { say('Nothing to copy yet. Enter at least two parameters.', false); return; }
+    navigator.clipboard.writeText(current.csv).then(
+      function () { say('CSV copied to clipboard.', true); },
+      function () { say('Copy failed. Your browser blocked clipboard access.', false); });
+  };
+  document.getElementById('copyMd').onclick = function () {
+    if (!current) { say('Nothing to copy yet. Enter at least two parameters.', false); return; }
+    navigator.clipboard.writeText(current.md).then(
+      function () { say('Markdown table copied to clipboard.', true); },
+      function () { say('Copy failed. Your browser blocked clipboard access.', false); });
+  };
+  document.getElementById('dl').onclick = function () {
+    if (!current) { say('Nothing to download yet. Enter at least two parameters.', false); return; }
+    var url = URL.createObjectURL(new Blob([current.csv], { type: 'text/csv' }));
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'pairwise-tests.csv';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  };
+})();
+</script>

@@ -1,0 +1,275 @@
+<div class="tool">
+  <label for="title">Title</label>
+  <input type="text" id="title" maxlength="200" placeholder="Login button does nothing after password reset">
+
+  <label for="summary">Summary</label>
+  <textarea id="summary" rows="2" spellcheck="true" placeholder="One or two sentences: what is broken, and where."></textarea>
+
+  <div class="row">
+    <label for="severity">Severity</label>
+    <select id="severity"><option value="">Choose...</option><option value="Critical">Critical</option><option value="Major">Major</option><option value="Minor">Minor</option><option value="Trivial">Trivial</option></select>
+    <label for="priority">Priority</label>
+    <select id="priority"><option value="">Choose...</option><option value="P0">P0</option><option value="P1">P1</option><option value="P2">P2</option><option value="P3">P3</option></select>
+  </div>
+
+  <fieldset>
+    <legend>Environment</legend>
+    <label for="browser">Browser</label>
+    <input type="text" id="browser" placeholder="Chrome">
+    <label for="browserVersion">Browser version</label>
+    <input type="text" id="browserVersion" placeholder="126.0.6478">
+    <label for="os">Operating system</label>
+    <input type="text" id="os" placeholder="Windows 11">
+    <label for="device">Device</label>
+    <input type="text" id="device" placeholder="Laptop, 1920x1080">
+    <label for="build">App or build version</label>
+    <input type="text" id="build" placeholder="Web app 4.8.2">
+    <label for="url">URL or screen</label>
+    <input type="text" id="url" placeholder="https://app.example.com/login or Checkout, step 2">
+  </fieldset>
+
+  <label for="preconditions">Preconditions</label>
+  <textarea id="preconditions" rows="2" placeholder="The state the app must be in first, such as signed out, with a verified account."></textarea>
+
+  <fieldset>
+    <legend>Steps to reproduce</legend>
+    <div id="steps"></div>
+    <div class="row"><button type="button" id="addStep">Add step</button></div>
+  </fieldset>
+
+  <label for="expected">Expected result</label>
+  <textarea id="expected" rows="2" placeholder="What should have happened."></textarea>
+
+  <label for="actual">Actual result</label>
+  <textarea id="actual" rows="2" placeholder="What happened instead."></textarea>
+
+  <div class="row">
+    <label for="frequency">Frequency</label>
+    <select id="frequency"><option value="">Choose...</option><option value="always">Always</option><option value="often">Often</option><option value="sometimes">Sometimes</option><option value="once">Once</option></select>
+  </div>
+
+  <label for="workaround">Workaround</label>
+  <textarea id="workaround" rows="2" placeholder="Any way to get past the problem for now, if one exists."></textarea>
+
+  <label for="attachments">Attachments</label>
+  <textarea id="attachments" rows="2" placeholder="Screenshots, recordings or logs you are sending, and what each one shows."></textarea>
+
+  <label for="notes">Additional notes</label>
+  <textarea id="notes" rows="2" placeholder="Anything else: when it started, related tickets, what you already tried."></textarea>
+
+  <div class="row">
+    <label for="fmt">Output format</label>
+    <select id="fmt"><option value="md">Markdown (GitHub, GitLab)</option><option value="jira">Jira wiki markup</option><option value="txt">Plain text</option></select>
+  </div>
+
+  <label for="out">Live preview</label>
+  <textarea id="out" readonly rows="14" spellcheck="false" aria-label="Generated bug report"></textarea>
+
+  <div class="row">
+    <button class="primary" type="button" id="copy">Copy</button>
+    <button type="button" id="dl">Download .md</button>
+    <button type="button" id="example" data-example='{"title":"Login button does nothing after password reset","summary":"After resetting my password, clicking Sign in on the login page does nothing. The page stays on the login form and the URL does not change.","severity":"Major","priority":"P1","browser":"Chrome","browserVersion":"126.0.6478","os":"Windows 11","device":"Laptop, 1920x1080","build":"Web app 4.8.2","url":"https://app.example.com/login","preconditions":"Account exists with a verified email address. User is signed out.","steps":["Open the forgot password page and request a reset link","Open the reset link from the email and set a new password","On the success page, click Back to sign in","Enter the new password and click Sign in"],"expected":"Clicking Sign in logs me in and opens my dashboard.","actual":"Nothing happens. The button shows focus but the page stays on the login form.","frequency":"always","workaround":"Reload the page and sign in again. The second attempt works.","attachments":"Screen recording login-bug.mp4 (about 20 seconds) showing the steps above.","notes":"Started after the 4.8.2 release. Not seen in Firefox."}'>Load example</button>
+    <button type="button" id="clear">Clear</button>
+  </div>
+
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use this bug report generator</h2>
+<p>Fill in the fields that apply to your bug and leave the rest blank. The live preview rebuilds the report as you type. Empty fields and empty sections are left out of the output, so you never ship a heading with nothing under it. Use <b>Add step</b> for each action in the reproduction, and <b>Remove step</b> to delete one; the steps are numbered for you. Choose Markdown for GitHub or GitLab issues, Jira wiki markup for Jira, or plain text for email and chat. <b>Copy</b> puts the report on your clipboard, and <b>Download</b> saves it as a .md or .txt file. <b>Load example</b> fills the form with a sample login bug so you can see a complete report before writing your own.</p>
+
+<h2>What makes a good bug report</h2>
+<p>A good bug report lets someone else see the problem without asking you a single question. Four things do most of the work. First, a clear title names the broken behavior and where it happens. "Login button does nothing after password reset" is far more useful than "Login broken". Second, the steps to reproduce list the fewest actions that trigger the bug, starting from a known state. Third, the report states the expected result and the actual result, so the gap between them is obvious. Fourth, the environment says where the bug appears: browser and version, operating system, device, and app build. That information tells a developer whether the bug is specific to your setup or affects everyone.</p>
+
+<h2>Writing steps that reproduce the bug</h2>
+<p>Write each step as one action a user takes, in the order it happens, with the exact values you used. "Enter a password that is 13 characters long and press Sign in" is better than "try logging in". Remove any step that is not needed: if the bug still happens without it, it does not belong in the report. Preconditions describe the state the app must be in first, such as signed out, on a particular plan, or with a feature turned off. Also note how often the bug happens. A bug that appears every time is usually easier to fix than one that appears once, and the frequency field gives the team that signal at a glance.</p>
+
+<h2>Tips and common pitfalls</h2>
+<p>File each bug in its own report. Several problems in one report are hard to track and easy to close by accident. Describe what you saw in the summary rather than guessing the cause, because the person fixing the bug can investigate the cause faster than you can guess it. Mention a workaround if one exists, since it lowers the urgency and helps support staff answer customers. In the attachments note, name each screenshot, recording or log and say what it shows. Keep severity and priority separate: severity describes the impact on users, while priority describes how soon the team should fix it. Finally, remove personal data, account details and secrets from screenshots and logs before you share them.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var root = document.querySelector('.tool');
+  var status = $('status'), out = $('out'), fmt = $('fmt'), stepsBox = $('steps');
+  var TEXT_IDS = ['title', 'summary', 'severity', 'priority', 'browser', 'browserVersion', 'os', 'device', 'build', 'url', 'preconditions', 'expected', 'actual', 'frequency', 'workaround', 'attachments', 'notes'];
+
+  function say(msg, ok) { status.textContent = msg; status.className = msg ? 'status ' + (ok ? 'ok' : 'err') : 'status'; }
+  function val(id) { return $(id).value.trim(); }
+
+  function renumber() {
+    var rows = stepsBox.querySelectorAll('.step-row');
+    for (var i = 0; i < rows.length; i++) rows[i].querySelector('.step-num').textContent = (i + 1) + '.';
+  }
+  function addStep(text, focus) {
+    var row = document.createElement('div');
+    row.className = 'row step-row';
+    var num = document.createElement('span');
+    num.className = 'step-num';
+    var inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'step-in';
+    inp.value = text || '';
+    inp.setAttribute('aria-label', 'Step text');
+    var rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'rm';
+    rm.textContent = 'Remove step';
+    rm.addEventListener('click', function () {
+      row.parentNode.removeChild(row);
+      renumber();
+      update();
+    });
+    row.appendChild(num);
+    row.appendChild(inp);
+    row.appendChild(rm);
+    stepsBox.appendChild(row);
+    renumber();
+    if (focus) inp.focus();
+  }
+  function stepValues() {
+    var list = [], ins = stepsBox.querySelectorAll('.step-in');
+    for (var i = 0; i < ins.length; i++) {
+      var t = ins[i].value.trim();
+      if (t) list.push(t);
+    }
+    return list;
+  }
+
+  function collect() {
+    var pairs = [
+      ['Browser', val('browser')],
+      ['Browser version', val('browserVersion')],
+      ['Operating system', val('os')],
+      ['Device', val('device')],
+      ['App or build version', val('build')],
+      ['URL or screen', val('url')]
+    ].filter(function (p) { return p[1]; });
+    var freq = $('frequency');
+    var freqText = freq.value ? freq.options[freq.selectedIndex].text : '';
+    var meta = [['Severity', val('severity')], ['Priority', val('priority')]].filter(function (p) { return p[1]; });
+    var sections = [
+      { name: 'Summary', type: 'text', v: val('summary') },
+      { name: 'Environment', type: 'pairs', v: pairs },
+      { name: 'Preconditions', type: 'text', v: val('preconditions') },
+      { name: 'Steps to reproduce', type: 'list', v: stepValues() },
+      { name: 'Expected result', type: 'text', v: val('expected') },
+      { name: 'Actual result', type: 'text', v: val('actual') },
+      { name: 'Frequency', type: 'text', v: freqText },
+      { name: 'Workaround', type: 'text', v: val('workaround') },
+      { name: 'Attachments', type: 'text', v: val('attachments') },
+      { name: 'Additional notes', type: 'text', v: val('notes') }
+    ].filter(function (s) { return s.v.length > 0; });
+    return { title: val('title'), meta: meta, sections: sections };
+  }
+
+  function body(s, f) {
+    if (s.type === 'text') return s.v;
+    if (s.type === 'list') return s.v.map(function (x, i) { return (f === 'jira' ? '# ' : (i + 1) + '. ') + x; }).join('\n');
+    return s.v.map(function (p) {
+      if (f === 'md') return '- **' + p[0] + ':** ' + p[1];
+      if (f === 'jira') return '* *' + p[0] + ':* ' + p[1];
+      return p[0] + ': ' + p[1];
+    }).join('\n');
+  }
+
+  var builders = {
+    md: function (d) {
+      var parts = ['# ' + (d.title || 'Untitled bug report')];
+      if (d.meta.length) parts.push(d.meta.map(function (m) { return '- **' + m[0] + ':** ' + m[1]; }).join('\n'));
+      d.sections.forEach(function (s) { parts.push('## ' + s.name + '\n\n' + body(s, 'md')); });
+      return parts.join('\n\n');
+    },
+    jira: function (d) {
+      var parts = ['h1. ' + (d.title || 'Untitled bug report')];
+      if (d.meta.length) parts.push(d.meta.map(function (m) { return '* *' + m[0] + ':* ' + m[1]; }).join('\n'));
+      d.sections.forEach(function (s) { parts.push('h2. ' + s.name + '\n' + body(s, 'jira')); });
+      return parts.join('\n\n');
+    },
+    txt: function (d) {
+      var parts = ['Title: ' + (d.title || 'Untitled bug report')];
+      if (d.meta.length) parts.push(d.meta.map(function (m) { return m[0] + ': ' + m[1]; }).join('\n'));
+      d.sections.forEach(function (s) { parts.push(s.name.toUpperCase() + '\n' + body(s, 'txt')); });
+      return parts.join('\n\n');
+    }
+  };
+
+  function update() {
+    var d = collect();
+    var empty = !d.title && !d.meta.length && !d.sections.length;
+    if (empty) {
+      out.value = '';
+      say('', true);
+      return;
+    }
+    out.value = builders[fmt.value](d);
+    if (!d.title) say('Add a title. Readers look at it first.', false);
+    else if (!d.sections.some(function (s) { return s.name === 'Steps to reproduce'; })) say('Add steps to reproduce so others can confirm the bug.', false);
+    else say('', true);
+  }
+
+  function updateLabels() {
+    $('dl').textContent = fmt.value === 'md' ? 'Download .md' : 'Download .txt';
+  }
+
+  $('addStep').addEventListener('click', function () { addStep('', true); update(); });
+
+  $('copy').addEventListener('click', function () {
+    if (!out.value) { say('Nothing to copy yet. Fill in the form first.', false); return; }
+    if (!navigator.clipboard) {
+      out.select();
+      say('Clipboard is not available here. The preview is selected so you can copy it by hand.', false);
+      return;
+    }
+    navigator.clipboard.writeText(out.value).then(
+      function () { say('Copied to clipboard.', true); },
+      function () { say('Could not copy. Select the preview text and copy it by hand.', false); }
+    );
+  });
+
+  $('dl').addEventListener('click', function () {
+    if (!out.value) { say('Nothing to download yet. Fill in the form first.', false); return; }
+    var ext = fmt.value === 'md' ? '.md' : '.txt';
+    var base = val('title').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'bug-report';
+    var blob = new Blob([out.value + '\n'], { type: ext === '.md' ? 'text/markdown' : 'text/plain' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = base + ext;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    say('Downloaded ' + base + ext + '.', true);
+  });
+
+  $('clear').addEventListener('click', function () {
+    TEXT_IDS.forEach(function (id) { $(id).value = ''; });
+    stepsBox.innerHTML = '';
+    addStep('');
+    update();
+    say('Form cleared.', true);
+  });
+
+  $('example').addEventListener('click', function () {
+    var ex;
+    try { ex = JSON.parse($('example').getAttribute('data-example')); }
+    catch (e) { say('The example data could not be read.', false); return; }
+    TEXT_IDS.forEach(function (id) { $(id).value = ex[id] || ''; });
+    stepsBox.innerHTML = '';
+    (ex.steps || []).forEach(function (s) { addStep(s); });
+    if (!stepsBox.children.length) addStep('');
+    update();
+    say('Example loaded. Edit any field, or press Clear to start over.', true);
+  });
+
+  root.addEventListener('input', update);
+  root.addEventListener('change', function () { updateLabels(); update(); });
+
+  addStep('');
+  updateLabels();
+  update();
+})();
+</script>

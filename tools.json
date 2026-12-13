@@ -479,5 +479,269 @@
         "a": "No. The formatter runs entirely in your browser, and nothing you paste is uploaded."
       }
     ]
+  },
+  {
+    "slug": "random-string-generator",
+    "name": "Random String Generator",
+    "title": "Random String Generator - Free Online Tool",
+    "description": "Generate random strings and tokens of any length from custom characters, hex or base64url. Unique output and entropy shown. Free and private.",
+    "category": "QA & Testing",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "Are the random strings truly random?",
+        "a": "They are drawn from crypto.getRandomValues, the browser's cryptographically secure random number generator. Each character is picked without bias using rejection sampling, so every character in the set is equally likely."
+      },
+      {
+        "q": "How many bits of entropy does a string have?",
+        "a": "A string of length L drawn from N distinct characters carries L times log2(N) bits. Any prefix or suffix is fixed text and is not counted."
+      },
+      {
+        "q": "Is the generator private?",
+        "a": "Yes. All generation happens in your browser, and nothing you type or generate is sent to a server."
+      }
+    ]
+  },
+  {
+    "slug": "string-length-generator",
+    "name": "Test String of Exact Length",
+    "title": "Generate String of Specific Length for Testing",
+    "description": "Create a string of exact length from 1 to 1,000,000 characters for form limits and boundary tests. Free, private, and runs in your browser.",
+    "category": "QA & Testing",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "How do I generate a string of a specific length?",
+        "a": "Type the number of characters in the length box, or click a preset such as 255 or 1000. The tool builds a string of exactly that many characters."
+      },
+      {
+        "q": "Does an emoji count as one character?",
+        "a": "By code point, yes: one emoji is one character. In JavaScript and UTF-16 it counts as two units, and in UTF-8 it takes four bytes."
+      },
+      {
+        "q": "Is the generated text uploaded anywhere?",
+        "a": "No. The string is built in your browser and copied or downloaded from there, and nothing is sent to a server."
+      }
+    ]
+  },
+  {
+    "slug": "test-data-generator",
+    "name": "Fake Test Data Generator",
+    "title": "Fake Data Generator for Testing: Free and Private",
+    "description": "Generate realistic fake test records as JSON, CSV, SQL or Markdown. Free, private, in your browser. Emails and phones are fictional.",
+    "category": "QA & Testing",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "Is the fake data safe to use in tests?",
+        "a": "Yes. Emails use the reserved example.com, example.org and example.net domains, and phone numbers use the fictional 555-01xx range, so the records do not point to real people."
+      },
+      {
+        "q": "How do I get the same fake records every time?",
+        "a": "Type a seed in the seed box. The same seed with the same row count and fields always produces the same output."
+      },
+      {
+        "q": "Can I load the generated rows into a database?",
+        "a": "Choose the SQL INSERT output and enter your table name. Create the table with matching columns first, then run the statements."
+      }
+    ]
+  },
+  {
+    "slug": "pairwise-test-generator",
+    "name": "Pairwise Test Combination Generator",
+    "title": "Pairwise Testing Tool: Reduce Test Combinations",
+    "description": "Free pairwise testing tool that cuts test combinations with all-pairs coverage. List your parameters and get a verified test set. Runs in your browser.",
+    "category": "QA & Testing",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is pairwise testing?",
+        "a": "Pairwise testing picks test cases so that every combination of two values from any two parameters appears in at least one test. It finds many interaction bugs with far fewer tests than testing every full combination."
+      },
+      {
+        "q": "How many test cases does pairwise testing need?",
+        "a": "The count depends on the number of parameters and values. This tool shows the full combination count next to the pairwise count so you can see the reduction for your own input."
+      },
+      {
+        "q": "Does pairwise testing catch every bug?",
+        "a": "No. Pairwise coverage catches many interaction bugs, but a defect that needs three or more parameters to interact can still slip through. Add targeted tests for critical combinations."
+      }
+    ]
+  },
+  {
+    "slug": "json-diff",
+    "name": "JSON Diff Compare",
+    "title": "JSON Compare Online: Semantic JSON Diff Tool",
+    "description": "Compare two JSON documents semantically in your browser. Ignores key order and lists added, removed and changed values. Free and private.",
+    "category": "QA & Testing",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is a semantic JSON compare?",
+        "a": "A semantic compare checks the meaning of two JSON documents instead of their raw text. Whitespace and the order of keys inside objects are ignored, so two documents with the same keys and values count as equal."
+      },
+      {
+        "q": "Does this JSON compare tool upload my data?",
+        "a": "No. Both documents are parsed and compared inside your browser, and nothing is sent to a server."
+      },
+      {
+        "q": "What does Ignore array order do?",
+        "a": "It compares arrays as collections, so the same items in a different order count as equal. Duplicate items are still counted, so a missing copy is still reported."
+      }
+    ]
+  },
+  {
+    "slug": "edge-case-strings",
+    "name": "Edge Case Test Strings",
+    "title": "Edge Case Test Strings for Input Validation",
+    "description": "A searchable, click-to-copy list of tricky test strings for QA: whitespace, Unicode, special characters, numbers and dates. Free and runs in your browser.",
+    "category": "QA & Testing",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What are edge case test strings?",
+        "a": "They are unusual inputs such as empty strings, extra spaces, emoji, right-to-left text, very long values and SQL-style quotes. QA teams paste them into forms and APIs to find validation and handling bugs."
+      },
+      {
+        "q": "Should I run these against someone else's website?",
+        "a": "No. Use them only on software you own or are authorised to test, such as your own staging environment."
+      },
+      {
+        "q": "How do I copy a string?",
+        "a": "Click Copy next to any item, or click Copy category to copy every visible string in the current filter, one per line."
+      }
+    ]
+  },
+  {
+    "slug": "boundary-value-calculator",
+    "name": "Boundary Value Analysis Calculator",
+    "title": "Boundary Value Analysis Calculator - Free Test Values",
+    "description": "Free boundary value analysis calculator for number and length ranges. Get standard, robust or equivalence test values. Runs privately in your browser.",
+    "category": "QA & Testing",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is boundary value analysis?",
+        "a": "Boundary value analysis is a black-box test design technique. It tests the values at and just beside the edges of a valid range, because defects often cluster at those edges."
+      },
+      {
+        "q": "What is the difference between standard and robust BVA here?",
+        "a": "Standard BVA gives seven values, including the middle nominal value. Robust BVA gives the six edge values and leaves out the middle value."
+      },
+      {
+        "q": "What is equivalence partitioning?",
+        "a": "Equivalence partitioning splits inputs into groups that should behave the same way. You test one representative value from the group below the range, one inside it and one above it."
+      }
+    ]
+  },
+  {
+    "slug": "bug-report-generator",
+    "name": "Bug Report Template Generator",
+    "title": "Bug Report Template Generator: Free and Private",
+    "description": "Build a clean bug report template in Markdown, Jira or plain text. Fill in the fields, then copy or download it. Free, private, runs in your browser.",
+    "category": "QA & Testing",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What makes a good bug report?",
+        "a": "A good bug report has a clear title, minimal steps to reproduce, the expected and actual results, and the environment where the bug appears."
+      },
+      {
+        "q": "Can I use this bug report template in Jira?",
+        "a": "Yes. Choose Jira wiki markup in the output dropdown to get h1 and h2 headings and numbered steps in Jira's wiki syntax."
+      },
+      {
+        "q": "Is my bug report uploaded anywhere?",
+        "a": "No. The generator runs entirely in your browser, and the page does not send or save what you type."
+      }
+    ]
+  },
+  {
+    "slug": "email-test-cases",
+    "name": "Email Validation Test Cases",
+    "title": "Email Validation Test Cases: Valid and Invalid Samples",
+    "description": "Free list of valid, invalid and debatable email addresses to paste into forms, with a mini checker. Runs privately in your browser.",
+    "category": "QA & Testing",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What makes an email address invalid?",
+        "a": "An address is invalid when it breaks the basic structure: one @ sign, a non-empty local part, a domain with at least one dot, and no spaces or illegal characters. Some addresses are also too long."
+      },
+      {
+        "q": "Why are some email addresses marked debatable?",
+        "a": "Some addresses are allowed by the email standards but rejected by most web forms, such as a domain with no dot or non-ASCII letters. Check your own form's rules before deciding how to treat them."
+      },
+      {
+        "q": "Are these test email addresses safe to use?",
+        "a": "Yes. Every domain is a reserved example name such as example.com, example.org or .test, so the addresses do not belong to real mailboxes. Still, avoid sending them through live systems that deliver mail."
+      }
+    ]
+  },
+  {
+    "slug": "jsonpath-tester",
+    "name": "JSONPath Tester",
+    "title": "JSONPath Evaluator - Test Expressions Against JSON",
+    "description": "Evaluate JSONPath expressions against pasted JSON in your browser. See matches, counts and normalized paths. Free and private.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is JSONPath?",
+        "a": "JSONPath is a query language for selecting values from a JSON document, similar to XPath for XML. An expression starts with $ for the root and uses keys, indexes, filters and wildcards to pick out parts of the data."
+      },
+      {
+        "q": "Is my JSON uploaded anywhere?",
+        "a": "No. The expression is evaluated entirely in your browser, so the JSON you paste stays on your device."
+      },
+      {
+        "q": "Why does a filter not match my value?",
+        "a": "Comparisons are type-strict, so the number 10 does not equal the string \"10\". Check that the field exists and that both sides of the comparison have the same type."
+      }
+    ]
+  },
+  {
+    "slug": "curl-to-fetch",
+    "name": "cURL to Fetch Converter",
+    "title": "curl to fetch: Convert cURL to JavaScript or Python",
+    "description": "Convert a cURL command to JavaScript fetch, axios or Python requests code. Free, private and runs entirely in your browser.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "How do I convert a curl command to fetch?",
+        "a": "Paste the curl command into the box and choose JavaScript fetch in the output list. The matching fetch call, with the same URL, method, headers and body, appears below and can be copied."
+      },
+      {
+        "q": "Does the converter send the request?",
+        "a": "No. It only reads the text of the command and builds code from it, so the URL is never called. All of the work happens in your browser."
+      },
+      {
+        "q": "Which curl options are supported?",
+        "a": "The converter handles the URL, -X, -H, -d and its variants, --data-urlencode, --json, -u, -b, -A, -e, -G and -I. Options it cannot convert, such as -F multipart uploads, are listed in the status line."
+      }
+    ]
+  },
+  {
+    "slug": "api-mock-generator",
+    "name": "API Mock Generator (WireMock, MockServer, MSW)",
+    "title": "WireMock Mapping Generator: Mock API Stubs Online",
+    "description": "Turn OpenAPI, HAR, cURL or simple lines into WireMock, MockServer, Mockoon, json-server, MSW or Postman mocks. Free, private, runs in your browser.",
+    "category": "QA & Testing",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "Are my API specs or HAR files uploaded anywhere?",
+        "a": "No. Pasted text and chosen files are read and converted by your browser, and the tool makes no network requests."
+      },
+      {
+        "q": "Which inputs does the mock generator accept?",
+        "a": "OpenAPI 3 and Swagger 2 as JSON, HAR exports, cURL commands with optional RESPONSE lines, and simple lines such as GET /users/1 -> 200 followed by a JSON body."
+      },
+      {
+        "q": "Can it read a YAML OpenAPI file?",
+        "a": "Not directly. Convert the YAML to JSON with a YAML to JSON converter first, then paste the JSON here."
+      }
+    ]
   }
 ]

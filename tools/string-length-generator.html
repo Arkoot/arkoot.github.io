@@ -1,0 +1,253 @@
+<div class="tool">
+  <div class="row">
+    <label for="len">Length (characters, 1 to 1,000,000)</label>
+    <input type="number" id="len" min="1" max="1000000" step="1" value="100" inputmode="numeric">
+  </div>
+  <div class="row" id="presets">
+    <button type="button" data-n="10">10</button>
+    <button type="button" data-n="50">50</button>
+    <button type="button" data-n="100">100</button>
+    <button type="button" data-n="255">255</button>
+    <button type="button" data-n="256">256</button>
+    <button type="button" data-n="1000">1000</button>
+    <button type="button" data-n="4000">4000</button>
+    <button type="button" data-n="65535">65535</button>
+  </div>
+  <div class="row">
+    <label for="pattern">Pattern</label>
+    <select id="pattern">
+      <option value="a">Repeat "a"</option>
+      <option value="custom">Repeat custom text</option>
+      <option value="letters">Letters a-z cycling</option>
+      <option value="digits">Digits 0-9 cycling</option>
+      <option value="markers">Numbered markers</option>
+      <option value="lorem">Lorem ipsum words</option>
+      <option value="emoji">Emoji (1 code point, 2 UTF-16 units)</option>
+    </select>
+  </div>
+  <div class="row">
+    <label for="custom">Custom text (used by "Repeat custom text")</label>
+    <input type="text" id="custom" placeholder="for example: XyZ-">
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="cp">0</b><span>Characters (code points)</span></div>
+    <div class="stat"><b id="u16">0</b><span>UTF-16 length</span></div>
+    <div class="stat"><b id="u8">0</b><span>UTF-8 bytes</span></div>
+  </div>
+  <label for="out">Generated string</label>
+  <textarea id="out" readonly placeholder="Choose a length to generate a string."></textarea>
+  <div class="row">
+    <button type="button" class="primary" id="copy">Copy</button>
+    <button type="button" id="dl">Download .txt</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the test string generator</h2>
+<p>Enter a length between 1 and 1,000,000 in the length box, or click one of the preset buttons for common boundary values such as 255, 256 and 65535. Pick a pattern from the list and the generated string updates as you type. The three statistics show the length in characters (code points), in UTF-16 units and in UTF-8 bytes, so you can see how a form, a script or a database is likely to count the same text. Use Copy to put the full string on your clipboard, or Download .txt to save it as a file.</p>
+
+<h2>What each pattern produces</h2>
+<ul>
+  <li><b>Repeat "a"</b> gives the simplest possible text, one letter repeated.</li>
+  <li><b>Repeat custom text</b> repeats whatever you type in the custom box and cuts the result at the exact length, so the last copy may be partial.</li>
+  <li><b>Letters a-z and digits 0-9</b> cycle through the alphabet or the digits, which makes shifted, dropped or duplicated characters easy to spot after a save and reload.</li>
+  <li><b>Numbered markers</b> writes the position number every five characters, such as <code>----5----10---15</code>. Each number starts at its true position, so if a field cuts the text at 12 characters you can read the last marker it kept.</li>
+  <li><b>Lorem ipsum words</b> gives readable placeholder text for layout and wrapping tests.</li>
+  <li><b>Emoji</b> repeats one emoji. It counts as one code point, two UTF-16 units and four UTF-8 bytes.</li>
+</ul>
+
+<h2>Common uses for boundary testing</h2>
+<p>Many form fields and database columns have fixed limits such as 255, 256, 1000, 4000 or 65535 characters. Test at the limit, one below it and one above it. A value at the limit should be accepted, and a value one character over should show a clear error or be rejected by the server rather than being silently cut off. Markers make truncation easy to see, and the emoji pattern shows whether a limit counts characters or bytes.</p>
+
+<h2>Tips and pitfalls</h2>
+<p>Different systems measure length in different units. JavaScript's length property counts UTF-16 units, so an emoji counts as two. Databases often limit bytes, so 255 emoji can need about four times the space of 255 plain letters. This tool always produces exactly the number of characters you ask for, counted by code point. For very large lengths the text box shows only the first 200,000 characters to keep the page responsive, but Copy and Download always use the full string. The text is built in your browser and is never uploaded.</p>
+</section>
+
+<script>
+(function () {
+  var MAX = 1000000;
+  var SHOW_LIMIT = 200000;
+  var lenInput = document.getElementById('len');
+  var patternSel = document.getElementById('pattern');
+  var customInput = document.getElementById('custom');
+  var outBox = document.getElementById('out');
+  var statusEl = document.getElementById('status');
+  var cpEl = document.getElementById('cp');
+  var u16El = document.getElementById('u16');
+  var u8El = document.getElementById('u8');
+  var current = '';
+  var currentN = 0;
+  var timer = null;
+
+  function setStatus(msg, kind) {
+    statusEl.textContent = msg;
+    statusEl.className = 'status ' + (kind || 'ok');
+  }
+
+  function clearOutput() {
+    current = '';
+    currentN = 0;
+    outBox.value = '';
+    cpEl.textContent = '0';
+    u16El.textContent = '0';
+    u8El.textContent = '0';
+  }
+
+  function cyc(units, n) {
+    var out = new Array(n);
+    for (var i = 0; i < n; i++) out[i] = units[i % units.length];
+    return out.join('');
+  }
+
+  // Numbered markers: a number is written starting at its own position,
+  // so "5" starts at character 5, "10" at character 10, and so on.
+  function markers(n) {
+    var out = new Array(n);
+    var i = 0;
+    while (i < n) {
+      var pos = i + 1;
+      if (pos % 5 === 0) {
+        var digits = String(pos);
+        for (var k = 0; k < digits.length && i < n; k++) {
+          out[i] = digits.charAt(k);
+          i++;
+        }
+      } else {
+        out[i] = '-';
+        i++;
+      }
+    }
+    return out.join('');
+  }
+
+  function letters() {
+    var L = [];
+    for (var c = 97; c < 123; c++) L.push(String.fromCharCode(c));
+    return L;
+  }
+
+  function digits() {
+    var D = [];
+    for (var c = 48; c < 58; c++) D.push(String.fromCharCode(c));
+    return D;
+  }
+
+  var LOREM = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. ';
+
+  function generate(n, pattern, custom) {
+    if (pattern === 'markers') return markers(n);
+    if (pattern === 'letters') return cyc(letters(), n);
+    if (pattern === 'digits') return cyc(digits(), n);
+    if (pattern === 'lorem') return cyc(Array.from(LOREM), n);
+    if (pattern === 'emoji') return cyc([String.fromCodePoint(0x1F600)], n);
+    if (pattern === 'custom') return cyc(Array.from(custom), n);
+    return cyc(['a'], n);
+  }
+
+  function countCodePoints(s) {
+    var c = 0;
+    for (var i = 0; i < s.length; i++) {
+      var u = s.charCodeAt(i);
+      if (u < 0xDC00 || u > 0xDFFF) c++;
+    }
+    return c;
+  }
+
+  function update() {
+    var raw = lenInput.value.trim();
+    var pattern = patternSel.value;
+    if (raw === '') {
+      clearOutput();
+      setStatus('Enter a length from 1 to 1,000,000.', 'err');
+      return;
+    }
+    var n = Number(raw);
+    if (!isFinite(n) || Math.floor(n) !== n || n < 1 || n > MAX) {
+      clearOutput();
+      setStatus('Length must be a whole number from 1 to 1,000,000.', 'err');
+      return;
+    }
+    if (pattern === 'custom' && customInput.value === '') {
+      clearOutput();
+      setStatus('Type some custom text for the "Repeat custom text" pattern.', 'err');
+      return;
+    }
+
+    var s = generate(n, pattern, customInput.value);
+    current = s;
+    currentN = n;
+
+    var shown = s;
+    if (s.length > SHOW_LIMIT) {
+      shown = s.slice(0, SHOW_LIMIT);
+      var last = shown.charCodeAt(shown.length - 1);
+      if (last >= 0xD800 && last <= 0xDBFF) shown = shown.slice(0, -1);
+    }
+    outBox.value = shown;
+
+    cpEl.textContent = countCodePoints(s).toLocaleString();
+    u16El.textContent = s.length.toLocaleString();
+    u8El.textContent = new TextEncoder().encode(s).length.toLocaleString();
+
+    if (s.length > SHOW_LIMIT) {
+      setStatus('Generated ' + n.toLocaleString() + ' characters. The box shows the first 200,000; Copy and Download include the full string.', 'ok');
+    } else {
+      setStatus('Generated ' + n.toLocaleString() + ' characters.', 'ok');
+    }
+  }
+
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(update, 120);
+  }
+
+  lenInput.addEventListener('input', schedule);
+  customInput.addEventListener('input', schedule);
+  patternSel.addEventListener('change', update);
+
+  var presetButtons = document.querySelectorAll('#presets button');
+  for (var p = 0; p < presetButtons.length; p++) {
+    presetButtons[p].addEventListener('click', function (e) {
+      lenInput.value = e.currentTarget.getAttribute('data-n');
+      update();
+    });
+  }
+
+  document.getElementById('copy').addEventListener('click', function () {
+    if (!current) {
+      setStatus('Nothing to copy yet. Choose a valid length first.', 'err');
+      return;
+    }
+    if (!navigator.clipboard) {
+      setStatus('Clipboard is not available here. Use Download .txt instead.', 'err');
+      return;
+    }
+    var n = currentN;
+    navigator.clipboard.writeText(current).then(function () {
+      setStatus('Copied ' + n.toLocaleString() + ' characters.', 'ok');
+    }, function () {
+      setStatus('Copy failed. Use Download .txt instead.', 'err');
+    });
+  });
+
+  document.getElementById('dl').addEventListener('click', function () {
+    if (!current) {
+      setStatus('Nothing to download yet. Choose a valid length first.', 'err');
+      return;
+    }
+    var blob = new Blob([current], { type: 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'test-string-' + currentN + '.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    setStatus('Downloading ' + currentN.toLocaleString() + ' characters as .txt.', 'ok');
+  });
+
+  update();
+})();
+</script>

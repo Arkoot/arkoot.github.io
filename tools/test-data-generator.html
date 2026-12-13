@@ -1,0 +1,293 @@
+<div class="tool">
+  <div class="row">
+    <label for="count">Rows</label>
+    <input type="number" id="count" min="1" max="1000" step="1" value="10">
+    <label for="format">Output format</label>
+    <select id="format">
+      <option value="json">JSON array</option>
+      <option value="csv">CSV</option>
+      <option value="sql">SQL INSERT statements</option>
+      <option value="md">Markdown table</option>
+    </select>
+    <label for="table">SQL table name</label>
+    <input type="text" id="table" value="test_data" spellcheck="false">
+  </div>
+  <div class="row">
+    <label for="seed">Seed (optional)</label>
+    <input type="text" id="seed" placeholder="Leave empty for random output" spellcheck="false">
+  </div>
+  <p><b>Fields to include</b></p>
+  <div class="row" id="fields"></div>
+  <p><small>All data is fictional. Emails use the reserved example domains example.com, example.org and example.net. Phone numbers use the fictional 555-01xx range, such as +1 555-0142. IPv4 addresses come from the documentation ranges 192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24. Fields are picked independently, so a city may not match its state or postal code.</small></p>
+  <div class="row">
+    <button class="primary" id="gen">Generate</button>
+    <button id="copy">Copy</button>
+    <button id="dl">Download</button>
+  </div>
+  <label for="out">Output</label>
+  <textarea id="out" readonly spellcheck="false"></textarea>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to generate test data</h2>
+<ol>
+  <li>Choose how many rows you need, from 1 to 1000.</li>
+  <li>Tick the fields you want. The output includes only the ticked columns, in the order shown.</li>
+  <li>Pick an output format. For SQL, enter the table name the statements should insert into.</li>
+  <li>Optionally type a seed. The same seed with the same settings always gives the same rows.</li>
+  <li>Click <b>Copy</b> to put the output on your clipboard, or <b>Download</b> to save it as a file.</li>
+</ol>
+
+<h2>What the generator produces</h2>
+<p>Each row is built from small built-in lists of first names, last names, cities, countries, streets, companies and job titles, combined with random values. Emails are made from the name and a number, and they always end in one of the reserved example domains. Phone numbers follow the pattern +1 555-01 followed by two digits, a range set aside for fiction. UUIDs follow the version 4 layout, and dates of birth fall between 1950 and 2008. The integer ID column counts up from 1, which makes it easy to check joins and sorting. The lorem sentence field returns a short line of placeholder text.</p>
+<p>When you leave the seed empty, the tool uses the browser's built-in random number generator, so each click gives new rows. When you enter a seed, the text is hashed into a 32-bit number that starts a repeatable pseudo-random sequence. This means a test fixture can be recreated exactly later, which is useful when a failing test must be reproduced.</p>
+
+<h2>Common uses</h2>
+<p>Developers use fake records to fill a staging database, seed a demo account, or build fixtures for unit and integration tests. QA teams use them to check how forms, tables and exports handle long names, unusual characters and large row counts. The SQL output works well for quick seed scripts, while the CSV and JSON outputs suit spreadsheet imports, API mock servers and import tests. The Markdown table is handy for documentation and bug reports.</p>
+
+<h2>Tips and pitfalls</h2>
+<p>Never copy real customer data into a test environment and call it fake. Generated values are random and do not describe any real person, company or place, but a generated name can occasionally match a real one by chance. The SQL output contains only INSERT statements, so create the table first with matching column types, and check that your database accepts TRUE and FALSE for boolean columns. Strings are wrapped in single quotes, and any single quote inside a value is doubled so the statement stays valid. Remember that changing the field list or the row count changes the output for the same seed, even though the underlying sequence is the same.</p>
+</section>
+
+<script>
+(function () {
+  var countEl = document.getElementById('count'), seedEl = document.getElementById('seed'), fmtEl = document.getElementById('format'), tableEl = document.getElementById('table');
+  var out = document.getElementById('out'), status = document.getElementById('status'), fieldsEl = document.getElementById('fields');
+  var lastText = '', lastFormat = 'json';
+
+  var FIELDS = [
+    { key: 'first_name', label: 'First name' },
+    { key: 'last_name', label: 'Last name' },
+    { key: 'full_name', label: 'Full name' },
+    { key: 'email', label: 'Email' },
+    { key: 'phone', label: 'Phone' },
+    { key: 'username', label: 'Username' },
+    { key: 'street_address', label: 'Street address' },
+    { key: 'city', label: 'City' },
+    { key: 'state_region', label: 'State/region' },
+    { key: 'postal_code', label: 'Postal code' },
+    { key: 'country', label: 'Country' },
+    { key: 'company', label: 'Company' },
+    { key: 'job_title', label: 'Job title' },
+    { key: 'date_of_birth', label: 'Date of birth' },
+    { key: 'uuid', label: 'UUID' },
+    { key: 'ipv4', label: 'IPv4 address' },
+    { key: 'flag', label: 'Boolean' },
+    { key: 'id', label: 'Integer ID' },
+    { key: 'lorem_sentence', label: 'Lorem sentence' }
+  ];
+  var DEFAULT_KEYS = ['first_name', 'last_name', 'email', 'company', 'job_title', 'id'];
+
+  var FIRST = ['James', 'Mary', 'Robert', 'Patricia', 'John', 'Jennifer', 'Michael', 'Linda', 'David', 'Elizabeth',
+    'William', 'Barbara', 'Richard', 'Susan', 'Joseph', 'Jessica', 'Thomas', 'Sarah', 'Charles', 'Karen',
+    'Christopher', 'Nancy', 'Daniel', 'Lisa', 'Matthew', 'Betty', 'Anthony', 'Margaret', 'Mark', 'Sandra',
+    'Donald', 'Ashley', 'Steven', 'Kimberly', 'Paul', 'Emily', 'Andrew', 'Donna', 'Joshua', 'Michelle',
+    'Kevin', 'Carol', 'Brian', 'Amanda', 'George', 'Dorothy'];
+  var LAST = ['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Rodriguez', 'Martinez',
+    'Hernandez', 'Lopez', 'Gonzalez', 'Wilson', 'Anderson', 'Thomas', 'Taylor', 'Moore', 'Jackson', 'Martin',
+    'Lee', 'Perez', 'Thompson', 'White', 'Harris', 'Sanchez', 'Clark', 'Ramirez', 'Lewis', 'Robinson',
+    'Walker', 'Young', 'Allen', 'King', 'Wright', 'Scott', 'Torres', 'Nguyen', 'Hill', 'Flores',
+    'Green', 'Adams', 'Nelson', 'Baker', 'Hall', 'Rivera', 'Campbell', 'Mitchell', 'Carter', 'Roberts'];
+  var CITIES = ['Springfield', 'Riverton', 'Lakeside', 'Fairview', 'Maplewood', 'Oakdale', 'Brookhaven', 'Westfield',
+    'Greenville', 'Kingsport', 'Ashford', 'Bayview', 'Cedar Falls', 'Millbrook', 'Eastport', 'Northgate',
+    'Harborview', 'Silverton', 'Stonebridge', 'Pinecrest', 'Glenwood', 'Hillcrest', 'Redwood City', 'Clearwater',
+    'Summit Ridge', 'Lakewood', 'Rockport'];
+  var STATES = ['Alabama', 'Alaska', 'Arizona', 'California', 'Colorado', 'Florida', 'Georgia', 'Illinois', 'Iowa',
+    'Kansas', 'Maine', 'Michigan', 'Nevada', 'New York', 'Ohio', 'Oregon', 'Texas', 'Utah', 'Vermont', 'Washington'];
+  var COUNTRIES = ['United States', 'Canada', 'Mexico', 'Brazil', 'United Kingdom', 'France', 'Germany', 'Spain',
+    'Italy', 'Netherlands', 'Sweden', 'Japan', 'India', 'Australia', 'South Africa', 'Kenya', 'New Zealand', 'Nigeria'];
+  var STREETS = ['Maple Avenue', 'Oak Street', 'Cedar Lane', 'Pine Road', 'Elm Street', 'Willow Way', 'Birch Drive',
+    'Park Boulevard', 'Lakeview Drive', 'Hillside Road', 'Main Street', 'Church Street', 'Mill Road', 'River Road',
+    'Sunset Boulevard', 'Meadow Lane', 'Spring Street', 'Chestnut Street', 'Ridge Road', 'Harbor Way',
+    'Juniper Court', 'Orchard Lane', 'Walnut Street', 'Forest Drive'];
+  var COMPANIES = ['Brightpath Labs', 'Ironleaf Systems', 'Calder and Finch', 'Bluegate Analytics', 'Meridian Foods',
+    'Summit Harbor Logistics', 'Copperline Media', 'Vantage Peak Partners', 'Redfield Dynamics', 'Silverpine Software',
+    'Harborlight Health', 'Keystone Brewing', 'Tidewater Components', 'Lumen Grove Studio', 'Oakridge Outfitters',
+    'Quillfeather Books', 'Northstar Freight', 'Pixelmorrow Games', 'Greenfold Energy', 'Cobalt Ridge Consulting',
+    'Juniper Street Bakery', 'Anchor and Pine Realty'];
+  var TITLES = ['Software Engineer', 'QA Analyst', 'Product Manager', 'Data Analyst', 'Account Executive',
+    'Office Manager', 'Graphic Designer', 'Financial Analyst', 'Customer Support Lead', 'Marketing Coordinator',
+    'Human Resources Generalist', 'Operations Manager', 'Sales Representative', 'UX Researcher',
+    'Site Reliability Engineer', 'Accountant', 'Project Coordinator', 'Technical Writer', 'Business Analyst',
+    'Research Scientist', 'Registered Nurse', 'Warehouse Supervisor', 'Procurement Specialist', 'Legal Assistant'];
+  var DOMAINS = ['example.com', 'example.org', 'example.net'];
+  var IPV4_NETS = ['192.0.2.', '198.51.100.', '203.0.113.'];
+  var LOREM = ['lorem', 'ipsum', 'dolor', 'sit', 'amet', 'consectetur', 'adipiscing', 'elit', 'sed', 'do', 'eiusmod',
+    'tempor', 'incididunt', 'ut', 'labore', 'et', 'dolore', 'magna', 'aliqua', 'enim', 'minim', 'veniam', 'quis',
+    'nostrud', 'exercitation', 'ullamco', 'laboris', 'nisi', 'aliquip', 'ex', 'ea', 'commodo', 'consequat'];
+  var DOB_START = Date.UTC(1950, 0, 1), DAY_MS = 86400000, DOB_DAYS = (Date.UTC(2008, 11, 31) - DOB_START) / DAY_MS;
+
+  function say(m, ok) { status.textContent = m; status.className = 'status ' + (ok ? 'ok' : 'err'); }
+
+  function hashSeed(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function pick(arr, rnd) { return arr[Math.floor(rnd() * arr.length)]; }
+  function int(min, max, rnd) { return min + Math.floor(rnd() * (max - min + 1)); }
+  function pad(n, w) { var s = String(n); while (s.length < w) s = '0' + s; return s; }
+
+  function uuid(rnd) {
+    var b = [], i;
+    for (i = 0; i < 16; i++) b.push(int(0, 255, rnd));
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    var h = b.map(function (x) { return pad(x.toString(16), 2); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+  function sentence(rnd) {
+    var n = int(6, 14, rnd), w = [], i;
+    for (i = 0; i < n; i++) w.push(pick(LOREM, rnd));
+    w[0] = w[0].charAt(0).toUpperCase() + w[0].slice(1);
+    return w.join(' ') + '.';
+  }
+
+  // Every field is drawn for every row, in a fixed order, so the same seed
+  // gives the same values whichever fields are ticked.
+  function record(i, rnd) {
+    var first = pick(FIRST, rnd), last = pick(LAST, rnd);
+    var rec = {};
+    rec.first_name = first;
+    rec.last_name = last;
+    rec.full_name = first + ' ' + last;
+    rec.email = first.toLowerCase() + '.' + last.toLowerCase() + int(1, 99, rnd) + '@' + pick(DOMAINS, rnd);
+    rec.phone = '+1 555-01' + pad(int(0, 99, rnd), 2);
+    rec.username = first.charAt(0).toLowerCase() + last.toLowerCase() + int(10, 99, rnd);
+    rec.street_address = int(1, 9999, rnd) + ' ' + pick(STREETS, rnd);
+    rec.city = pick(CITIES, rnd);
+    rec.state_region = pick(STATES, rnd);
+    rec.postal_code = pad(int(0, 99999, rnd), 5);
+    rec.country = pick(COUNTRIES, rnd);
+    rec.company = pick(COMPANIES, rnd);
+    rec.job_title = pick(TITLES, rnd);
+    rec.date_of_birth = new Date(DOB_START + int(0, DOB_DAYS, rnd) * DAY_MS).toISOString().slice(0, 10);
+    rec.uuid = uuid(rnd);
+    rec.ipv4 = pick(IPV4_NETS, rnd) + int(1, 254, rnd);
+    rec.flag = rnd() < 0.5;
+    rec.id = i + 1;
+    rec.lorem_sentence = sentence(rnd);
+    return rec;
+  }
+
+  function checkedKeys() {
+    return FIELDS.filter(function (f) { return document.getElementById('f_' + f.key).checked; })
+      .map(function (f) { return f.key; });
+  }
+  function csvCell(v) {
+    var s = String(v);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function sqlVal(v) {
+    if (typeof v === 'number') return String(v);
+    if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE';
+    return "'" + String(v).replace(/'/g, "''") + "'";
+  }
+  function mdCell(v) { return String(v).replace(/\|/g, '\\|'); }
+
+  function render(rows, keys, fmt, table) {
+    if (fmt === 'json') return JSON.stringify(rows, null, 2);
+    if (fmt === 'csv') {
+      return [keys.join(',')].concat(rows.map(function (r) {
+        return keys.map(function (k) { return csvCell(r[k]); }).join(',');
+      })).join('\n');
+    }
+    if (fmt === 'sql') {
+      return rows.map(function (r) {
+        return 'INSERT INTO ' + table + ' (' + keys.join(', ') + ') VALUES (' +
+          keys.map(function (k) { return sqlVal(r[k]); }).join(', ') + ');';
+      }).join('\n');
+    }
+    var head = '| ' + keys.join(' | ') + ' |';
+    var sep = '| ' + keys.map(function () { return '---'; }).join(' | ') + ' |';
+    return [head, sep].concat(rows.map(function (r) {
+      return '| ' + keys.map(function (k) { return mdCell(r[k]); }).join(' | ') + ' |';
+    })).join('\n');
+  }
+
+  function generate() {
+    var raw = countEl.value, n = Number(raw);
+    if (raw === '' || !Number.isInteger(n) || n < 1 || n > 1000) {
+      out.value = ''; lastText = '';
+      say('Row count must be a whole number from 1 to 1000.', false);
+      return;
+    }
+    var keys = checkedKeys();
+    if (!keys.length) {
+      out.value = ''; lastText = '';
+      say('Tick at least one field.', false);
+      return;
+    }
+    var fmt = fmtEl.value, table = tableEl.value.trim() || 'test_data';
+    if (fmt === 'sql' && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(table)) {
+      out.value = ''; lastText = '';
+      say('Table name may use only letters, digits and underscores, and cannot start with a digit.', false);
+      return;
+    }
+    var seedText = seedEl.value;
+    var rnd = seedText === '' ? Math.random : mulberry32(hashSeed(seedText));
+    var rows = [], i;
+    for (i = 0; i < n; i++) {
+      var rec = record(i, rnd), o = {};
+      keys.forEach(function (k) { o[k] = rec[k]; });
+      rows.push(o);
+    }
+    lastText = render(rows, keys, fmt, table);
+    lastFormat = fmt;
+    out.value = lastText;
+    say('Generated ' + n + ' rows with ' + keys.length + ' fields' + (seedText ? ' from seed' : '') + '.', true);
+  }
+
+  var fieldBox = document.createElement('div');
+  FIELDS.forEach(function (f) {
+    var lab = document.createElement('label');
+    var cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = 'f_' + f.key;
+    cb.value = f.key;
+    cb.checked = DEFAULT_KEYS.indexOf(f.key) > -1;
+    cb.addEventListener('change', generate);
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(' ' + f.label));
+    fieldsEl.appendChild(lab);
+  });
+
+  countEl.addEventListener('input', generate);
+  seedEl.addEventListener('input', generate);
+  tableEl.addEventListener('input', generate);
+  fmtEl.addEventListener('change', generate);
+  document.getElementById('gen').onclick = generate;
+
+  document.getElementById('copy').onclick = function () {
+    if (!lastText) { say('Nothing to copy yet.', false); return; }
+    navigator.clipboard.writeText(lastText).then(function () {
+      say('Copied to clipboard.', true);
+    }, function () {
+      say('Copy failed. Select the output and copy it manually.', false);
+    });
+  };
+
+  document.getElementById('dl').onclick = function () {
+    if (!lastText) { say('Nothing to download yet.', false); return; }
+    var ext = { json: 'json', csv: 'csv', sql: 'sql', md: 'md' }[lastFormat];
+    var type = { json: 'application/json', csv: 'text/csv', sql: 'text/plain', md: 'text/markdown' }[lastFormat];
+    var url = URL.createObjectURL(new Blob([lastText], { type: type }));
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'test-data.' + ext;
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  };
+
+  generate();
+})();
+</script>

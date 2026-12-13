@@ -1,0 +1,314 @@
+<div class="tool">
+  <div class="row">
+    <label>Input type
+      <select id="mode">
+        <option value="number">Number range</option>
+        <option value="text">Text length range</option>
+      </select>
+    </label>
+    <label>Technique
+      <select id="tech">
+        <option value="standard">Standard BVA (7 values)</option>
+        <option value="robust">Robust BVA (6 edge values)</option>
+        <option value="ep">Equivalence partitions (3 values)</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="row" id="numGroup">
+    <label>Minimum <input type="number" id="numMin" step="any" style="max-width:140px"></label>
+    <label>Maximum <input type="number" id="numMax" step="any" style="max-width:140px"></label>
+    <label>Step
+      <select id="stepSel">
+        <option value="1">1 (whole numbers)</option>
+        <option value="0.5">0.5</option>
+        <option value="0.1">0.1</option>
+        <option value="0.01">0.01</option>
+        <option value="custom">Custom</option>
+      </select>
+    </label>
+    <label id="customWrap" style="display:none">Custom step <input type="number" id="customStep" step="any" min="0" style="max-width:120px"></label>
+  </div>
+
+  <div class="row" id="textGroup" style="display:none">
+    <label>Minimum length <input type="number" id="lenMin" min="0" step="1" style="max-width:140px"></label>
+    <label>Maximum length <input type="number" id="lenMax" min="0" step="1" style="max-width:140px"></label>
+  </div>
+
+  <div class="row">
+    <button class="primary" id="copyMd">Copy as Markdown table</button>
+    <button id="copyCsv">Copy as CSV</button>
+  </div>
+
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div id="out"></div>
+</div>
+
+<section class="content">
+<h2>How to use this boundary value analysis calculator</h2>
+<ol>
+  <li>Choose <b>Number range</b> to test a numeric field, or <b>Text length range</b> to test a field limited by the number of characters.</li>
+  <li>Enter the minimum and maximum. For numbers, pick a step: 1 for whole numbers, a decimal such as 0.01 for money, or a custom step.</li>
+  <li>Pick a technique. Standard BVA gives seven values, Robust BVA gives the six edge values without the middle value, and equivalence partitions gives three representative values.</li>
+  <li>Read the table. Each row shows the input, whether it is valid or invalid, the result the field should give, and the rule that produced it. Copy the table as Markdown or CSV for a test plan.</li>
+</ol>
+
+<h2>What boundary value analysis and equivalence partitioning are</h2>
+<p>Boundary value analysis (BVA) is a black-box test design technique. Many defects appear at the edges of a valid range, for example an off-by-one error in a loop, or a check written as "greater than" when it should be "greater than or equal to". BVA therefore picks test values at each boundary and just beside it, on the valid and the invalid side.</p>
+<p>Equivalence partitioning is a related technique. It divides the input into groups that the system should treat the same way: an invalid group below the minimum, a valid group between the minimum and maximum, and an invalid group above the maximum. One representative value from each group is enough to test that group.</p>
+<p><b>Worked example: an age field that accepts 18 to 60, step 1.</b> Standard BVA tests 17, 18, 19, 39, 59, 60 and 61. The values 17 and 61 should be rejected and the rest accepted. Equivalence partitions test 7 (rejected), 39 (accepted) and 71 (rejected). Robust BVA tests 17, 18, 19, 59, 60 and 61, leaving out the middle value.</p>
+
+<h2>Common uses and examples</h2>
+<ul>
+  <li>A quantity field that must be between 1 and 99, using whole-number steps.</li>
+  <li>A price field from 0.01 to 999.99 with a step of 0.01, so rounding problems show up at the edges.</li>
+  <li>A password field that must be 8 to 64 characters long. Text mode shows the length and a sample string of that length for each test.</li>
+  <li>A quick test plan for a form field during code review or sprint planning.</li>
+</ul>
+
+<h2>Tips and pitfalls</h2>
+<ul>
+  <li>In text mode a length cannot be negative, so values below a minimum length of 0 are not generated.</li>
+  <li>When the minimum equals the maximum, the edge values overlap. The table merges duplicate values and lists every rule that produced them.</li>
+  <li>Decimal values are rounded to the number of decimal places in your minimum, maximum and step. This avoids results such as 0.30000000000000004.</li>
+  <li>BVA checks single fields. It does not test combinations of fields, so pair it with other tests when several inputs interact.</li>
+  <li>Everything runs in your browser. Your values are not sent to a server.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var MAX_LEN = 10000;
+  var LETTERS = 'abcdefghijklmnopqrstuvwxyz';
+  var TECH_NAMES = { standard: 'standard BVA', robust: 'robust BVA', ep: 'equivalence partitions' };
+  var current = { rows: [], isText: false, dec: 0 };
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function say(text, kind) {
+    var s = $('status');
+    s.textContent = text;
+    s.className = 'status' + (kind ? ' ' + kind : '');
+  }
+  function reset(text, kind) {
+    current = { rows: [], isText: false, dec: 0 };
+    $('out').innerHTML = '';
+    say(text, kind);
+  }
+  // Returns null for an empty field, NaN for text that is not a number.
+  function parseNum(raw) {
+    var t = String(raw).trim();
+    if (t === '') return null;
+    var n = Number(t);
+    return isFinite(n) ? n : NaN;
+  }
+  // Number of decimal places in a value, including exponent form such as 1e-7.
+  function decimals(n) {
+    var parts = String(n).split('e-');
+    if (parts.length === 2) return (parts[0].split('.')[1] || '').length + Number(parts[1]);
+    return (String(n).split('.')[1] || '').length;
+  }
+  function sample(n) {
+    var s = '';
+    while (s.length < n) s += LETTERS;
+    return s.slice(0, n);
+  }
+
+  // Number mode. Every value is rounded to dec decimal places to remove float noise.
+  function numberPairs(min, max, step, tech, dec) {
+    var rd = function (x) { return Number(x.toFixed(dec)); };
+    var span = max - min;
+    var nominal = rd(min + Math.round(span / (2 * step)) * step);
+    var quarter = Math.max(step, Math.round(span / (4 * step)) * step);
+    if (tech === 'ep') {
+      return [
+        [rd(min - quarter), 'Invalid partition: below minimum'],
+        [nominal, 'Valid partition: between minimum and maximum'],
+        [rd(max + quarter), 'Invalid partition: above maximum']
+      ];
+    }
+    var low = [
+      [rd(min - step), 'just below minimum'],
+      [min, 'minimum'],
+      [rd(min + step), 'just above minimum']
+    ];
+    var high = [
+      [rd(max - step), 'just below maximum'],
+      [max, 'maximum'],
+      [rd(max + step), 'just above maximum']
+    ];
+    if (tech === 'robust') return low.concat(high);
+    return low.concat([[nominal, 'nominal (middle of range)']], high);
+  }
+
+  // Text length mode. Lengths are whole numbers.
+  function textPairs(min, max, tech) {
+    var nominal = Math.floor((min + max) / 2);
+    if (tech === 'ep') {
+      var eps = [];
+      if (min >= 1) eps.push([Math.floor(min / 2), 'Invalid partition: below minimum length']);
+      eps.push([nominal, 'Valid partition: between minimum and maximum length']);
+      eps.push([max + Math.max(1, Math.ceil(max / 2)), 'Invalid partition: above maximum length']);
+      return eps;
+    }
+    var low = [
+      [min - 1, 'just below minimum length'],
+      [min, 'minimum length'],
+      [min + 1, 'just above minimum length']
+    ];
+    var high = [
+      [max - 1, 'just below maximum length'],
+      [max, 'maximum length'],
+      [max + 1, 'just above maximum length']
+    ];
+    if (tech === 'robust') return low.concat(high);
+    return low.concat([[nominal, 'nominal length (middle of range)']], high);
+  }
+
+  // Merge duplicate values, keep every rule that produced them, and classify each value.
+  function finish(pairs, min, max, isText) {
+    var list = [], dropped = 0;
+    pairs.forEach(function (p) {
+      if (isText && p[0] < 0) { dropped++; return; }
+      var hit = null;
+      for (var i = 0; i < list.length; i++) if (list[i].value === p[0]) hit = list[i];
+      if (hit) {
+        if (hit.rule.indexOf(p[1]) < 0) hit.rule += ' / ' + p[1];
+      } else {
+        list.push({ value: p[0], rule: p[1] });
+      }
+    });
+    list.forEach(function (e) { e.valid = e.value >= min && e.value <= max; });
+    return { list: list, dropped: dropped };
+  }
+
+  function generate() {
+    var isText = $('mode').value === 'text';
+    var tech = $('tech').value;
+    var min, max, dec = 0, pairs, note = '';
+
+    if (!isText) {
+      var a = parseNum($('numMin').value);
+      var b = parseNum($('numMax').value);
+      if (a === null || b === null) return reset('Enter a minimum and a maximum to generate test values.');
+      if (isNaN(a) || isNaN(b)) return reset('Minimum and maximum must be numbers.', 'err');
+      var sv = $('stepSel').value;
+      var step = sv === 'custom' ? parseNum($('customStep').value) : Number(sv);
+      if (step === null) return reset('Enter a custom step, for example 0.5.', 'err');
+      if (isNaN(step) || step <= 0) return reset('The step must be a positive number.', 'err');
+      if (a > b) return reset('Minimum must be less than or equal to maximum (minimum ' + a + ', maximum ' + b + ').', 'err');
+      min = a;
+      max = b;
+      dec = Math.min(10, Math.max(decimals(a), decimals(b), decimals(step)));
+      pairs = numberPairs(a, b, step, tech, dec);
+    } else {
+      var la = parseNum($('lenMin').value);
+      var lb = parseNum($('lenMax').value);
+      if (la === null || lb === null) return reset('Enter a minimum and a maximum length to generate test values.');
+      if (isNaN(la) || isNaN(lb) || la % 1 !== 0 || lb % 1 !== 0 || la < 0 || lb < 0) {
+        return reset('Lengths must be whole numbers, 0 or more.', 'err');
+      }
+      if (la > lb) return reset('Minimum length must be less than or equal to maximum length (minimum ' + la + ', maximum ' + lb + ').', 'err');
+      if (lb > MAX_LEN) return reset('Maximum length is limited to ' + MAX_LEN + ' characters.', 'err');
+      min = la;
+      max = lb;
+      pairs = textPairs(la, lb, tech);
+      if (tech === 'ep' && la === 0) note = ' No below-minimum partition: a minimum length of 0 leaves nothing below it.';
+    }
+
+    var res = finish(pairs, min, max, isText);
+    if (res.dropped) note += ' Values below 0 were skipped because a length cannot be negative.';
+
+    current = {
+      isText: isText,
+      dec: dec,
+      rows: res.list.map(function (c, i) {
+        var shown = isText
+          ? 'length ' + c.value + ': "' + (c.value === 0 ? '' : sample(c.value)) + '"'
+          : c.value.toFixed(dec);
+        return {
+          no: i + 1,
+          input: shown,
+          cls: c.valid ? 'valid' : 'invalid',
+          exp: c.valid ? 'accepted' : 'rejected',
+          rule: c.rule
+        };
+      })
+    };
+    renderTable();
+    say('Generated ' + current.rows.length + ' test values (' + TECH_NAMES[tech] + ').' + note, 'ok');
+  }
+
+  function renderTable() {
+    var out = $('out');
+    if (!current.rows.length) { out.innerHTML = ''; return; }
+    var h = '<div style="overflow-x:auto"><table><thead><tr>' +
+      '<th>Test #</th><th>Input value</th><th>Class</th><th>Expected result</th><th>Rule</th>' +
+      '</tr></thead><tbody>';
+    current.rows.forEach(function (r) {
+      h += '<tr><td>' + r.no + '</td><td><code>' + esc(r.input) + '</code></td><td>' + r.cls +
+        '</td><td>' + r.exp + '</td><td>' + esc(r.rule) + '</td></tr>';
+    });
+    out.innerHTML = h + '</tbody></table></div>';
+  }
+
+  function md(s) { return String(s).replace(/\|/g, '\\|'); }
+
+  function toMarkdown() {
+    var lines = ['| Test # | Input value | Class | Expected result | Rule |', '| --- | --- | --- | --- | --- |'];
+    current.rows.forEach(function (r) {
+      lines.push('| ' + r.no + ' | ' + md(r.input) + ' | ' + r.cls + ' | ' + r.exp + ' | ' + md(r.rule) + ' |');
+    });
+    return lines.join('\n');
+  }
+
+  function toCsv() {
+    var q = function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; };
+    var lines = [['Test #', 'Input value', 'Class', 'Expected result', 'Rule'].map(q).join(',')];
+    current.rows.forEach(function (r) {
+      lines.push([r.no, r.input, r.cls, r.exp, r.rule].map(q).join(','));
+    });
+    return lines.join('\r\n');
+  }
+
+  function copy(text, label) {
+    if (!current.rows.length) { say('Generate test values first, then copy.', 'err'); return; }
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      say('Clipboard is not available here. Select the table and copy it manually.', 'err');
+      return;
+    }
+    navigator.clipboard.writeText(text).then(function () {
+      say(label + ' copied to the clipboard.', 'ok');
+    }, function () {
+      say('Copy failed. Select the table and copy it manually.', 'err');
+    });
+  }
+
+  function syncVisibility() {
+    var isText = $('mode').value === 'text';
+    $('numGroup').style.display = isText ? 'none' : '';
+    $('textGroup').style.display = isText ? '' : 'none';
+    $('customWrap').style.display = $('stepSel').value === 'custom' ? '' : 'none';
+  }
+
+  function update() {
+    syncVisibility();
+    generate();
+  }
+
+  ['mode', 'tech', 'numMin', 'numMax', 'stepSel', 'customStep', 'lenMin', 'lenMax'].forEach(function (id) {
+    $(id).addEventListener('input', update);
+    $(id).addEventListener('change', update);
+  });
+  $('copyMd').onclick = function () { copy(toMarkdown(), 'Markdown table'); };
+  $('copyCsv').onclick = function () { copy(toCsv(), 'CSV'); };
+
+  $('numMin').value = 18;
+  $('numMax').value = 60;
+  $('lenMin').value = 1;
+  $('lenMax').value = 10;
+  update();
+})();
+</script>

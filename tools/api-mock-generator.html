@@ -1,0 +1,782 @@
+<div class="tool">
+  <p><b>Files never leave your browser.</b> Paste text, choose a file, or drag a file onto the input box. Everything is parsed and converted on this page. Nothing is uploaded and no network request is made.</p>
+  <label for="in">Input: OpenAPI or Swagger JSON, HAR JSON, cURL commands, or simple lines</label>
+  <textarea id="in" spellcheck="false" placeholder="Paste an OpenAPI JSON document, a HAR file, cURL commands, or lines like GET /users/1 -> 200 {&quot;id&quot;:1}"></textarea>
+  <div class="row">
+    <label for="file">Or choose a file</label>
+    <input type="file" id="file" accept=".json,.har,.txt,.sh,.curl,.log">
+  </div>
+  <div class="row">
+    <button id="s-openapi" data-sample='{"openapi":"3.0.3","info":{"title":"Pet API","version":"1.0.0"},"paths":{"/pets":{"get":{"responses":{"200":{"description":"List of pets","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Pet"}}}}}}},"post":{"responses":{"201":{"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Pet"}}}}}}},"/pets/{petId}":{"get":{"responses":{"200":{"description":"One pet","content":{"application/json":{"example":{"id":1,"name":"Rex","status":"available"}}}},"404":{"description":"Not found"}}}}},"components":{"schemas":{"Pet":{"type":"object","properties":{"id":{"type":"integer"},"name":{"type":"string"},"email":{"type":"string","format":"email"},"status":{"type":"string","enum":["available","sold"]},"createdAt":{"type":"string","format":"date-time"},"tags":{"type":"array","items":{"type":"string"}}}}}}}'>Load OpenAPI sample</button>
+    <button id="s-har" data-sample='{"log":{"version":"1.2","creator":{"name":"sample","version":"1.0"},"entries":[{"request":{"method":"GET","url":"https://api.example.com/users?page=2","headers":[{"name":"Accept","value":"application/json"}]},"response":{"status":200,"headers":[{"name":"Content-Type","value":"application/json"}],"content":{"mimeType":"application/json","text":"[{\"id\":1,\"name\":\"Ann\"}]"}}},{"request":{"method":"POST","url":"https://api.example.com/users","headers":[{"name":"Content-Type","value":"application/json"}],"postData":{"mimeType":"application/json","text":"{\"name\":\"Bo\"}"}},"response":{"status":201,"headers":[{"name":"Content-Type","value":"application/json"}],"content":{"mimeType":"application/json","text":"{\"id\":2,\"name\":\"Bo\"}"}}}]}}'>Load HAR sample</button>
+    <button id="s-curl" data-sample='curl -X POST &#39;https://api.example.com/users?notify=true&#39; -H &#39;Content-Type: application/json&#39; --data-raw &#39;{"name":"Ann"}&#39;
+RESPONSE 201
+{"id":3,"name":"Ann"}
+curl &#39;https://api.example.com/users/3&#39; \
+  -H &#39;Accept: application/json&#39;
+RESPONSE 200
+{"id":3,"name":"Ann"}'>Load cURL sample</button>
+    <button id="s-simple" data-sample='GET /users/1 -> 200 {"id":1,"name":"Ann"}
+GET /users?page=2 -> 200 [{"id":3,"name":"Ann"}]
+DELETE /users/3 -> 204
+POST /login -> 401 {"error":"invalid credentials"}'>Load simple lines sample</button>
+  </div>
+  <div class="row">
+    <label for="fmt">Output format</label>
+    <select id="fmt">
+      <option value="wiremock">WireMock mappings</option>
+      <option value="mockserver">MockServer expectations</option>
+      <option value="mockoon">Mockoon environment</option>
+      <option value="jsonserver">json-server db.json</option>
+      <option value="msw">MSW v2 handlers (JavaScript)</option>
+      <option value="postman">Postman collection v2.1</option>
+    </select>
+    <label for="delay">Fixed delay (ms)</label>
+    <input type="number" id="delay" min="0" max="60000" step="100" value="0">
+    <label for="match">Path matching</label>
+    <select id="match">
+      <option value="exact">Exact</option>
+      <option value="regex">Regex (path parameters match one segment)</option>
+    </select>
+    <label for="hdr">Match request headers</label>
+    <select id="hdr">
+      <option value="no">No</option>
+      <option value="yes">Yes</option>
+    </select>
+  </div>
+  <div class="row"><button class="primary" id="gen">Generate stubs</button></div>
+  <label for="out">Output</label>
+  <textarea id="out" readonly spellcheck="false"></textarea>
+  <div class="row"><button id="copy">Copy output</button><button id="dl">Download</button></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the API mock generator</h2>
+<ol>
+  <li>Paste your input into the box, choose a file with the file picker, or drag a file onto the input box. Your browser reads the file and nothing is uploaded.</li>
+  <li>Pick an output format. The tool can write WireMock mappings, MockServer expectations, a Mockoon environment, a json-server db.json, MSW v2 handlers, or a Postman collection.</li>
+  <li>Optionally set a fixed response delay, choose exact or regex path matching, and decide whether request headers should be matched.</li>
+  <li>Copy the output or download it under a file name that suits the chosen format. The status line reports how many stubs were made and why any entries were skipped.</li>
+</ol>
+
+<h2>What the tool reads</h2>
+<p>The input type is detected automatically. A JSON document with <code>openapi</code> or <code>swagger</code> and a <code>paths</code> section is treated as an API description. For every path and HTTP method the tool uses the first 2xx response. If that response has an <code>example</code> or <code>examples</code> value, that value becomes the response body. Otherwise a sample body is generated from the schema. Local <code>$ref</code> links, objects, arrays, enums and simple format hints such as email, date-time and uuid are all handled.</p>
+<p>A JSON document with <code>log.entries</code> is read as a HAR export from browser developer tools. Each entry keeps its method, URL path and query string, request body, status code, response headers and response text. Browser noise such as Host, Cookie and Sec-prefixed headers is left out of the request header rules.</p>
+<p>Lines that start with <code>curl</code> are read as shell commands. The reader understands single and double quotes, backslash line continuations, <code>-X</code> and <code>--request</code>, <code>-H</code>, the data options and <code>--json</code>. A line that says <code>RESPONSE 200</code>, followed by text, sets the status and body of that command. The last format is a plain list such as <code>GET /users/1 -> 200 {"id":1}</code>, which is handy for quick notes.</p>
+
+<h2>Choosing an output format</h2>
+<p>WireMock output is an object with a <code>mappings</code> array, and each mapping holds a request and a response. Check your WireMock version if an import reports an unexpected format. MockServer output is a JSON array of expectations with an <code>httpRequest</code> and an <code>httpResponse</code> for each one. Mockoon output is an environment file with one route per stub, and it can be opened in the Mockoon app. json-server output is a db.json file for GET resources shaped as collections or items. MSW output is JavaScript that imports <code>http</code>, <code>HttpResponse</code> and <code>delay</code> from msw, ready to paste into a handlers file. Postman output is a v2.1 collection with one request per stub and a saved example response.</p>
+
+<h2>Path matching, delays and pitfalls</h2>
+<p>Exact matching uses the path as written. OpenAPI path parameters such as <code>{petId}</code> cannot match literally, so WireMock and MockServer receive a pattern that matches one path segment. Regex matching applies the same conversion and escapes every other character. MSW, Mockoon and json-server use the colon form such as <code>:petId</code>, and the tool writes that form for them. Query values from HAR and cURL inputs are matched when present. Header matching is off by default because clients often send extra headers, so turn it on only when your code depends on specific headers.</p>
+<p>Some pitfalls to watch for. YAML is not read here, so convert a YAML specification to JSON first with the <a href="../yaml-json-converter/">YAML to JSON tool</a>. Entries with binary bodies or without a status code are skipped, and the status line lists them. Bodies generated from a schema are samples rather than real data, so check them against your API contract before relying on them in tests.</p>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in');
+  var fileInput = document.getElementById('file');
+  var fmtSel = document.getElementById('fmt');
+  var delayEl = document.getElementById('delay');
+  var matchSel = document.getElementById('match');
+  var hdrSel = document.getElementById('hdr');
+  var out = document.getElementById('out');
+  var status = document.getElementById('status');
+
+  var METHODS = ['get', 'put', 'post', 'delete', 'patch', 'head', 'options', 'trace'];
+  var ARG_FLAGS = ['-o', '--output', '-A', '--user-agent', '-u', '--user', '-b', '--cookie', '-e', '--referer', '-m', '--max-time', '--connect-timeout', '-x', '--proxy', '-c', '--cookie-jar', '-w', '--write-out', '-F', '--form', '--form-string', '--data-urlencode', '--cert', '--cacert', '--key', '-T', '--upload-file'];
+  var SKIP_REQ = ['host', 'content-length', 'connection', 'accept-encoding', 'user-agent', 'cookie', 'referer', 'origin', 'accept-language', 'cache-control', 'pragma', 'keep-alive', 'te', 'upgrade-insecure-requests'];
+  var SKIP_RES = ['content-length', 'content-encoding', 'transfer-encoding', 'connection', 'keep-alive', 'date', 'set-cookie'];
+  var STATUS_TEXT = { 200: 'OK', 201: 'Created', 202: 'Accepted', 204: 'No Content', 301: 'Moved Permanently', 302: 'Found', 304: 'Not Modified', 400: 'Bad Request', 401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found', 409: 'Conflict', 422: 'Unprocessable Entity', 429: 'Too Many Requests', 500: 'Internal Server Error', 503: 'Service Unavailable' };
+  var FORMATS = {
+    wiremock: { label: 'WireMock mapping', file: 'wiremock-mappings.json', mime: 'application/json' },
+    mockserver: { label: 'MockServer expectation', file: 'mockserver-expectations.json', mime: 'application/json' },
+    mockoon: { label: 'Mockoon route', file: 'mockoon-environment.json', mime: 'application/json' },
+    jsonserver: { label: 'json-server resource', file: 'db.json', mime: 'application/json' },
+    msw: { label: 'MSW handler', file: 'handlers.js', mime: 'text/javascript' },
+    postman: { label: 'Postman request', file: 'postman-collection.json', mime: 'application/json' }
+  };
+
+  function setStatus(msg, kind) {
+    status.textContent = msg;
+    status.className = 'status' + (kind ? ' ' + kind : '');
+  }
+  function fail(msg) { setStatus(msg, 'err'); }
+  function sayYaml() {
+    status.textContent = '';
+    status.className = 'status err';
+    status.appendChild(document.createTextNode('This looks like YAML, which this tool does not read. Convert it to JSON with the '));
+    var a = document.createElement('a');
+    a.setAttribute('href', '../yaml-json-converter/');
+    a.textContent = 'YAML to JSON tool';
+    status.appendChild(a);
+    status.appendChild(document.createTextNode(', then paste the JSON here.'));
+  }
+  function skipNote(list) {
+    if (!list.length) return '';
+    return ' Skipped ' + list.length + ': ' + list.slice(0, 5).join('; ') + (list.length > 5 ? '; and ' + (list.length - 5) + ' more' : '') + '.';
+  }
+
+  function isObj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+  function tryJson(text) {
+    try { return { ok: true, v: JSON.parse(text) }; } catch (e) { return { ok: false, err: e.message }; }
+  }
+  function jsonContainer(text) {
+    if (text === null || text === undefined || text === '') return undefined;
+    var j = tryJson(text);
+    return j.ok && j.v !== null && typeof j.v === 'object' ? j.v : undefined;
+  }
+  function hasHeader(h, name) {
+    return Object.keys(h).some(function (k) { return k.toLowerCase() === name; });
+  }
+  function resHeadersOf(r) {
+    var h = {};
+    Object.keys(r.responseHeaders).forEach(function (k) { h[k] = r.responseHeaders[k]; });
+    if (jsonContainer(r.responseBody) !== undefined && !hasHeader(h, 'content-type')) h['Content-Type'] = 'application/json';
+    return h;
+  }
+  function keepHeader(name, skipList) {
+    var n = name.toLowerCase();
+    return n.charAt(0) !== ':' && n.indexOf('sec-') !== 0 && skipList.indexOf(n) < 0;
+  }
+
+  function splitUrl(u) {
+    var s = String(u).replace(/#.*$/, '').replace(/^[a-z][a-z0-9+.\-]*:\/\/[^\/?#]*/i, '');
+    var qs = '';
+    var q = s.indexOf('?');
+    if (q > -1) { qs = s.slice(q + 1); s = s.slice(0, q); }
+    if (s === '') s = '/';
+    if (s.charAt(0) !== '/') s = '/' + s;
+    var query = {};
+    qs.split('&').forEach(function (part) {
+      if (!part) return;
+      var eq = part.indexOf('=');
+      var k = eq < 0 ? part : part.slice(0, eq);
+      var v = eq < 0 ? '' : part.slice(eq + 1);
+      try {
+        k = decodeURIComponent(k.replace(/\+/g, ' '));
+        v = decodeURIComponent(v.replace(/\+/g, ' '));
+      } catch (e) { /* keep the raw text */ }
+      query[k] = v;
+    });
+    return { path: s, query: query };
+  }
+
+  function route(o) {
+    var s = splitUrl(o.url);
+    return {
+      method: String(o.method || 'GET').toUpperCase(),
+      path: s.path,
+      query: s.query,
+      requestHeaders: o.reqHeaders || {},
+      requestBody: o.reqBody || null,
+      status: o.status,
+      responseHeaders: o.resHeaders || {},
+      responseBody: o.resBody === undefined ? null : o.resBody,
+      delayMs: 0
+    };
+  }
+
+  function deref(node, doc) {
+    var guard = 0;
+    while (isObj(node) && typeof node.$ref === 'string' && guard < 20) {
+      guard++;
+      var ref = node.$ref;
+      if (ref.charAt(0) !== '#') return {};
+      var cur = doc;
+      if (ref !== '#') {
+        var parts = ref.slice(2).split('/');
+        for (var i = 0; i < parts.length && cur !== undefined && cur !== null; i++) {
+          cur = cur[parts[i].replace(/~1/g, '/').replace(/~0/g, '~')];
+        }
+      }
+      if (cur === undefined || cur === null) return {};
+      node = cur;
+    }
+    return isObj(node) ? node : {};
+  }
+
+  function stringFor(fmt) {
+    switch (fmt) {
+      case 'email': return 'user@example.com';
+      case 'date-time': return '2026-12-13T10:00:00Z';
+      case 'date': return '2026-12-13';
+      case 'uuid': return '123e4567-e89b-12d3-a456-426614174000';
+      case 'uri': case 'url': return 'https:' + '//example.com/';
+      case 'ipv4': return '192.0.2.1';
+      default: return 'string';
+    }
+  }
+
+  function sample(schema, doc, depth) {
+    if (depth > 6) return null;
+    var s = deref(schema, doc);
+    if (s.example !== undefined) return s.example;
+    if (s.default !== undefined) return s.default;
+    if (Array.isArray(s.enum) && s.enum.length) return s.enum[0];
+    if (Array.isArray(s.allOf)) {
+      var merged = {};
+      s.allOf.forEach(function (part) {
+        var v = sample(part, doc, depth + 1);
+        if (isObj(v)) Object.keys(v).forEach(function (k) { merged[k] = v[k]; });
+      });
+      return merged;
+    }
+    var alts = s.oneOf || s.anyOf;
+    if (Array.isArray(alts) && alts.length) return sample(alts[0], doc, depth + 1);
+    var type = s.type;
+    if (Array.isArray(type)) type = type.filter(function (t) { return t !== 'null'; })[0];
+    if (!type) type = s.properties ? 'object' : (s.items ? 'array' : '');
+    if (type === 'object') {
+      var o = {};
+      var props = isObj(s.properties) ? s.properties : {};
+      Object.keys(props).forEach(function (k) { o[k] = sample(props[k], doc, depth + 1); });
+      if (!Object.keys(props).length && isObj(s.additionalProperties)) o.key = sample(s.additionalProperties, doc, depth + 1);
+      return o;
+    }
+    if (type === 'array') return [sample(s.items, doc, depth + 1)];
+    if (type === 'integer') return 1;
+    if (type === 'number') return 1.5;
+    if (type === 'boolean') return true;
+    if (type === 'string') return stringFor(s.format);
+    return null;
+  }
+
+  function pickMime(keys) {
+    var json = keys.filter(function (k) { return /json/i.test(k); })[0];
+    return json || keys[0];
+  }
+
+  function parseOpenApi(doc) {
+    var routes = [], skipped = [];
+    var paths = isObj(doc.paths) ? doc.paths : {};
+    Object.keys(paths).forEach(function (p) {
+      var item = deref(paths[p], doc);
+      METHODS.forEach(function (m) {
+        var op = isObj(item[m]) ? item[m] : null;
+        if (!op) return;
+        var label = m.toUpperCase() + ' ' + p;
+        var responses = isObj(op.responses) ? op.responses : {};
+        var codes = Object.keys(responses).filter(function (c) { return /^2\d\d$/.test(c); });
+        if (!codes.length) { skipped.push(label + ' has no 2xx response'); return; }
+        var code = codes[0];
+        var resp = deref(responses[code], doc);
+        var mime = null, media = null;
+        if (isObj(resp.content)) {
+          var keys = Object.keys(resp.content);
+          if (keys.length) {
+            mime = pickMime(keys);
+            media = isObj(resp.content[mime]) ? resp.content[mime] : {};
+          }
+        } else if (resp.schema !== undefined) {
+          /* Swagger 2 keeps the schema directly on the response */
+          mime = (Array.isArray(op.produces) && op.produces[0]) || (Array.isArray(doc.produces) && doc.produces[0]) || 'application/json';
+          media = { schema: resp.schema, example: isObj(resp.examples) ? resp.examples[mime] : undefined };
+        }
+        var value, has = false;
+        if (media && media.example !== undefined) {
+          value = media.example; has = true;
+        } else if (media && isObj(media.examples) && Object.keys(media.examples).length) {
+          var ex = deref(media.examples[Object.keys(media.examples)[0]], doc);
+          if (ex.value !== undefined) { value = ex.value; has = true; }
+        }
+        if (!has && media && media.schema !== undefined) {
+          value = sample(media.schema, doc, 0);
+          has = true;
+        }
+        var text = null;
+        if (has && value !== undefined) text = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+        var resH = {};
+        if (mime && text !== null) resH['Content-Type'] = mime;
+        routes.push(route({ method: m, url: p, status: parseInt(code, 10), resHeaders: resH, resBody: text }));
+      });
+    });
+    return { routes: routes, skipped: skipped };
+  }
+
+  function parseHar(har) {
+    var routes = [], skipped = [];
+    har.log.entries.forEach(function (e, i) {
+      var req = isObj(e) && isObj(e.request) ? e.request : {};
+      var res = isObj(e) && isObj(e.response) ? e.response : {};
+      var label = 'entry ' + (i + 1) + ' (' + (req.method || '?') + ' ' + String(req.url || '').slice(0, 60) + ')';
+      if (!req.url) { skipped.push(label + ' has no URL'); return; }
+      if (!res.status) { skipped.push(label + ' has no response status'); return; }
+      var content = isObj(res.content) ? res.content : {};
+      if (content.encoding === 'base64') { skipped.push(label + ' has a base64 body'); return; }
+      var rh = {};
+      (Array.isArray(req.headers) ? req.headers : []).forEach(function (h) {
+        if (h && h.name && keepHeader(h.name, SKIP_REQ)) rh[h.name] = h.value;
+      });
+      var resH = {};
+      (Array.isArray(res.headers) ? res.headers : []).forEach(function (h) {
+        if (h && h.name && keepHeader(h.name, SKIP_RES)) resH[h.name] = h.value;
+      });
+      var reqBody = isObj(req.postData) && req.postData.text ? String(req.postData.text) : null;
+      routes.push(route({
+        method: req.method,
+        url: req.url,
+        reqHeaders: rh,
+        reqBody: reqBody,
+        status: res.status,
+        resHeaders: resH,
+        resBody: content.text === null || content.text === undefined ? null : String(content.text)
+      }));
+    });
+    return { routes: routes, skipped: skipped };
+  }
+
+  function shellSplit(s) {
+    var out = [], cur = '', has = false, q = null;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charAt(i);
+      if (q === "'") {
+        if (c === "'") q = null; else cur += c;
+        continue;
+      }
+      if (q === '"') {
+        if (c === '"') q = null;
+        else if (c === '\\' && i + 1 < s.length && '"\\$`'.indexOf(s.charAt(i + 1)) > -1) cur += s.charAt(++i);
+        else cur += c;
+        continue;
+      }
+      if (c === "'" || c === '"') { q = c; has = true; continue; }
+      if (c === '\\') { if (i + 1 < s.length) { cur += s.charAt(++i); has = true; } continue; }
+      if (/\s/.test(c)) { if (has) { out.push(cur); cur = ''; has = false; } continue; }
+      cur += c; has = true;
+    }
+    if (has) out.push(cur);
+    return out;
+  }
+
+  function parseCurl(text) {
+    var routes = [], skipped = [], blocks = [];
+    var lines = text.split(/\r?\n/), logical = [], cont = false;
+    lines.forEach(function (raw) {
+      var t = raw.replace(/\s+$/, '');
+      if (cont) logical[logical.length - 1] = logical[logical.length - 1].replace(/\\$/, '') + ' ' + t.replace(/^\s+/, '');
+      else logical.push(t);
+      cont = /\\$/.test(t);
+    });
+    var cur = null, mode = 'cmd';
+    logical.forEach(function (line) {
+      var t = line.trim();
+      if (!t) return;
+      if (/^(\$\s*)?curl(\s|$)/i.test(t)) {
+        cur = { cmd: t.replace(/^\$\s*/, ''), status: null, body: [] };
+        blocks.push(cur);
+        mode = 'cmd';
+        return;
+      }
+      var m = /^RESPONSE\s+(\d{3})$/i.exec(t);
+      if (m && cur) { cur.status = parseInt(m[1], 10); mode = 'body'; return; }
+      if (cur && mode === 'body') { cur.body.push(line); return; }
+      skipped.push('unexpected line: ' + t.slice(0, 60));
+    });
+    blocks.forEach(function (b, idx) {
+      var label = 'cURL command ' + (idx + 1);
+      var toks = shellSplit(b.cmd);
+      var method = null, url = null, headers = {}, data = [], isJson = false, head = false;
+      for (var i = 1; i < toks.length; i++) {
+        var tk = toks[i], nx = toks[i + 1];
+        if (tk === '-X' || tk === '--request') { method = nx; i++; }
+        else if (tk.indexOf('-X') === 0 && tk.indexOf('--') !== 0 && tk.length > 2) { method = tk.slice(2); }
+        else if (tk === '-H' || tk === '--header') {
+          i++;
+          var ci = typeof nx === 'string' ? nx.indexOf(':') : -1;
+          if (ci > 0) headers[nx.slice(0, ci).trim()] = nx.slice(ci + 1).trim();
+        }
+        else if (tk === '-d' || tk === '--data' || tk === '--data-raw' || tk === '--data-binary' || tk === '--data-ascii') { data.push(nx || ''); i++; }
+        else if (tk === '--json') { data.push(nx || ''); isJson = true; i++; }
+        else if (tk === '--url') { url = nx; i++; }
+        else if (tk === '-I' || tk === '--head') { head = true; }
+        else if (ARG_FLAGS.indexOf(tk) > -1) { i++; }
+        else if (tk.charAt(0) === '-') { /* flags such as -s, -k, -L or --compressed do not change the stub */ }
+        else if (!url) { url = tk; }
+      }
+      if (!url) { skipped.push(label + ' has no URL'); return; }
+      if (data.length && isJson && !hasHeader(headers, 'content-type')) headers['Content-Type'] = 'application/json';
+      var reqBody = data.length ? data.join('&') : null;
+      if (!method) method = head ? 'HEAD' : (reqBody !== null ? 'POST' : 'GET');
+      var body = b.body.join('\n').trim();
+      routes.push(route({
+        method: method,
+        url: url,
+        reqHeaders: headers,
+        reqBody: reqBody,
+        status: b.status || 200,
+        resBody: body === '' ? null : body
+      }));
+    });
+    return { routes: routes, skipped: skipped };
+  }
+
+  function parseSimple(text) {
+    var routes = [], skipped = [];
+    text.split(/\r?\n/).forEach(function (line) {
+      var t = line.trim();
+      if (!t || t.charAt(0) === '#' || t.slice(0, 2) === '//') return;
+      var m = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(\S+)\s*->\s*(\d{3})\s*(.*)$/i.exec(t);
+      if (!m) { skipped.push('not recognised: ' + t.slice(0, 60)); return; }
+      routes.push(route({ method: m[1], url: m[2], status: parseInt(m[3], 10), resBody: m[4] || null }));
+    });
+    return { routes: routes, skipped: skipped };
+  }
+
+  function hasParams(p) { return /\{[^}]+\}/.test(p); }
+  function toColon(p) { return p.replace(/\{([^}]+)\}/g, ':$1'); }
+  function toRegex(p) {
+    var parts = p.split(/(\{[^}]+\})/);
+    return '^' + parts.map(function (part) {
+      if (/^\{[^}]+\}$/.test(part)) return '[^/]+';
+      return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }).join('') + '$';
+  }
+
+  function genWireMock(routes, o) {
+    var mappings = routes.map(function (r) {
+      var req = { method: r.method };
+      if (o.match === 'regex' || hasParams(r.path)) req.urlPathPattern = toRegex(r.path);
+      else req.urlPath = r.path;
+      var qk = Object.keys(r.query);
+      if (qk.length) {
+        req.queryParameters = {};
+        qk.forEach(function (k) { req.queryParameters[k] = { equalTo: r.query[k] }; });
+      }
+      var rk = Object.keys(r.requestHeaders);
+      if (o.headers && rk.length) {
+        req.headers = {};
+        rk.forEach(function (k) { req.headers[k] = { equalTo: r.requestHeaders[k] }; });
+      }
+      if (r.requestBody !== null) {
+        var rj = jsonContainer(r.requestBody);
+        req.bodyPatterns = [rj !== undefined ? { equalToJson: rj, ignoreExtraElements: true } : { equalTo: r.requestBody }];
+      }
+      var res = { status: r.status };
+      var hs = resHeadersOf(r);
+      if (Object.keys(hs).length) res.headers = hs;
+      if (r.responseBody) {
+        var jc = jsonContainer(r.responseBody);
+        if (jc !== undefined) res.jsonBody = jc;
+        else res.body = r.responseBody;
+      }
+      if (r.delayMs > 0) res.fixedDelayMilliseconds = r.delayMs;
+      return { name: r.method + ' ' + r.path, request: req, response: res };
+    });
+    return JSON.stringify({ mappings: mappings }, null, 2);
+  }
+
+  function genMockServer(routes, o) {
+    var list = routes.map(function (r) {
+      var hr = { method: r.method, path: toRegex(r.path) };
+      var qk = Object.keys(r.query);
+      if (qk.length) {
+        hr.queryStringParameters = {};
+        qk.forEach(function (k) { hr.queryStringParameters[k] = [r.query[k]]; });
+      }
+      var rk = Object.keys(r.requestHeaders);
+      if (o.headers && rk.length) {
+        hr.headers = {};
+        rk.forEach(function (k) { hr.headers[k] = [r.requestHeaders[k]]; });
+      }
+      if (r.requestBody !== null) {
+        var rj = jsonContainer(r.requestBody);
+        hr.body = rj !== undefined ? { type: 'JSON', json: rj } : { type: 'STRING', string: r.requestBody };
+      }
+      var rs = { statusCode: r.status };
+      var hs = resHeadersOf(r);
+      if (Object.keys(hs).length) {
+        rs.headers = {};
+        Object.keys(hs).forEach(function (k) { rs.headers[k] = [hs[k]]; });
+      }
+      if (r.responseBody) {
+        var jc = jsonContainer(r.responseBody);
+        rs.body = jc !== undefined ? { type: 'JSON', json: jc } : { type: 'STRING', string: r.responseBody };
+      }
+      if (r.delayMs > 0) rs.delay = { timeUnit: 'MILLISECONDS', value: r.delayMs };
+      return { httpRequest: hr, httpResponse: rs };
+    });
+    return JSON.stringify(list, null, 2);
+  }
+
+  function genMockoon(routes) {
+    var n = 0;
+    function uid() {
+      n++;
+      return '00000000-0000-4000-8000-' + ('00000000000' + n).slice(-12);
+    }
+    var rts = routes.map(function (r) {
+      var hs = resHeadersOf(r);
+      return {
+        uuid: uid(),
+        documentation: '',
+        method: r.method.toLowerCase(),
+        endpoint: toColon(r.path).replace(/^\/+/, ''),
+        enabled: true,
+        responses: [{
+          uuid: uid(),
+          body: r.responseBody || '',
+          latency: r.delayMs || 0,
+          statusCode: r.status,
+          headers: Object.keys(hs).map(function (k) { return { key: k, value: hs[k] }; }),
+          label: '',
+          filePath: '',
+          sendFileAsBody: false,
+          rules: [],
+          rulesOperator: 'OR',
+          disableTemplating: false,
+          fallbackTo404: false,
+          default: true
+        }],
+        randomResponse: false,
+        sequentialResponse: false
+      };
+    });
+    var env = {
+      uuid: uid(),
+      name: 'API Mock Generator',
+      endpointPrefix: '',
+      latency: 0,
+      port: 3000,
+      hostname: '0.0.0.0',
+      routes: rts,
+      rootChildren: rts.map(function (r) { return { type: 'route', uuid: r.uuid }; }),
+      proxyMode: false,
+      proxyHost: '',
+      proxyRemovePrefix: false,
+      tlsOptions: { enabled: false, type: 'CERT', pfxPath: '', certPath: '', keyPath: '', caPath: '', passphrase: '' },
+      cors: true,
+      headers: [],
+      proxyReqHeaders: [],
+      proxyResHeaders: [],
+      data: [],
+      callbacks: []
+    };
+    return JSON.stringify(env, null, 2);
+  }
+
+  function genJsonServer(routes) {
+    var db = {}, prefixes = [], skipped = [], used = 0;
+    function addPrefix(parts) {
+      if (!parts.length) return;
+      var p = '/' + parts.join('/');
+      if (prefixes.indexOf(p) < 0) prefixes.push(p);
+    }
+    routes.forEach(function (r) {
+      var label = r.method + ' ' + r.path;
+      if (r.method !== 'GET') { skipped.push(label + ' (json-server only serves GET)'); return; }
+      var segs = r.path.split('/').filter(Boolean);
+      var last = segs.length ? segs[segs.length - 1] : '';
+      var data = jsonContainer(r.responseBody);
+      if (data === undefined || !segs.length) { skipped.push(label + ' (body is not JSON)'); return; }
+      if (Array.isArray(data) && last.charAt(0) !== '{') {
+        db[last] = data;
+        used++;
+        addPrefix(segs.slice(0, -1));
+      } else if (segs.length >= 2 && isObj(data) && (last.charAt(0) === '{' || /^\d+$/.test(last))) {
+        var name = segs[segs.length - 2];
+        if (name.charAt(0) === '{' || data.id === undefined) { skipped.push(label + ' (item has no id or unclear resource name)'); return; }
+        if (!Array.isArray(db[name])) db[name] = [];
+        if (!db[name].some(function (x) { return isObj(x) && x.id === data.id; })) db[name].push(data);
+        used++;
+        addPrefix(segs.slice(0, -2));
+      } else {
+        skipped.push(label + ' (not a resource-style route)');
+      }
+    });
+    var text = Object.keys(db).length ? JSON.stringify(db, null, 2) : '{}';
+    if (prefixes.length === 1) {
+      var rewrite = {};
+      rewrite[prefixes[0] + '/*'] = '/$1';
+      text += '\n\n--- routes.json ---\n' + JSON.stringify(rewrite, null, 2);
+    } else if (prefixes.length > 1) {
+      skipped.push('routes.json not written: resources use ' + prefixes.length + ' different path prefixes');
+    }
+    return { text: text, skipped: skipped, used: used };
+  }
+
+  function genMsw(routes) {
+    var lines = ["import { http, HttpResponse, delay } from 'msw';", '', 'export const handlers = ['];
+    routes.forEach(function (r) {
+      var hs = resHeadersOf(r);
+      var opts = '{ status: ' + r.status + (Object.keys(hs).length ? ', headers: ' + JSON.stringify(hs) : '') + ' }';
+      var jc = jsonContainer(r.responseBody);
+      var expr;
+      if (jc !== undefined) expr = 'HttpResponse.json(' + JSON.stringify(jc, null, 2).split('\n').join('\n    ') + ', ' + opts + ')';
+      else expr = 'new HttpResponse(' + (r.responseBody ? JSON.stringify(r.responseBody) : 'null') + ', ' + opts + ')';
+      var fn = r.delayMs > 0 ? 'async () => {\n    await delay(' + r.delayMs + ');\n    return ' + expr + ';\n  }' : '() => ' + expr;
+      lines.push('  // ' + r.method + ' ' + r.path + ' -> ' + r.status);
+      lines.push('  http.' + r.method.toLowerCase() + '(' + JSON.stringify(toColon(r.path)) + ', ' + fn + '),');
+    });
+    lines.push('];');
+    return lines.join('\n');
+  }
+
+  function genPostman(routes) {
+    var SCHEMA = 'https:' + '//schema.getpostman.com/json/collection/v2.1.0/collection.json';
+    function kv(obj) {
+      return Object.keys(obj).map(function (k) { return { key: k, value: obj[k] }; });
+    }
+    var items = routes.map(function (r) {
+      var segs = r.path.split('/').filter(Boolean).map(function (s) { return s.replace(/\{([^}]+)\}/g, ':$1'); });
+      var qk = Object.keys(r.query);
+      var raw = '{{baseUrl}}/' + segs.join('/');
+      if (qk.length) raw += '?' + qk.map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(r.query[k]); }).join('&');
+      var url = { raw: raw, host: ['{{baseUrl}}'], path: segs };
+      if (qk.length) url.query = kv(r.query);
+      var request = { method: r.method, header: kv(r.requestHeaders), url: url };
+      if (r.requestBody !== null) request.body = { mode: 'raw', raw: r.requestBody };
+      return {
+        name: r.method + ' ' + r.path,
+        request: request,
+        response: [{
+          name: 'Saved example ' + r.status,
+          originalRequest: request,
+          status: STATUS_TEXT[r.status] || '',
+          code: r.status,
+          header: kv(resHeadersOf(r)),
+          body: r.responseBody || ''
+        }]
+      };
+    });
+    return JSON.stringify({
+      info: { name: 'API Mock Generator export', schema: SCHEMA },
+      variable: [{ key: 'baseUrl', value: 'http:' + '//localhost:3000' }],
+      item: items
+    }, null, 2);
+  }
+
+  function generate(fmt, routes, o) {
+    if (fmt === 'jsonserver') return genJsonServer(routes);
+    var text;
+    if (fmt === 'mockserver') text = genMockServer(routes, o);
+    else if (fmt === 'mockoon') text = genMockoon(routes);
+    else if (fmt === 'msw') text = genMsw(routes);
+    else if (fmt === 'postman') text = genPostman(routes);
+    else text = genWireMock(routes, o);
+    return { text: text, skipped: [], used: routes.length };
+  }
+
+  function runInner() {
+    var t = input.value.trim();
+    if (!t) {
+      out.value = '';
+      setStatus('Paste OpenAPI or Swagger JSON, HAR JSON, cURL commands or simple lines, or choose a file. Nothing is uploaded.', '');
+      return;
+    }
+    var kind, parsed;
+    if (t.charAt(0) === '{' || t.charAt(0) === '[') {
+      var j = tryJson(t);
+      if (!j.ok) { out.value = ''; fail('Input looks like JSON but could not be parsed: ' + j.err); return; }
+      if (isObj(j.v) && (j.v.openapi || j.v.swagger) && isObj(j.v.paths)) {
+        kind = 'OpenAPI/Swagger';
+        parsed = parseOpenApi(j.v);
+      } else if (isObj(j.v) && isObj(j.v.log) && Array.isArray(j.v.log.entries)) {
+        kind = 'HAR';
+        parsed = parseHar(j.v);
+      } else {
+        out.value = '';
+        fail('This JSON is neither an OpenAPI/Swagger document (with paths) nor a HAR file (with log.entries).');
+        return;
+      }
+    } else if (/^(openapi|swagger)\s*:/m.test(t) || /^paths\s*:/m.test(t)) {
+      out.value = '';
+      sayYaml();
+      return;
+    } else if (/^(\$\s*)?curl(\s|$)/i.test(t)) {
+      kind = 'cURL';
+      parsed = parseCurl(t);
+    } else {
+      kind = 'simple lines';
+      parsed = parseSimple(t);
+    }
+
+    var delay = parseInt(delayEl.value, 10);
+    if (isNaN(delay) || delay < 0) delay = 0;
+    if (delay > 60000) delay = 60000;
+    var opts = { match: matchSel.value, headers: hdrSel.value === 'yes' };
+    var fmt = fmtSel.value;
+    parsed.routes.forEach(function (r) { r.delayMs = delay; });
+    var skippedAll = parsed.skipped.slice();
+    if (!parsed.routes.length) {
+      out.value = '';
+      fail('No usable entries found in the ' + kind + ' input.' + skipNote(skippedAll));
+      return;
+    }
+    var gen = generate(fmt, parsed.routes, opts);
+    skippedAll = skippedAll.concat(gen.skipped);
+    out.value = gen.text;
+    var msg = 'Generated ' + gen.used + ' ' + (gen.used === 1 ? 'stub' : 'stubs') + ' (' + FORMATS[fmt].label + ') from ' + kind + '.';
+    if (fmt === 'jsonserver' && gen.text.indexOf('--- routes.json ---') > -1) {
+      msg += ' Save the text before the routes.json marker as db.json and the JSON after it as routes.json.';
+    }
+    setStatus(msg + skipNote(skippedAll), gen.used ? 'ok' : 'err');
+  }
+
+  function run() {
+    try { runInner(); } catch (e) {
+      out.value = '';
+      fail('Unexpected error while reading the input: ' + e.message);
+    }
+  }
+
+  function readFile(f) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      input.value = String(reader.result);
+      run();
+    };
+    reader.onerror = function () { fail('Could not read that file.'); };
+    reader.readAsText(f);
+  }
+
+  input.addEventListener('input', run);
+  input.addEventListener('dragenter', function (e) { e.preventDefault(); });
+  input.addEventListener('dragover', function (e) { e.preventDefault(); });
+  input.addEventListener('drop', function (e) {
+    e.preventDefault();
+    var f = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files[0] : null;
+    if (f) readFile(f);
+  });
+  fileInput.addEventListener('change', function () {
+    var f = fileInput.files ? fileInput.files[0] : null;
+    if (f) readFile(f);
+  });
+  fmtSel.addEventListener('change', run);
+  matchSel.addEventListener('change', run);
+  hdrSel.addEventListener('change', run);
+  delayEl.addEventListener('input', run);
+  document.getElementById('gen').addEventListener('click', run);
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-sample]'), function (btn) {
+    btn.addEventListener('click', function () {
+      input.value = btn.getAttribute('data-sample');
+      run();
+    });
+  });
+
+  document.getElementById('copy').addEventListener('click', function () {
+    if (!out.value) { fail('Nothing to copy yet. Paste input first.'); return; }
+    navigator.clipboard.writeText(out.value).then(function () {
+      setStatus('Copied to clipboard.', 'ok');
+    }, function () {
+      fail('Copy failed. Select the output and copy it by hand.');
+    });
+  });
+
+  document.getElementById('dl').addEventListener('click', function () {
+    if (!out.value) { fail('Nothing to download yet. Paste input first.'); return; }
+    var f = FORMATS[fmtSel.value];
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([out.value], { type: f.mime }));
+    a.download = f.file;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+
+  run();
+})();
+</script>

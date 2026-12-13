@@ -27,6 +27,10 @@ BANNED = [
 ]
 
 node = shutil.which("node")
+if not node:  # fall back to an fnm-installed Node on Windows dev machines
+    import glob as _g
+    found = sorted(_g.glob(os.path.expanduser("~/AppData/Roaming/fnm/node-versions/*/installation/node.exe")))
+    node = found[-1] if found else None
 problems = []
 files = sorted(glob.glob(os.path.join(ROOT, "tools", "*.html")))
 

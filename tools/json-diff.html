@@ -1,0 +1,252 @@
+<div class="tool">
+  <label for="left">Left (original)</label>
+  <textarea id="left" spellcheck="false" placeholder='{"name": "Ada", "age": 36}'></textarea>
+  <label for="right">Right (updated)</label>
+  <textarea id="right" spellcheck="false" placeholder='{"age": 36, "name": "Ada"}'></textarea>
+  <div class="row">
+    <button class="primary" id="cmp">Compare</button>
+    <button id="swap">Swap</button>
+    <button id="clr">Clear</button>
+    <button id="sample" data-sample-left='{"name": "Ada", "age": 36, "tags": ["math", "code", "art"], "address": {"city": "London", "zip": "NW1"}, "active": true, "score": null, "users": [{"id": 1, "name": "Ann"}, {"id": 2, "name": "Bob"}]}' data-sample-right='{"users": [{"id": 1, "name": "Ann"}, {"id": 2, "name": "Robert"}], "name": "Ada", "age": "36", "tags": ["code", "math", "design"], "address": {"city": "London", "zip": "NW1", "country": "UK"}, "active": true, "score": null}'>Load sample</button>
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="opt-order"> Ignore array order</label>
+    <label><input type="checkbox" id="opt-case"> Ignore case in string values</label>
+    <label for="skip">Ignore keys</label>
+    <input type="text" id="skip" placeholder="comma separated, e.g. id, updatedAt">
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div id="summary"></div>
+  <div id="results"></div>
+  <div class="row">
+    <button id="copy-report">Copy report</button>
+  </div>
+</div>
+
+<section class="content">
+<h2>How to compare two JSON documents</h2>
+<ol>
+  <li>Paste the original JSON into the <b>Left</b> box and the changed JSON into the <b>Right</b> box.</li>
+  <li>Choose any options you need: <b>Ignore array order</b>, <b>Ignore case in string values</b>, or a list of key names to skip in <b>Ignore keys</b>.</li>
+  <li>Click <b>Compare</b>. If either side is not valid JSON, the status line names the side and shows the parser error.</li>
+  <li>Read the grouped list of differences. Each item shows a JSONPath-style location such as <code>$.users[0].name</code>.</li>
+  <li>Click <b>Copy report</b> to copy the differences as plain text, for a ticket, a pull request or a bug report.</li>
+</ol>
+
+<h2>What counts as a difference</h2>
+<p>The comparison is semantic, not textual. Whitespace, line breaks and the order of keys inside an object do not matter, so <code>{"a": 1, "b": 2}</code> and <code>{"b": 2, "a": 1}</code> are equivalent. Differences are sorted into four groups. <b>Added</b> means the value exists only in the right document. <b>Removed</b> means it exists only in the left document. <b>Changed</b> shows an old value and a new value of the same JSON type, for example a string that was edited. <b>Type changed</b> means the same location holds a different JSON type on each side, such as the number 36 becoming the string "36". The JSON types are object, array, string, number, boolean and null.</p>
+<p>Arrays are compared by position by default, so inserting one item at the start of a list shows every later item as changed. Turn on <b>Ignore array order</b> when the list is a set of values where the order is not meaningful. In that mode each array is treated as a multiset of canonical items, so the same items in a different order are equal, and duplicates are still counted.</p>
+
+<h2>Common uses and examples</h2>
+<p>Developers use a JSON compare tool to check what changed between two API responses, to review a configuration file before and after an edit, to confirm that a migration or export produced the same data, and to find the cause of a failing test snapshot. Use <b>Ignore keys</b> to skip fields that always change, such as timestamps, request identifiers or generated ids. For example, entering <code>updatedAt, requestId</code> hides those two keys wherever they appear in either document. Use <b>Load sample</b> to see every kind of difference in one quick example before you try your own data.</p>
+
+<h2>Tips and pitfalls</h2>
+<ul>
+  <li><b>Check the root type first.</b> Comparing an object with an array reports a type change at <code>$</code>, and nothing below it is compared.</li>
+  <li><b>Case-insensitive mode only affects string values.</b> Object keys are always compared exactly, so <code>Name</code> and <code>name</code> are different keys.</li>
+  <li><b>Numbers are compared by value.</b> Formatting such as <code>1.0</code> versus <code>1</code> is read by the parser, so the two numbers are equal.</li>
+  <li><b>Invalid input stops the comparison.</b> JSON does not allow trailing commas, comments or single quotes, so fix those first.</li>
+</ul>
+<p>Everything runs in your browser. The documents are parsed and compared locally and are never uploaded, which makes the tool safe for API payloads, logs and configuration files that contain private data.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var leftEl = $('left'), rightEl = $('right'), statusEl = $('status');
+  var summaryEl = $('summary'), resultsEl = $('results');
+  var lastReport = '';
+  var ignoreSet = Object.create(null);
+  var optCase = false, optOrder = false;
+  var GROUPS = [
+    { key: 'added', title: 'Added (only in right)', color: '#16a34a', sign: '+ ' },
+    { key: 'removed', title: 'Removed (only in left)', color: '#dc2626', sign: '- ' },
+    { key: 'changed', title: 'Changed (old -> new)', color: '#2563eb', sign: '~ ' },
+    { key: 'typed', title: 'Type changed', color: '#d97706', sign: '! ' }
+  ];
+
+  function say(msg, ok) {
+    statusEl.textContent = msg;
+    statusEl.className = 'status ' + (ok ? 'ok' : 'err');
+  }
+  function clearOutput() {
+    summaryEl.textContent = '';
+    summaryEl.style.color = '';
+    resultsEl.textContent = '';
+    lastReport = '';
+  }
+  function typeOf(v) {
+    if (v === null) return 'null';
+    if (Array.isArray(v)) return 'array';
+    return typeof v;
+  }
+  function show(v) {
+    var s = JSON.stringify(v);
+    if (s === undefined) s = String(v);
+    return s.length > 120 ? s.slice(0, 117) + '...' : s;
+  }
+  function isSkipped(k) {
+    return ignoreSet[k] === true;
+  }
+  function childPath(path, key) {
+    return /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key)
+      ? path + '.' + key
+      : path + '[' + JSON.stringify(key) + ']';
+  }
+  // Canonical text used to compare array items as a multiset.
+  // Keys are sorted, skipped keys are dropped, and strings are lowercased when case is ignored.
+  function canon(v) {
+    var t = typeOf(v);
+    if (t === 'array') return '[' + v.map(canon).join(',') + ']';
+    if (t === 'object') {
+      var ks = Object.keys(v).filter(function (k) { return !isSkipped(k); }).sort();
+      return '{' + ks.map(function (k) { return JSON.stringify(k) + ':' + canon(v[k]); }).join(',') + '}';
+    }
+    if (t === 'string') return JSON.stringify(optCase ? v.toLowerCase() : v);
+    return JSON.stringify(v);
+  }
+  function multiset(a, b, path, out) {
+    var ca = a.map(canon), cb = b.map(canon);
+    var remain = Object.create(null);
+    cb.forEach(function (c) { remain[c] = (remain[c] || 0) + 1; });
+    a.forEach(function (item, i) {
+      var c = ca[i];
+      if (remain[c] > 0) remain[c]--;
+      else out.removed.push({ path: path + '[*]', text: show(item) });
+    });
+    b.forEach(function (item, j) {
+      var c = cb[j];
+      if (remain[c] > 0) {
+        remain[c]--;
+        out.added.push({ path: path + '[*]', text: show(item) });
+      }
+    });
+  }
+  function diff(a, b, path, out) {
+    var ta = typeOf(a), tb = typeOf(b);
+    if (ta !== tb) {
+      out.typed.push({ path: path, text: ta + ' ' + show(a) + ' -> ' + tb + ' ' + show(b) });
+      return;
+    }
+    if (ta === 'object') {
+      var seen = Object.create(null), keys = [];
+      Object.keys(a).concat(Object.keys(b)).forEach(function (k) {
+        if (seen[k] || isSkipped(k)) return;
+        seen[k] = true;
+        keys.push(k);
+      });
+      keys.sort();
+      keys.forEach(function (k) {
+        var p = childPath(path, k);
+        var inA = Object.prototype.hasOwnProperty.call(a, k);
+        var inB = Object.prototype.hasOwnProperty.call(b, k);
+        if (inA && !inB) out.removed.push({ path: p, text: show(a[k]) });
+        else if (!inA && inB) out.added.push({ path: p, text: show(b[k]) });
+        else diff(a[k], b[k], p, out);
+      });
+      return;
+    }
+    if (ta === 'array') {
+      if (optOrder) { multiset(a, b, path, out); return; }
+      var n = Math.max(a.length, b.length);
+      for (var i = 0; i < n; i++) {
+        var pi = path + '[' + i + ']';
+        if (i >= a.length) out.added.push({ path: pi, text: show(b[i]) });
+        else if (i >= b.length) out.removed.push({ path: pi, text: show(a[i]) });
+        else diff(a[i], b[i], pi, out);
+      }
+      return;
+    }
+    var same = (ta === 'string' && optCase) ? a.toLowerCase() === b.toLowerCase() : a === b;
+    if (!same) out.changed.push({ path: path, text: show(a) + ' -> ' + show(b) });
+  }
+
+  function render(out) {
+    resultsEl.textContent = '';
+    var total = 0;
+    GROUPS.forEach(function (g) { total += out[g.key].length; });
+    if (total === 0) {
+      summaryEl.style.color = '#16a34a';
+      summaryEl.textContent = 'The two JSON documents are equivalent.';
+      lastReport = 'JSON Diff Report\nThe two JSON documents are equivalent.\n';
+      return;
+    }
+    summaryEl.style.color = '';
+    summaryEl.textContent = 'Summary: ' + out.added.length + ' added, ' + out.removed.length +
+      ' removed, ' + out.changed.length + ' changed, ' + out.typed.length + ' type changed (' + total + ' total).';
+    var report = ['JSON Diff Report', summaryEl.textContent, ''];
+    GROUPS.forEach(function (g) {
+      var items = out[g.key];
+      if (!items.length) return;
+      var heading = g.title + ' (' + items.length + ')';
+      var h = document.createElement('h3');
+      h.style.color = g.color;
+      h.textContent = heading;
+      resultsEl.appendChild(h);
+      var ul = document.createElement('ul');
+      items.forEach(function (it) {
+        var li = document.createElement('li');
+        var code = document.createElement('code');
+        code.textContent = it.path;
+        li.appendChild(code);
+        li.appendChild(document.createTextNode(': ' + it.text));
+        ul.appendChild(li);
+      });
+      resultsEl.appendChild(ul);
+      report.push(heading);
+      items.forEach(function (it) { report.push('  ' + g.sign + it.path + ': ' + it.text); });
+      report.push('');
+    });
+    lastReport = report.join('\n');
+  }
+
+  function run() {
+    var lt = leftEl.value, rt = rightEl.value;
+    if (!lt.trim()) { clearOutput(); say('Left side is empty. Paste a JSON document.', false); return; }
+    if (!rt.trim()) { clearOutput(); say('Right side is empty. Paste a JSON document.', false); return; }
+    var a, b;
+    try { a = JSON.parse(lt); } catch (e) { clearOutput(); say('Left side is not valid JSON: ' + e.message, false); return; }
+    try { b = JSON.parse(rt); } catch (e) { clearOutput(); say('Right side is not valid JSON: ' + e.message, false); return; }
+
+    ignoreSet = Object.create(null);
+    $('skip').value.split(',').forEach(function (s) {
+      var k = s.trim();
+      if (k) ignoreSet[k] = true;
+    });
+    optCase = $('opt-case').checked;
+    optOrder = $('opt-order').checked;
+
+    var out = { added: [], removed: [], changed: [], typed: [] };
+    diff(a, b, '$', out);
+    render(out);
+    say('Comparison complete.', true);
+  }
+
+  $('cmp').onclick = run;
+  $('swap').onclick = function () {
+    var t = leftEl.value;
+    leftEl.value = rightEl.value;
+    rightEl.value = t;
+    say('Sides swapped. Click Compare to refresh the report.', true);
+  };
+  $('clr').onclick = function () {
+    leftEl.value = '';
+    rightEl.value = '';
+    clearOutput();
+    say('Cleared.', true);
+    leftEl.focus();
+  };
+  $('sample').onclick = function () {
+    leftEl.value = this.getAttribute('data-sample-left');
+    rightEl.value = this.getAttribute('data-sample-right');
+    run();
+  };
+  $('copy-report').onclick = function () {
+    if (!lastReport) { say('Run a comparison first, then copy the report.', false); return; }
+    navigator.clipboard.writeText(lastReport).then(
+      function () { say('Report copied to clipboard.', true); },
+      function () { say('Copy failed. Select the report text and copy it manually.', false); }
+    );
+  };
+})();
+</script>

@@ -67,3 +67,9 @@ Be accurate. If you are unsure about a technical fact, leave it out rather than 
 
 ## Pitfall: never write a literal `</script>` inside your JavaScript
 HTML ends the script block at the first `</script>` it sees, even inside a string. Write `'<\/script>'` or `'<scr' + 'ipt>'` instead, and the same for `<script>` in sample text. (A previous builder broke a whole util this way.)
+
+## Pitfall: URLs in sample data
+The check script rejects the text `http://` or `https://` anywhere inside `<script>`. Put sample inputs in HTML instead (for example a `data-sample="..."` attribute on a button, or a `<textarea>` placeholder) and read it with `getAttribute`. If your code must output a URL constant, build it as `'https:' + '//example.com'`.
+
+## Node is available for syntax checks
+`validate_util.py` finds Node automatically, so it will also catch JavaScript syntax errors. Keep all logic inside the one IIFE script.

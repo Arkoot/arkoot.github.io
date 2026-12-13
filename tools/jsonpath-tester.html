@@ -1,0 +1,510 @@
+<div class="tool">
+  <label for="json">JSON document</label>
+  <textarea id="json" spellcheck="false" placeholder='{"items": [1, 2, 3]}'></textarea>
+  <div class="row">
+    <button type="button" id="sample" data-sample='{"store":{"book":[{"category":"reference","author":"Nigel Rees","title":"Sayings of the Century","price":8.95},{"category":"fiction","author":"Evelyn Waugh","title":"Sword of Honour","price":12.99},{"category":"fiction","author":"Herman Melville","title":"Moby Dick","isbn":"0-553-21311-3","price":8.99},{"category":"fiction","author":"J. R. R. Tolkien","title":"The Lord of the Rings","isbn":"0-395-19395-8","price":22.99}],"bicycle":{"color":"red","price":19.95}}}'>Load sample</button>
+  </div>
+  <label for="expr">JSONPath expression</label>
+  <input type="text" id="expr" spellcheck="false" autocomplete="off" placeholder="$.store.book[*].author">
+  <div class="row" id="examples">
+    <span>Examples:</span>
+    <button type="button" data-expr="$.store.book[*].author"></button>
+    <button type="button" data-expr="$..price"></button>
+    <button type="button" data-expr="$.store.book[?(@.price &lt; 10)]"></button>
+    <button type="button" data-expr="$..book[-1]"></button>
+    <button type="button" data-expr="$.store.book[0:2].title"></button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="stats">
+    <div class="stat"><b id="count">0</b><span>matches</span></div>
+  </div>
+  <label for="out">Matches as a JSON array</label>
+  <textarea id="out" readonly spellcheck="false" placeholder="Matches appear here."></textarea>
+  <div class="row">
+    <button class="primary" id="copy" type="button">Copy results</button>
+  </div>
+  <label>Normalized path of each match</label>
+  <ol id="paths"></ol>
+</div>
+
+<section class="content">
+<h2>How to use the JSONPath Tester</h2>
+<ol>
+  <li>Paste a JSON document into the first box, or click <b>Load sample</b> to load a small bookstore document.</li>
+  <li>Type a JSONPath expression into the expression box, or click one of the example buttons.</li>
+  <li>Results update as you type. The matches appear as a pretty-printed JSON array, the count shows how many values matched, and the list below shows where each match sits in the document.</li>
+  <li>Click <b>Copy results</b> to copy the JSON array to your clipboard.</li>
+</ol>
+
+<h2>What JSONPath is</h2>
+<p>JSONPath is a query language for picking values out of a JSON document. An expression starts with <code>$</code>, which stands for the root of the document, and then walks down through keys and array positions. Developers use it to pull fields out of API responses, to write selectors in configuration tools, and to check which parts of a large payload a rule will touch. This tester runs the query in your browser and shows exactly what it found, including the path to each value.</p>
+
+<h2>Supported syntax</h2>
+<ul>
+  <li><code>$</code> is the root. <code>.key</code> and <code>['key']</code> pick a child. <code>[0]</code> and <code>[-1]</code> pick an array item, where negative numbers count from the end.</li>
+  <li><code>[start:end:step]</code> is a slice, such as <code>[0:2]</code>. <code>[*]</code> and <code>.*</code> select every child.</li>
+  <li><code>..key</code>, <code>..*</code> and <code>..[0]</code> search the whole document, not only the direct children.</li>
+  <li>Unions such as <code>[0,2]</code> or <code>['author','title']</code> select several items at once.</li>
+  <li>Filters such as <code>[?(@.price &lt; 10)]</code> keep only the items that pass a test. Inside a filter you can use <code>@.path</code> or <code>@['key']</code>, numbers, quoted strings, <code>true</code>, <code>false</code> and <code>null</code>, the operators <code>==</code>, <code>!=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code> and <code>&gt;=</code>, the logic operators <code>&amp;&amp;</code>, <code>||</code> and <code>!</code>, and parentheses. A bare <code>@.path</code> tests whether that path exists.</li>
+  <li>Inside a filter, <code>@.length</code> returns the length of an array or a string.</li>
+</ul>
+
+<h2>Tips and common pitfalls</h2>
+<ul>
+  <li>Keys that contain dots, spaces or other symbols need bracket notation, for example <code>$['first name']</code>.</li>
+  <li>Comparisons are strict about types. The number <code>10</code> does not equal the string <code>"10"</code>. A missing field fails <code>==</code>, <code>&lt;</code> and the other ordering tests.</li>
+  <li>Recursive search with <code>..</code> can return many matches on a large document. Check the count before you copy the results.</li>
+  <li>The normalized path under each match gives the exact location of the value, which is useful when you need to write the same path in another tool.</li>
+  <li>Everything runs in your browser. The JSON you paste is not uploaded anywhere, so it is safe to test with private API responses.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+  var jsonIn = document.getElementById('json');
+  var exprIn = document.getElementById('expr');
+  var outBox = document.getElementById('out');
+  var countEl = document.getElementById('count');
+  var pathList = document.getElementById('paths');
+  var status = document.getElementById('status');
+  var copyBtn = document.getElementById('copy');
+  var sampleBtn = document.getElementById('sample');
+  var lastResult = '';
+  var NOTHING = {};
+
+  function say(msg, ok) {
+    status.textContent = msg;
+    status.className = ok === null ? 'status' : 'status ' + (ok ? 'ok' : 'err');
+  }
+
+  function locate(err, text) {
+    var m = /position (\d+)/i.exec(err.message);
+    if (!m) return err.message;
+    var pos = +m[1], before = text.slice(0, pos).split('\n');
+    return err.message.replace(/ in JSON at position \d+.*$/i, '') + ' (line ' + before.length + ', column ' + (before[before.length - 1].length + 1) + ')';
+  }
+
+  function PathError(message) { this.message = message; }
+  function fail(message) { throw new PathError(message); }
+
+  function isObj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+
+  // Parser: turns a JSONPath string into segments. Each segment has
+  // recursive (true for ..) and sels (the selectors inside its brackets).
+  function parsePath(src) {
+    var pos = 0, len = src.length;
+
+    function ch(at) { return src.charAt(at === undefined ? pos : at); }
+    function skipWs() { while (pos < len && /\s/.test(src.charAt(pos))) pos++; }
+
+    function readName() {
+      var start = pos;
+      while (pos < len && /[A-Za-z0-9_\-$\u0080-￿]/.test(src.charAt(pos))) pos++;
+      return src.slice(start, pos);
+    }
+
+    function readQuoted() {
+      var quote = ch(), start = pos, out = '';
+      pos++;
+      while (pos < len) {
+        var c = src.charAt(pos);
+        if (c === '\\' && pos + 1 < len) { out += src.charAt(pos + 1); pos += 2; }
+        else if (c === quote) { pos++; return out; }
+        else { out += c; pos++; }
+      }
+      fail('Unterminated string that starts at position ' + (start + 1) + '.');
+    }
+
+    function readInt() {
+      var m = /^-?\d+/.exec(src.slice(pos));
+      if (!m) return null;
+      pos += m[0].length;
+      return parseInt(m[0], 10);
+    }
+
+    function parseIndexOrSlice() {
+      var a = readInt();
+      skipWs();
+      if (ch() !== ':') {
+        if (a === null) fail('Expected an index, a slice, a name, "*" or a filter at position ' + (pos + 1) + '.');
+        return {type: 'index', index: a};
+      }
+      pos++;
+      skipWs();
+      var b = readInt();
+      skipWs();
+      var s = null;
+      if (ch() === ':') { pos++; skipWs(); s = readInt(); }
+      return {type: 'slice', start: a, end: b, step: s === null ? 1 : s};
+    }
+
+    // Filter expression grammar: or > and > not > comparison > primary
+    function parseOr() {
+      var left = parseAnd();
+      for (;;) {
+        skipWs();
+        if (src.slice(pos, pos + 2) !== '||') return left;
+        pos += 2;
+        left = {op: 'or', a: left, b: parseAnd()};
+      }
+    }
+
+    function parseAnd() {
+      var left = parseNot();
+      for (;;) {
+        skipWs();
+        if (src.slice(pos, pos + 2) !== '&&') return left;
+        pos += 2;
+        left = {op: 'and', a: left, b: parseNot()};
+      }
+    }
+
+    function parseNot() {
+      skipWs();
+      if (ch() === '!' && ch(pos + 1) !== '=') { pos++; return {op: 'not', a: parseNot()}; }
+      return parseCompare();
+    }
+
+    var OPS = ['==', '!=', '<=', '>=', '<', '>'];
+
+    function parseCompare() {
+      var left = parsePrimary();
+      skipWs();
+      for (var i = 0; i < OPS.length; i++) {
+        if (src.slice(pos, pos + OPS[i].length) === OPS[i]) {
+          pos += OPS[i].length;
+          return {op: 'cmp', cmp: OPS[i], a: left, b: parsePrimary()};
+        }
+      }
+      if (ch() === '=') fail('Use "==" for equality at position ' + (pos + 1) + '.');
+      return left;
+    }
+
+    // A relative path inside a filter: .name, .*, ['name'], ["name"], [0], [*]
+    function parseRelative() {
+      var segs = [];
+      for (;;) {
+        var c = ch();
+        if (c === '.') {
+          pos++;
+          if (ch() === '*') { pos++; segs.push({recursive: false, sels: [{type: 'wildcard'}]}); }
+          else {
+            var name = readName();
+            if (!name) fail('Expected a property name after "." at position ' + (pos + 1) + '.');
+            segs.push({recursive: false, sels: [{type: 'name', name: name}]});
+          }
+        } else if (c === '[') {
+          pos++;
+          skipWs();
+          var d = ch(), sel;
+          if (d === '*') { pos++; sel = {type: 'wildcard'}; }
+          else if (d === '"' || d === "'") { sel = {type: 'name', name: readQuoted()}; }
+          else {
+            var idx = readInt();
+            if (idx === null) fail('Inside a filter path, brackets may only hold a name, an index or "*" (position ' + (pos + 1) + ').');
+            sel = {type: 'index', index: idx};
+          }
+          skipWs();
+          if (ch() !== ']') fail('Expected "]" at position ' + (pos + 1) + '.');
+          pos++;
+          segs.push({recursive: false, sels: [sel]});
+        } else {
+          break;
+        }
+      }
+      return segs;
+    }
+
+    function parsePrimary() {
+      skipWs();
+      var c = ch();
+      if (c === '(') {
+        pos++;
+        var inner = parseOr();
+        skipWs();
+        if (ch() !== ')') fail('Expected ")" at position ' + (pos + 1) + '.');
+        pos++;
+        return inner;
+      }
+      if (c === '@' || c === '$') {
+        pos++;
+        return {op: 'query', root: c, segs: parseRelative()};
+      }
+      if (c === '"' || c === "'") return {op: 'lit', v: readQuoted()};
+      var m = /^-?\d+(\.\d+)?([eE][+-]?\d+)?/.exec(src.slice(pos));
+      if (m) { pos += m[0].length; return {op: 'lit', v: parseFloat(m[0])}; }
+      m = /^(true|false|null)(?![A-Za-z0-9_])/.exec(src.slice(pos));
+      if (m) {
+        pos += m[0].length;
+        return {op: 'lit', v: m[1] === 'true' ? true : (m[1] === 'false' ? false : null)};
+      }
+      if (c === '') fail('The filter expression ends too early.');
+      fail('Unexpected "' + c + '" at position ' + (pos + 1) + ' in the filter.');
+    }
+
+    function parseBracket() {
+      var start = pos;
+      pos++;
+      var sels = [];
+      for (;;) {
+        skipWs();
+        var c = ch(), sel;
+        if (c === '') fail('Missing "]" for the bracket at position ' + (start + 1) + '.');
+        if (c === '*') { pos++; sel = {type: 'wildcard'}; }
+        else if (c === '?') { pos++; sel = {type: 'filter', expr: parseOr()}; }
+        else if (c === '"' || c === "'") { sel = {type: 'name', name: readQuoted()}; }
+        else if (c === '-' || c === ':' || /\d/.test(c)) { sel = parseIndexOrSlice(); }
+        else fail('Unexpected "' + c + '" at position ' + (pos + 1) + ' inside brackets.');
+        sels.push(sel);
+        skipWs();
+        c = ch();
+        if (c === ']') { pos++; return sels; }
+        if (c === ',') { pos++; continue; }
+        if (c === '') fail('Missing "]" for the bracket at position ' + (start + 1) + '.');
+        fail('Expected "," or "]" at position ' + (pos + 1) + ', found "' + c + '".');
+      }
+    }
+
+    if (ch() !== '$') fail('A JSONPath must start with "$".');
+    pos = 1;
+    var segs = [];
+    while (pos < len) {
+      var recursive = false;
+      if (ch() === '.' && ch(pos + 1) === '.') { recursive = true; pos += 2; }
+      var c2 = ch();
+      if (c2 === '[') {
+        segs.push({recursive: recursive, sels: parseBracket()});
+      } else if (recursive && c2 === '*') {
+        pos++;
+        segs.push({recursive: true, sels: [{type: 'wildcard'}]});
+      } else if (recursive) {
+        var rn = readName();
+        if (!rn) fail('Expected a name, "*" or "[" after ".." at position ' + (pos + 1) + '.');
+        segs.push({recursive: true, sels: [{type: 'name', name: rn}]});
+      } else if (c2 === '.') {
+        pos++;
+        if (ch() === '*') {
+          pos++;
+          segs.push({recursive: false, sels: [{type: 'wildcard'}]});
+        } else {
+          var dn = readName();
+          if (!dn) fail('Expected a property name after "." at position ' + (pos + 1) + '.');
+          segs.push({recursive: false, sels: [{type: 'name', name: dn}]});
+        }
+      } else {
+        fail('Unexpected "' + c2 + '" at position ' + (pos + 1) + '.');
+      }
+    }
+    return segs;
+  }
+
+  // Evaluation. Nodes are {v: value, p: array of keys/indexes from the root}.
+  function sliceIndices(sel, len) {
+    var out = [], i, start, end;
+    if (sel.step === 0) return out;
+    function norm(x) { return x >= 0 ? x : len + x; }
+    if (sel.step > 0) {
+      start = sel.start === null ? 0 : norm(sel.start);
+      end = sel.end === null ? len : norm(sel.end);
+      start = Math.min(Math.max(start, 0), len);
+      end = Math.min(Math.max(end, 0), len);
+      for (i = start; i < end; i += sel.step) out.push(i);
+    } else {
+      start = sel.start === null ? len - 1 : norm(sel.start);
+      end = sel.end === null ? -len - 1 : norm(sel.end);
+      start = Math.min(Math.max(start, -1), len - 1);
+      end = Math.min(Math.max(end, -1), len - 1);
+      for (i = start; i > end; i += sel.step) out.push(i);
+    }
+    return out;
+  }
+
+  function children(n) {
+    if (Array.isArray(n.v)) return n.v.map(function (x, i) { return {v: x, p: n.p.concat([i])}; });
+    if (isObj(n.v)) return Object.keys(n.v).map(function (k) { return {v: n.v[k], p: n.p.concat([k])}; });
+    return [];
+  }
+
+  function descend(nodes) {
+    var out = [];
+    function walk(n) {
+      out.push(n);
+      children(n).forEach(walk);
+    }
+    nodes.forEach(walk);
+    return out;
+  }
+
+  function applySel(sel, n, root, out, inFilter) {
+    var v = n.v, p = n.p, i;
+    if (sel.type === 'name') {
+      if (isObj(v) && Object.prototype.hasOwnProperty.call(v, sel.name)) {
+        out.push({v: v[sel.name], p: p.concat([sel.name])});
+      } else if (inFilter && sel.name === 'length' && (typeof v === 'string' || Array.isArray(v))) {
+        out.push({v: v.length, p: p.concat(['length'])});
+      }
+    } else if (sel.type === 'index') {
+      if (Array.isArray(v)) {
+        i = sel.index < 0 ? v.length + sel.index : sel.index;
+        if (i >= 0 && i < v.length) out.push({v: v[i], p: p.concat([i])});
+      }
+    } else if (sel.type === 'slice') {
+      if (Array.isArray(v)) {
+        sliceIndices(sel, v.length).forEach(function (k) { out.push({v: v[k], p: p.concat([k])}); });
+      }
+    } else if (sel.type === 'wildcard') {
+      children(n).forEach(function (c) { out.push(c); });
+    } else if (sel.type === 'filter') {
+      children(n).forEach(function (c) {
+        if (test(sel.expr, c.v, root)) out.push(c);
+      });
+    }
+  }
+
+  function runSegments(segs, nodes, root, inFilter) {
+    segs.forEach(function (seg) {
+      var base = seg.recursive ? descend(nodes) : nodes;
+      var next = [];
+      base.forEach(function (n) {
+        seg.sels.forEach(function (sel) { applySel(sel, n, root, next, inFilter); });
+      });
+      nodes = next;
+    });
+    return nodes;
+  }
+
+  function startNode(ast, cur, root) {
+    return {v: ast.root === '$' ? root : cur, p: []};
+  }
+
+  function equal(x, y) {
+    if (x === y) return true;
+    if (x === null || y === null || typeof x !== 'object' || typeof y !== 'object') return false;
+    if (Array.isArray(x) !== Array.isArray(y)) return false;
+    if (Array.isArray(x)) {
+      if (x.length !== y.length) return false;
+      for (var i = 0; i < x.length; i++) if (!equal(x[i], y[i])) return false;
+      return true;
+    }
+    var kx = Object.keys(x), ky = Object.keys(y);
+    if (kx.length !== ky.length) return false;
+    return kx.every(function (k) {
+      return Object.prototype.hasOwnProperty.call(y, k) && equal(x[k], y[k]);
+    });
+  }
+
+  function compare(x, y, op) {
+    if (x === NOTHING || y === NOTHING) {
+      var bothMissing = x === NOTHING && y === NOTHING;
+      if (op === '==') return bothMissing;
+      if (op === '!=') return !bothMissing;
+      return false;
+    }
+    if (op === '==') return equal(x, y);
+    if (op === '!=') return !equal(x, y);
+    var ordered = (typeof x === 'number' && typeof y === 'number') || (typeof x === 'string' && typeof y === 'string');
+    if (!ordered) return false;
+    if (op === '<') return x < y;
+    if (op === '<=') return x <= y;
+    if (op === '>') return x > y;
+    if (op === '>=') return x >= y;
+    return false;
+  }
+
+  function operand(ast, cur, root) {
+    if (ast.op === 'lit') return ast.v;
+    if (ast.op === 'query') {
+      var found = runSegments(ast.segs, [startNode(ast, cur, root)], root, true);
+      return found.length === 1 ? found[0].v : NOTHING;
+    }
+    return test(ast, cur, root);
+  }
+
+  function test(ast, cur, root) {
+    switch (ast.op) {
+      case 'or': return test(ast.a, cur, root) || test(ast.b, cur, root);
+      case 'and': return test(ast.a, cur, root) && test(ast.b, cur, root);
+      case 'not': return !test(ast.a, cur, root);
+      case 'cmp': return compare(operand(ast.a, cur, root), operand(ast.b, cur, root), ast.cmp);
+      case 'query': return runSegments(ast.segs, [startNode(ast, cur, root)], root, true).length > 0;
+      default: return Boolean(ast.v);
+    }
+  }
+
+  function runQuery(expr, data) {
+    var segs = parsePath(expr);
+    return runSegments(segs, [{v: data, p: []}], data, false);
+  }
+
+  function normPath(p) {
+    return '$' + p.map(function (k) {
+      return typeof k === 'number' ? '[' + k + ']' : "['" + String(k).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "']";
+    }).join('');
+  }
+
+  function render() {
+    var text = jsonIn.value;
+    var expr = exprIn.value.trim();
+    lastResult = '';
+    outBox.value = '';
+    countEl.textContent = '0';
+    pathList.innerHTML = '';
+    if (!text.trim()) { say('Paste a JSON document above to start.', null); return; }
+    var data;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      say('Invalid JSON: ' + locate(e, text), false);
+      return;
+    }
+    if (!expr) { say('Enter a JSONPath expression, such as $.store.book[*].author.', null); return; }
+    var nodes;
+    try {
+      nodes = runQuery(expr, data);
+    } catch (e) {
+      say(e instanceof PathError ? 'Invalid JSONPath: ' + e.message : 'Could not evaluate the path: ' + e.message, false);
+      return;
+    }
+    lastResult = JSON.stringify(nodes.map(function (n) { return n.v; }), null, 2);
+    outBox.value = lastResult;
+    countEl.textContent = String(nodes.length);
+    nodes.forEach(function (n) {
+      var li = document.createElement('li');
+      li.textContent = normPath(n.p);
+      pathList.appendChild(li);
+    });
+    say(nodes.length ? nodes.length + (nodes.length === 1 ? ' match.' : ' matches.') : 'No matches for this expression.', true);
+  }
+
+  jsonIn.addEventListener('input', render);
+  exprIn.addEventListener('input', render);
+
+  sampleBtn.onclick = function () {
+    jsonIn.value = sampleBtn.getAttribute('data-sample');
+    if (!exprIn.value.trim()) exprIn.value = '$.store.book[*].author';
+    render();
+  };
+
+  var chips = document.querySelectorAll('button[data-expr]');
+  for (var i = 0; i < chips.length; i++) {
+    (function (btn) {
+      btn.textContent = btn.getAttribute('data-expr');
+      btn.onclick = function () {
+        exprIn.value = btn.getAttribute('data-expr');
+        render();
+      };
+    })(chips[i]);
+  }
+
+  copyBtn.onclick = function () {
+    if (!lastResult) { say('Run an expression first, then copy the matches.', false); return; }
+    if (!navigator.clipboard) { say('Clipboard access is not available. Select the text in the results box and copy it.', false); return; }
+    navigator.clipboard.writeText(lastResult).then(
+      function () { say('Copied the matches to the clipboard.', true); },
+      function () { say('Could not access the clipboard. Select the text in the results box and copy it.', false); }
+    );
+  };
+
+  render();
+})();
+</script>

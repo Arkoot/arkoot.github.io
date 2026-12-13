@@ -63,3 +63,12 @@ Facts: Pro has a 5-hour window and a weekly pool, not a daily token limit. The p
 5. **Per-run cap.** Keep `--max-turns` low, keep specs short, Haiku does the building.
 6. **Auth choice.** API key with a hard spend cap in the Anthropic Console isolates personal usage exactly. Subscription token (`claude setup-token`) shares the personal pool, so the gate is the only protection.
 7. Set the secret (`gh secret set ...`), run once by hand, check the result, then re-enable the schedule.
+
+## Calibration data (2026-12-13, Pro plan)
+- Wave 1 (5 utils, Haiku ~70k tokens each, built in parallel): 5-hour window 18% -> 22%, weekly pool unchanged at 15%.
+- Wave 2 (8 utils, Haiku ~70-140k each): 5-hour 22% -> 29%, weekly 15% -> 16%.
+- So roughly 1% of the weekly pool per ~8 utils including planning and testing in this session. A scheduled run of 1 util is far below 1% weekly.
+- 28 utils live; 4 per day would add about 0.5% of the weekly pool per day.
+
+## Staging flow (parallel safe)
+Builders write `staging/<slug>/<slug>.html` + `entry.json`, run `python scripts/validate_util.py <slug>`; the planner runs `python scripts/promote.py <slug>...`, then build + check_js + browser test, then commit and push.

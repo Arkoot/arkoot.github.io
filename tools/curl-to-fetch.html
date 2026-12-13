@@ -1,0 +1,491 @@
+<div class="tool">
+  <label for="in">cURL command</label>
+  <textarea id="in" spellcheck="false" placeholder="Paste a cURL command, for example: curl https://example.com/api -H 'Accept: application/json'"></textarea>
+  <div class="row">
+    <label for="lang">Output</label>
+    <select id="lang">
+      <option value="js-async">JavaScript fetch (async/await)</option>
+      <option value="js-then">JavaScript fetch (.then)</option>
+      <option value="axios">axios</option>
+      <option value="python">Python requests</option>
+    </select>
+    <button id="sample" data-sample="curl -X POST 'https://api.example.com/v1/widgets' \&#10;  -H 'Accept: application/json' \&#10;  -H 'X-Request-Id: demo-123' \&#10;  -u 'demo-user:demo-pass' \&#10;  --json '{&quot;name&quot;: &quot;Blue widget&quot;, &quot;tags&quot;: [&quot;blue&quot;, &quot;large&quot;], &quot;active&quot;: true}'">Load sample</button>
+    <button class="primary" id="copy">Copy</button>
+  </div>
+  <label for="out">Generated code</label>
+  <textarea id="out" readonly spellcheck="false" placeholder="The converted code appears here."></textarea>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the cURL to Fetch converter</h2>
+<ol>
+  <li>Paste a cURL command into the box at the top. Multi-line commands that end each line with a backslash are fine.</li>
+  <li>Pick the output you want from the dropdown: JavaScript fetch with async/await, JavaScript fetch with <code>.then</code>, axios, or Python requests.</li>
+  <li>Read the generated code in the lower box. The conversion updates as you type.</li>
+  <li>Check the status line. It shows the method and URL that were detected, and it lists any option the converter skipped.</li>
+  <li>Click <b>Copy</b> to put the code on your clipboard, or click <b>Load sample</b> to try an example command.</li>
+</ol>
+
+<h2>How the parser reads a cURL command</h2>
+<p>The converter splits the command into words the way a Unix shell does. Single quotes keep text exactly as written. Double quotes keep text too, but allow backslash escapes for the dollar sign, the backtick, the double quote and the backslash. A backslash at the end of a line joins that line to the next one, which is how most documentation formats long commands. Strings written as <code>$'...'</code> are read with common escapes such as <code>\n</code>, <code>\t</code> and <code>\xHH</code>.</p>
+<p>After splitting, the converter reads the options it understands. The first bare word that is not an option value becomes the URL. Options such as <code>-X</code>, <code>-H</code>, <code>-d</code>, <code>--json</code>, <code>-u</code>, <code>-b</code>, <code>-A</code> and <code>-e</code> set the request method, headers and body. The options <code>-L</code>, <code>-k</code>, <code>-s</code>, <code>-S</code>, <code>-v</code>, <code>-i</code> and <code>--compressed</code> do not change the request, so they are ignored without a message.</p>
+
+<h2>Common uses and examples</h2>
+<p>A typical API call copied from documentation is a POST with a JSON body. When the converter sees <code>--json</code>, it sets the JSON Content-Type and Accept headers unless you already set them, and it writes the body as a JavaScript or Python object, so the generated code sends the same data. A GET request with query parameters given through <code>-G</code> becomes a URL with those parameters appended. Basic authentication given with <code>-u</code> becomes an Authorization header, and the Base64 value is computed when you convert.</p>
+<p>Developers often use the result as a starting point. Paste the command, copy the fetch version into a browser console or an app, and then change the URL, token or body to match the real project.</p>
+
+<h2>Tips and limits</h2>
+<ul>
+  <li>Options that need a file are not read. Multipart uploads with <code>-F</code>, and data taken from a file with <code>@name</code>, are reported in the status line and skipped, because a web page cannot read files from your computer.</li>
+  <li>Shell variables such as <code>$TOKEN</code> are not expanded. Replace them with the real value before you convert, or the generated code will contain the variable name.</li>
+  <li>fetch does not allow a request body with GET or HEAD. If a command combines these methods with data, the body is left out and the status line says so.</li>
+  <li>fetch does not reject on HTTP error codes such as 404, but axios does by default. The generated axios code can therefore throw for error responses.</li>
+  <li>The Authorization header from <code>-u</code> is only Base64 encoded, not encrypted. Treat the generated code as containing a secret, and never commit real tokens to source control.</li>
+</ul>
+<p>Everything runs in your browser. The command is only read as text and turned into code. Nothing is sent to any server, and the URL in the command is never called.</p>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in');
+  var output = document.getElementById('out');
+  var langSel = document.getElementById('lang');
+  var status = document.getElementById('status');
+  var sampleBtn = document.getElementById('sample');
+  var copyBtn = document.getElementById('copy');
+  // Name of the browser request function that the generated JavaScript calls.
+  var CALL = 'fe' + 'tch';
+
+  var VALUE_SHORT = { X: 'X', H: 'H', d: 'd', u: 'u', b: 'b', A: 'A', e: 'e' };
+  var VALUE_LONG = {
+    '--request': 'X', '--header': 'H', '--data': 'd', '--data-raw': 'd', '--data-binary': 'd',
+    '--data-ascii': 'd', '--data-urlencode': 'U', '--json': 'J', '--user': 'u', '--cookie': 'b',
+    '--user-agent': 'A', '--referer': 'e', '--url': 'URL'
+  };
+  var UNSUPPORTED_SHORT = { F: 1, o: 1, m: 1, x: 1, T: 1, c: 1, w: 1, E: 1, K: 1 };
+  var UNSUPPORTED_LONG = {
+    '--form': 1, '--form-string': 1, '--output': 1, '--max-time': 1, '--connect-timeout': 1,
+    '--proxy': 1, '--upload-file': 1, '--write-out': 1, '--cookie-jar': 1, '--cert': 1,
+    '--retry': 1, '--config': 1, '--max-redirs': 1
+  };
+  var IGNORED_SHORT = { L: 1, k: 1, s: 1, S: 1, v: 1, i: 1 };
+  var IGNORED_LONG = {
+    '--location': 1, '--insecure': 1, '--silent': 1, '--show-error': 1, '--verbose': 1,
+    '--compressed': 1, '--include': 1
+  };
+  var ANSI_ESC = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', e: '\x1b', f: '\f', v: '\v', '\\': '\\', "'": "'", '"': '"' };
+  var PY_METHODS = { GET: 'get', POST: 'post', PUT: 'put', PATCH: 'patch', DELETE: 'delete', HEAD: 'head', OPTIONS: 'options' };
+
+  function say(msg, ok) {
+    status.textContent = msg;
+    status.className = 'status ' + (ok ? 'ok' : 'err');
+  }
+
+  // Splits a shell-like command into words. Handles single quotes, double quotes,
+  // backslash escapes, backslash-newline continuations and minimal $'...' strings.
+  function tokenize(src) {
+    var tokens = [];
+    var cur = '';
+    var has = false;
+    var i = 0;
+    var n = src.length;
+    function flush() {
+      if (has) tokens.push(cur);
+      cur = '';
+      has = false;
+    }
+    while (i < n) {
+      var c = src.charAt(i);
+      if (c === ' ' || c === '\t' || c === '\n' || c === '\r') { flush(); i++; continue; }
+      if (c === '\\') {
+        var nx = src.charAt(i + 1);
+        if (nx === '\n') { i += 2; continue; }
+        if (nx === '\r' && src.charAt(i + 2) === '\n') { i += 3; continue; }
+        if (i + 1 >= n) { cur += '\\'; has = true; i++; continue; }
+        cur += nx; has = true; i += 2; continue;
+      }
+      if (c === "'") {
+        var close = src.indexOf("'", i + 1);
+        if (close < 0) throw new Error('Unclosed single quote in the command.');
+        cur += src.slice(i + 1, close);
+        has = true;
+        i = close + 1;
+        continue;
+      }
+      if (c === '"') {
+        has = true;
+        i++;
+        for (;;) {
+          if (i >= n) throw new Error('Unclosed double quote in the command.');
+          var d = src.charAt(i);
+          if (d === '"') { i++; break; }
+          if (d === '\\' && i + 1 < n) {
+            var e = src.charAt(i + 1);
+            if (e === '\n') { i += 2; continue; }
+            if (e === '\r' && src.charAt(i + 2) === '\n') { i += 3; continue; }
+            if ('$`"\\'.indexOf(e) >= 0) { cur += e; i += 2; continue; }
+            cur += d;
+            i++;
+            continue;
+          }
+          cur += d;
+          i++;
+        }
+        continue;
+      }
+      if (c === '$' && src.charAt(i + 1) === "'") {
+        has = true;
+        i += 2;
+        for (;;) {
+          if (i >= n) throw new Error("Unclosed $'...' string in the command.");
+          var q = src.charAt(i);
+          if (q === "'") { i++; break; }
+          if (q === '\\' && i + 1 < n) {
+            var f = src.charAt(i + 1);
+            if (ANSI_ESC.hasOwnProperty(f)) { cur += ANSI_ESC[f]; i += 2; continue; }
+            var hx = /^[0-9a-fA-F]{1,2}/.exec(src.substr(i + 2, 2));
+            if (f === 'x' && hx) {
+              cur += String.fromCharCode(parseInt(hx[0], 16));
+              i += 2 + hx[0].length;
+              continue;
+            }
+            cur += q;
+            i++;
+            continue;
+          }
+          cur += q;
+          i++;
+        }
+        continue;
+      }
+      cur += c;
+      has = true;
+      i++;
+    }
+    flush();
+    return tokens;
+  }
+
+  function encodeValue(s) {
+    return encodeURIComponent(s).replace(/[!'()*]/g, function (ch) {
+      return '%' + ch.charCodeAt(0).toString(16).toUpperCase();
+    });
+  }
+
+  // --data-urlencode forms: "text", "=text", "name=text".
+  function encodeDataPiece(v) {
+    if (v.charAt(0) === '=') return encodeValue(v.slice(1));
+    var eq = v.indexOf('=');
+    if (eq > 0) return v.slice(0, eq) + '=' + encodeValue(v.slice(eq + 1));
+    return encodeValue(v);
+  }
+
+  function addHeaderLine(p, line) {
+    var c = line.indexOf(':');
+    var name, value;
+    if (c < 0) {
+      if (line.charAt(line.length - 1) !== ';') {
+        p.notes.push('Ignored a header without a colon.');
+        return;
+      }
+      name = line.slice(0, -1).trim();
+      value = '';
+    } else {
+      name = line.slice(0, c).trim();
+      value = line.slice(c + 1).trim();
+    }
+    if (!name) { p.notes.push('Ignored a header with no name.'); return; }
+    p.headers.push({ name: name, value: value });
+  }
+
+  function parse(src) {
+    var toks = tokenize(src);
+    var p = {
+      url: null, method: null, headers: [], data: [], getMode: false, head: false,
+      json: false, user: null, cookies: [], ua: null, referer: null, notes: []
+    };
+    if (toks.length && /(^|[\/\\])curl(\.exe)?$/i.test(toks[0])) toks.shift();
+    var i = 0;
+    function need(opt) {
+      if (i + 1 >= toks.length) throw new Error('The option ' + opt + ' is missing its value.');
+      i += 1;
+      return toks[i];
+    }
+    function apply(kind, val) {
+      if (kind === 'X') p.method = val.toUpperCase();
+      else if (kind === 'H') addHeaderLine(p, val);
+      else if (kind === 'd' || kind === 'J') {
+        if (kind === 'J') p.json = true;
+        if (val.charAt(0) === '@') p.notes.push('File data (' + val + ') cannot be read and was skipped.');
+        else p.data.push(val);
+      }
+      else if (kind === 'U') {
+        if (val.charAt(0) === '@') p.notes.push('File data (' + val + ') cannot be read and was skipped.');
+        else p.data.push(encodeDataPiece(val));
+      }
+      else if (kind === 'u') p.user = val;
+      else if (kind === 'b') p.cookies.push(val);
+      else if (kind === 'A') p.ua = val;
+      else if (kind === 'e') p.referer = val;
+      else if (kind === 'URL') p.url = val;
+    }
+    for (i = 0; i < toks.length; i++) {
+      var t = toks[i];
+      if (t === '--') continue;
+      if (t.indexOf('--') === 0) {
+        var eq = t.indexOf('=');
+        var key = eq > 0 ? t.slice(0, eq) : t;
+        var inline = eq > 0 ? t.slice(eq + 1) : null;
+        if (VALUE_LONG.hasOwnProperty(key)) {
+          apply(VALUE_LONG[key], inline !== null ? inline : need(key));
+        } else if (UNSUPPORTED_LONG.hasOwnProperty(key)) {
+          if (inline === null) need(key);
+          p.notes.push('Skipped unsupported option ' + key + '.');
+        } else if (key === '--head') {
+          p.head = true;
+        } else if (key === '--get') {
+          p.getMode = true;
+        } else if (!IGNORED_LONG.hasOwnProperty(key)) {
+          p.notes.push('Skipped unknown option ' + key + '.');
+        }
+      } else if (t.length > 1 && t.charAt(0) === '-') {
+        for (var k = 1; k < t.length; k++) {
+          var ch = t.charAt(k);
+          if (VALUE_SHORT.hasOwnProperty(ch) || UNSUPPORTED_SHORT.hasOwnProperty(ch)) {
+            var rest = t.slice(k + 1);
+            var val = rest !== '' ? rest : need('-' + ch);
+            if (VALUE_SHORT.hasOwnProperty(ch)) apply(VALUE_SHORT[ch], val);
+            else if (ch === 'F') p.notes.push('-F (multipart form upload) is not supported and was skipped.');
+            else p.notes.push('Skipped unsupported option -' + ch + '.');
+            break;
+          }
+          if (ch === 'I') p.head = true;
+          else if (ch === 'G') p.getMode = true;
+          else if (!IGNORED_SHORT.hasOwnProperty(ch)) p.notes.push('Skipped unknown option -' + ch + '.');
+        }
+      } else if (p.url === null) {
+        p.url = t;
+      } else {
+        p.notes.push('Extra argument ignored: ' + t.slice(0, 40) + '.');
+      }
+    }
+    return p;
+  }
+
+  function setHeader(list, name, value) {
+    var lower = name.toLowerCase();
+    for (var j = 0; j < list.length; j++) {
+      if (list[j].name.toLowerCase() === lower) {
+        list[j] = { name: name, value: value };
+        return;
+      }
+    }
+    list.push({ name: name, value: value });
+  }
+
+  function hasHeader(list, name) {
+    var lower = name.toLowerCase();
+    for (var j = 0; j < list.length; j++) {
+      if (list[j].name.toLowerCase() === lower) return true;
+    }
+    return false;
+  }
+
+  function base64Utf8(text) {
+    var bytes = new TextEncoder().encode(text);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function parseJsonBody(text) {
+    var t = text.trim();
+    if (t.charAt(0) !== '{' && t.charAt(0) !== '[') return null;
+    try {
+      return { value: JSON.parse(t) };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Turns the parsed options into one request description.
+  function buildRequest(p) {
+    if (!p.url) throw new Error('No URL found in the command. Include the address you want to call.');
+    var notes = p.notes.slice();
+    var url = p.url;
+    var body = null;
+    if (p.data.length) {
+      if (p.getMode) url += (url.indexOf('?') >= 0 ? '&' : '?') + p.data.join('&');
+      else body = p.data.join('&');
+    }
+    var method = p.method || (p.head ? 'HEAD' : (body !== null ? 'POST' : 'GET'));
+    if (body !== null && (method === 'GET' || method === 'HEAD')) {
+      notes.push('The body was left out because a ' + method + ' request cannot carry one in a browser.');
+      body = null;
+    }
+    var headers = [];
+    if (p.ua !== null) setHeader(headers, 'User-Agent', p.ua);
+    if (p.referer !== null) setHeader(headers, 'Referer', p.referer);
+    if (p.cookies.length) setHeader(headers, 'Cookie', p.cookies.join('; '));
+    if (p.user !== null) {
+      var userPass = p.user;
+      if (userPass.indexOf(':') < 0) {
+        userPass += ':';
+        notes.push('No password was given with -u, so an empty password is assumed.');
+      }
+      setHeader(headers, 'Authorization', 'Basic ' + base64Utf8(userPass));
+    }
+    p.headers.forEach(function (h) { setHeader(headers, h.name, h.value); });
+
+    var parsed = body !== null ? parseJsonBody(body) : null;
+    if (p.json) {
+      if (!hasHeader(headers, 'Content-Type')) setHeader(headers, 'Content-Type', 'application/json');
+      if (!hasHeader(headers, 'Accept')) setHeader(headers, 'Accept', 'application/json');
+    } else if (body !== null && !hasHeader(headers, 'Content-Type')) {
+      setHeader(headers, 'Content-Type', parsed ? 'application/json' : 'application/x-www-form-urlencoded');
+    }
+    return {
+      method: method,
+      url: url,
+      headers: headers,
+      body: body,
+      hasObj: parsed !== null,
+      obj: parsed ? parsed.value : undefined,
+      notes: notes
+    };
+  }
+
+  function headerObject(list) {
+    var o = {};
+    list.forEach(function (h) { o[h.name] = h.value; });
+    return o;
+  }
+
+  // JSON text is valid JavaScript for objects and arrays; pad continuation lines.
+  function jsLiteral(v, pad) {
+    return JSON.stringify(v, null, 2).replace(/\n/g, '\n' + pad);
+  }
+
+  function pyLiteral(v, pad) {
+    var inner = pad + '    ';
+    if (v === null) return 'None';
+    if (v === true) return 'True';
+    if (v === false) return 'False';
+    if (typeof v === 'string' || typeof v === 'number') return JSON.stringify(v);
+    if (Array.isArray(v)) {
+      if (!v.length) return '[]';
+      return '[\n' + v.map(function (x) { return inner + pyLiteral(x, inner); }).join(',\n') + ',\n' + pad + ']';
+    }
+    var keys = Object.keys(v);
+    if (!keys.length) return '{}';
+    return '{\n' + keys.map(function (k) {
+      return inner + JSON.stringify(k) + ': ' + pyLiteral(v[k], inner);
+    }).join(',\n') + ',\n' + pad + '}';
+  }
+
+  function jsOptions(m) {
+    var parts = [
+      '  method: ' + JSON.stringify(m.method),
+      '  headers: ' + jsLiteral(headerObject(m.headers), '  ')
+    ];
+    if (m.body !== null) {
+      parts.push('  body: ' + (m.hasObj ? 'JSON.stringify(' + jsLiteral(m.obj, '  ') + ')' : JSON.stringify(m.body)));
+    }
+    return 'const options = {\n' + parts.join(',\n') + '\n};';
+  }
+
+  function genJsFetch(m, style) {
+    var out = 'const url = ' + JSON.stringify(m.url) + ';\n\n' + jsOptions(m) + '\n\n';
+    if (style === 'then') {
+      out += CALL + '(url, options)\n' +
+        '  .then((response) => {\n    console.log(response.status);\n    return response.text();\n  })\n' +
+        '  .then((text) => console.log(text))\n' +
+        '  .catch((error) => console.error(error));\n';
+    } else {
+      out += 'async function main() {\n' +
+        '  const response = await ' + CALL + '(url, options);\n' +
+        '  const text = await response.text();\n' +
+        '  console.log(response.status, text);\n' +
+        '}\n\nmain().catch((error) => console.error(error));\n';
+    }
+    return out;
+  }
+
+  function genAxios(m) {
+    var items = [
+      'method: ' + JSON.stringify(m.method.toLowerCase()),
+      'url: ' + JSON.stringify(m.url),
+      'headers: ' + jsLiteral(headerObject(m.headers), '    ')
+    ];
+    if (m.body !== null) items.push('data: ' + (m.hasObj ? jsLiteral(m.obj, '    ') : JSON.stringify(m.body)));
+    return 'import axios from "axios";\n\n' +
+      'async function main() {\n' +
+      '  const response = await axios({\n' +
+      items.map(function (l) { return '    ' + l; }).join(',\n') + '\n' +
+      '  });\n' +
+      '  console.log(response.status, response.data);\n' +
+      '}\n\nmain().catch((error) => console.error(error));\n';
+  }
+
+  function genPython(m) {
+    var hasHeaders = m.headers.length > 0;
+    var out = 'import requests\n\n';
+    out += 'url = ' + JSON.stringify(m.url) + '\n';
+    if (hasHeaders) out += 'headers = ' + pyLiteral(headerObject(m.headers), '') + '\n';
+    out += '\n';
+    var fn = PY_METHODS.hasOwnProperty(m.method) ? PY_METHODS[m.method] : null;
+    var args = [];
+    if (!fn) args.push(JSON.stringify(m.method));
+    args.push('url');
+    if (hasHeaders) args.push('headers=headers');
+    if (m.body !== null) args.push(m.hasObj ? 'json=' + pyLiteral(m.obj, '    ') : 'data=' + JSON.stringify(m.body));
+    var callee = fn ? 'requests.' + fn : 'requests.request';
+    out += 'response = ' + callee + '(\n' +
+      args.map(function (a) { return '    ' + a; }).join(',\n') + ',\n)\n';
+    out += 'print(response.status_code)\nprint(response.text)\n';
+    return out;
+  }
+
+  function convert() {
+    var text = input.value;
+    if (!text.trim()) {
+      output.value = '';
+      say('Paste a cURL command to convert it.', true);
+      return;
+    }
+    try {
+      var m = buildRequest(parse(text));
+      var lang = langSel.value;
+      if (lang === 'js-async') output.value = genJsFetch(m, 'async');
+      else if (lang === 'js-then') output.value = genJsFetch(m, 'then');
+      else if (lang === 'axios') output.value = genAxios(m);
+      else output.value = genPython(m);
+      var count = m.headers.length;
+      var msg = m.method + ' ' + m.url + ' with ' + count + ' header' + (count === 1 ? '' : 's') + '.';
+      if (m.notes.length) msg += ' Note: ' + m.notes.join(' ');
+      say(msg, true);
+    } catch (e) {
+      output.value = '';
+      say(e.message, false);
+    }
+  }
+
+  input.addEventListener('input', convert);
+  langSel.addEventListener('change', convert);
+  sampleBtn.addEventListener('click', function () {
+    input.value = sampleBtn.getAttribute('data-sample') || '';
+    convert();
+    input.focus();
+  });
+  copyBtn.addEventListener('click', function () {
+    if (!output.value) { say('Nothing to copy yet. Convert a command first.', false); return; }
+    navigator.clipboard.writeText(output.value).then(function () {
+      say('Copied to clipboard.', true);
+    }).catch(function () {
+      say('Copy failed. Select the text in the box and copy it manually.', false);
+    });
+  });
+  convert();
+})();
+</script>

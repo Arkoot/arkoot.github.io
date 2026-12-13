@@ -1,0 +1,267 @@
+<div class="tool">
+  <div class="stats">
+    <div class="stat"><b id="cTotal">0</b><span>Total cases</span></div>
+    <div class="stat"><b id="cValid">0</b><span>Valid</span></div>
+    <div class="stat"><b id="cInvalid">0</b><span>Invalid</span></div>
+    <div class="stat"><b id="cDeb">0</b><span>Debatable</span></div>
+  </div>
+
+  <h3>Test cases</h3>
+  <div class="row">
+    <button class="primary" id="f-all" data-f="All" aria-pressed="true">All</button>
+    <button id="f-valid" data-f="Valid" aria-pressed="false">Valid</button>
+    <button id="f-invalid" data-f="Invalid" aria-pressed="false">Invalid</button>
+    <button id="f-debatable" data-f="Debatable" aria-pressed="false">Debatable</button>
+  </div>
+  <div class="row">
+    <button id="copyValid">Copy all valid</button>
+    <button id="copyInvalid">Copy all invalid</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <div style="overflow-x:auto">
+    <table id="cases">
+      <thead><tr><th>Email</th><th>Expected</th><th>Why</th><th>Copy</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <h3>Mini checker</h3>
+  <div class="row">
+    <input type="text" id="checkIn" placeholder="type an address, e.g. john@example.com" style="max-width:360px" aria-label="Address to check">
+  </div>
+  <table>
+    <thead><tr><th>Rule</th><th>Result</th></tr></thead>
+    <tbody id="checkRows"></tbody>
+  </table>
+</div>
+
+<section class="content">
+<h2>How to use these test cases</h2>
+<ol>
+  <li>Scan the table for the kind of address you need. Use the filter buttons to show only <b>Valid</b>, <b>Invalid</b> or <b>Debatable</b> rows.</li>
+  <li>Click <b>Copy</b> on a single row, or use <b>Copy all valid</b> or <b>Copy all invalid</b> to copy a whole group, one address per line.</li>
+  <li>Paste the addresses into a sign-up form, a contact form or a validation test to see how the form reacts.</li>
+  <li>Type any address into the <b>Mini checker</b> to see how it scores against three rule sets side by side.</li>
+</ol>
+
+<h2>What the cases cover</h2>
+<p>The list has about 40 addresses in three groups. <b>Valid</b> cases are addresses that the standards allow and that most people expect a form to accept, such as plus tags, dots, subdomains, hyphens in domains, numeric or single-letter local parts, long top-level domains and apostrophes. <b>Invalid</b> cases break the basic structure: a missing or repeated @ sign, a dot at the start, end or repeated in the local part, a domain label that starts or ends with a hyphen, spaces, commas, angle brackets, or a trailing dot. Two length cases are generated when the page loads: a local part of 65 characters, and a full address longer than 254 characters.</p>
+<p><b>Debatable</b> cases are allowed by the email standards but are rejected by most web forms. Examples include a domain with no dot such as <code>localhost</code>, an IP address in brackets, a quoted local part that contains an @ sign, and non-ASCII letters. Use them to check how strict your own form is, and to decide whether that strictness is what you want.</p>
+<p>Every domain in the list is a reserved example name, such as example.com, example.org, example.net, or the reserved <code>.test</code> and <code>.invalid</code> endings. These addresses are safe to type into test forms because they cannot belong to a real mailbox.</p>
+
+<h2>Comparing the three checker rules</h2>
+<p>The mini checker runs one address through three rule sets. The <b>Simple</b> rule only asks for something, an @ sign, something, a dot and something, so it accepts many addresses that are not really deliverable. The <b>Practical</b> rule is a typical web form pattern: it allows letters, digits and common symbols, requires a domain with a top-level domain of at least two letters, and caps the lengths. The <b>Strict</b> rule follows the RFC-style length and character limits for the local part and each domain label, and it accepts quoted local parts and IP literals. Differences between the three results are the useful part of the exercise.</p>
+
+<h2>Tips and common pitfalls</h2>
+<ul>
+  <li>Do not treat the Practical result as the final word. Many forms are stricter or looser, and some accept addresses that a mail server would still refuse.</li>
+  <li>Check case handling separately. Domain names are case-insensitive, and most systems store the address the way the user typed it.</li>
+  <li>Test the boundary cases, a 64-character local part and a 254-character address, because length limits are the most common source of bugs.</li>
+  <li>When you paste a whole group into a form, submit one address at a time, or check the form's own limits, so that one rejection does not hide the others.</li>
+  <li>Never use these examples to send real email. Confirm the address is still on a reserved domain before you copy it into a live system.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function rep(s, n) { return new Array(n + 1).join(s); }
+
+  var cases = [
+    { e: 'simple@example.com', x: 'Valid', w: 'Simple address with one @ sign, a domain and a top-level domain.' },
+    { e: 'user+tag@example.com', x: 'Valid', w: 'Plus tag (sub-addressing) is allowed in the local part and is common in practice.' },
+    { e: 'first.middle.last@example.com', x: 'Valid', w: 'Dots are allowed in the local part when they are not leading, trailing or repeated.' },
+    { e: 'alice@sales.example.com', x: 'Valid', w: 'Subdomain: the domain may contain several labels before the top-level domain.' },
+    { e: 'bob@my-site.example.org', x: 'Valid', w: 'A hyphen inside a domain label is allowed, but not at its start or end.' },
+    { e: '"john doe"@example.com', x: 'Valid', w: 'RFC 5321 allows a quoted local part with a space. Many forms reject it, so it is valid by the standard only.' },
+    { e: '123456@example.com', x: 'Valid', w: 'An all-numeric local part is valid.' },
+    { e: 'user@mail.invalid', x: 'Valid', w: 'Long top-level domain (7 letters). Syntax is valid; .invalid is a reserved name used here for safety.' },
+    { e: 'USER@EXAMPLE.COM', x: 'Valid', w: 'Uppercase letters are valid. Domain names are case-insensitive.' },
+    { e: 'user_name@example.com', x: 'Valid', w: 'Underscore is allowed in the local part.' },
+    { e: "o'brien@example.com", x: 'Valid', w: 'Apostrophe is a legal local-part character, common in many surnames.' },
+    { e: 'a@example.com', x: 'Valid', w: 'Single-letter local part is valid.' },
+    { e: 'first-last@example.org', x: 'Valid', w: 'Hyphen in the local part is allowed.' },
+    { e: 'admin@example.net', x: 'Valid', w: 'Valid address on the reserved example.net domain.' },
+    { e: 'john@mail.corp.example.com', x: 'Valid', w: 'Several subdomain levels are allowed.' },
+    { e: 'user%example.com@example.org', x: 'Valid', w: 'A percent sign is a legal local-part character under RFC 5321, though many forms reject it.' },
+    { e: 'postmaster@example.com', x: 'Valid', w: 'Role-style address with a normal local part.' },
+    { e: 'first.last+tag@example.org', x: 'Valid', w: 'Dots and a plus tag combined in one local part.' },
+    { e: 'x@example.net', x: 'Valid', w: 'Single-letter local part on another reserved domain.' },
+    { e: 'johnexample.com', x: 'Invalid', w: 'Missing @ sign.' },
+    { e: 'john@doe@example.com', x: 'Invalid', w: 'Two @ signs. Only one is allowed outside quotes.' },
+    { e: '.john@example.com', x: 'Invalid', w: 'Leading dot in the local part.' },
+    { e: 'john.@example.com', x: 'Invalid', w: 'Trailing dot in the local part.' },
+    { e: 'john..doe@example.com', x: 'Invalid', w: 'Consecutive dots in the local part.' },
+    { e: 'john@', x: 'Invalid', w: 'Missing domain after the @ sign.' },
+    { e: '@example.com', x: 'Invalid', w: 'Missing local part before the @ sign.' },
+    { e: 'john@-example.com', x: 'Invalid', w: 'Domain label starts with a hyphen.' },
+    { e: 'john@example-.com', x: 'Invalid', w: 'Domain label ends with a hyphen.' },
+    { e: 'john doe@example.com', x: 'Invalid', w: 'Space in the local part.' },
+    { e: ' john@example.com', x: 'Invalid', w: 'Leading space. Trim the address before using it.' },
+    { e: 'john@example.com.', x: 'Invalid', w: 'Trailing dot in the domain. Most forms and mail systems reject it.' },
+    { e: 'john@example,com', x: 'Invalid', w: 'Comma used instead of a dot before the top-level domain.' },
+    { e: '<john@example.com>', x: 'Invalid', w: 'Angle brackets belong to the display-name format, not the bare address.' },
+    { e: 'john@exa_mple.com', x: 'Invalid', w: 'Underscore is not allowed in a domain label.' },
+    { e: 'john@example..com', x: 'Invalid', w: 'Empty domain label caused by two consecutive dots.' }
+  ];
+
+  var dom254 = rep('d', 49) + '.' + rep('a', 63) + '.' + rep('b', 63) + '.example.com';
+  var edge254 = rep('e', 64) + '@' + dom254;
+  cases.push({ e: rep('e', 64) + '@example.com', x: 'Valid', w: 'Local part is exactly 64 characters, the maximum allowed.' });
+  cases.push({ e: edge254, x: 'Valid', w: 'Total length is ' + edge254.length + ' characters, exactly the 254 limit.' });
+  cases.push({ e: rep('a', 65) + '@example.com', x: 'Invalid', w: 'Local part is 65 characters, over the 64 limit.' });
+  var overAddr = rep('e', 64) + '@' + rep('c', 10) + '.' + dom254;
+  cases.push({ e: overAddr, x: 'Invalid', w: 'Total length is ' + overAddr.length + ' characters, over the 254 limit.' });
+
+  cases.push({ e: 'john@localhost', x: 'Debatable', w: 'Valid per RFC 5321 (a domain with no dot), but most forms require a top-level domain.' });
+  cases.push({ e: 'user@[192.0.2.1]', x: 'Debatable', w: 'IP address literal in brackets. Allowed by RFC 5321, rejected by most forms.' });
+  cases.push({ e: '"a@b"@example.com', x: 'Debatable', w: 'Quoted local part containing an @ sign. Valid per RFC, rejected by most forms.' });
+  cases.push({ e: 'josé@example.com', x: 'Debatable', w: 'Non-ASCII local part (internationalized email). Only some mail systems support it.' });
+  cases.push({ e: 'user@bücher.example.com', x: 'Debatable', w: 'Non-ASCII domain. It must be written in punycode (xn--) to route mail, and most forms reject it.' });
+
+  var filter = 'All';
+
+  function setStatus(msg, cls) {
+    var st = $('status');
+    st.textContent = msg;
+    st.className = cls ? 'status ' + cls : 'status';
+  }
+
+  function copyText(text, msg) {
+    try {
+      navigator.clipboard.writeText(text).then(function () {
+        setStatus(msg, 'ok');
+      }, function () {
+        setStatus('Copy failed. Select the text and copy it by hand.', 'err');
+      });
+    } catch (err) {
+      setStatus('Clipboard is not available in this browser.', 'err');
+    }
+  }
+
+  function countOf(kind) {
+    return cases.filter(function (c) { return c.x === kind; }).length;
+  }
+
+  function render() {
+    var body = $('rows');
+    while (body.firstChild) body.removeChild(body.firstChild);
+    cases.forEach(function (c, i) {
+      if (filter !== 'All' && c.x !== filter) return;
+      var tr = document.createElement('tr');
+      var td1 = document.createElement('td');
+      td1.textContent = c.e;
+      td1.style.wordBreak = 'break-all';
+      var td2 = document.createElement('td');
+      td2.textContent = c.x;
+      var td3 = document.createElement('td');
+      td3.textContent = c.w;
+      var td4 = document.createElement('td');
+      var btn = document.createElement('button');
+      btn.textContent = 'Copy';
+      btn.setAttribute('aria-label', 'Copy case ' + (i + 1));
+      btn.onclick = function () { copyText(c.e, 'Copied case ' + (i + 1) + '.'); };
+      td4.appendChild(btn);
+      tr.appendChild(td1);
+      tr.appendChild(td2);
+      tr.appendChild(td3);
+      tr.appendChild(td4);
+      body.appendChild(tr);
+    });
+  }
+
+  function simpleRule(s) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? null : 'needs one @ sign, text after it, a dot, and more text, with no spaces';
+  }
+
+  var PRACTICAL = /^[A-Za-z0-9_%+'\-]+(?:\.[A-Za-z0-9_%+'\-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
+  function practicalRule(s) {
+    if (!PRACTICAL.test(s)) return 'does not match the usual web form pattern';
+    if (s.length > 254) return 'longer than 254 characters';
+    if (s.lastIndexOf('@') > 64) return 'local part longer than 64 characters';
+    return null;
+  }
+
+  function strictRule(s) {
+    if (s.length > 254) return 'total length ' + s.length + ' is over 254';
+    var at = s.lastIndexOf('@');
+    if (at < 1) return 'no local part before the @ sign';
+    if (at === s.length - 1) return 'no domain after the @ sign';
+    var local = s.slice(0, at), domain = s.slice(at + 1);
+    if (local.length > 64) return 'local part is ' + local.length + ' characters, over 64';
+    if (local.charAt(0) === '"') {
+      if (!/^"(?:[\x20\x21\x23-\x5B\x5D-\x7E]|\\[\x20-\x7E])*"$/.test(local)) return 'quoted local part has illegal characters';
+    } else if (!/^[A-Za-z0-9!#$%&'*+\/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+\/=?^_`{|}~-]+)*$/.test(local)) {
+      return 'local part has illegal characters or bad dot placement';
+    }
+    if (/^\[(?:\d{1,3}\.){3}\d{1,3}\]$/.test(domain)) return null;
+    if (domain.length > 253) return 'domain is over 253 characters';
+    var labels = domain.split('.');
+    for (var i = 0; i < labels.length; i++) {
+      if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(labels[i])) {
+        return 'domain label "' + labels[i] + '" is not valid (1 to 63 letters, digits or inner hyphens)';
+      }
+    }
+    return null;
+  }
+
+  function runCheck() {
+    var v = $('checkIn').value;
+    var body = $('checkRows');
+    while (body.firstChild) body.removeChild(body.firstChild);
+    if (v === '') {
+      setStatus('Type an address above to test it against the three rules.', '');
+      return;
+    }
+    var rules = [
+      ['Simple (something@something.tld)', simpleRule],
+      ['Practical (typical web form regex)', practicalRule],
+      ['Strict RFC-style local/domain length and character rules', strictRule]
+    ];
+    rules.forEach(function (r) {
+      var res = r[1](v);
+      var tr = document.createElement('tr');
+      var td1 = document.createElement('td');
+      td1.textContent = r[0];
+      var td2 = document.createElement('td');
+      td2.textContent = res === null ? 'Pass' : 'Fail: ' + res;
+      tr.appendChild(td1);
+      tr.appendChild(td2);
+      body.appendChild(tr);
+    });
+    setStatus('Checked ' + v.length + ' characters against three rules.', 'ok');
+  }
+
+  var chips = ['f-all', 'f-valid', 'f-invalid', 'f-debatable'];
+  chips.forEach(function (id) {
+    $(id).onclick = function () {
+      filter = this.getAttribute('data-f');
+      chips.forEach(function (other) {
+        var b = $(other);
+        var on = b.getAttribute('data-f') === filter;
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.className = on ? 'primary' : '';
+      });
+      render();
+    };
+  });
+
+  $('copyValid').onclick = function () {
+    var list = cases.filter(function (c) { return c.x === 'Valid'; }).map(function (c) { return c.e; });
+    copyText(list.join('\n'), 'Copied ' + list.length + ' valid addresses, one per line.');
+  };
+  $('copyInvalid').onclick = function () {
+    var list = cases.filter(function (c) { return c.x === 'Invalid'; }).map(function (c) { return c.e; });
+    copyText(list.join('\n'), 'Copied ' + list.length + ' invalid addresses, one per line.');
+  };
+
+  $('checkIn').addEventListener('input', runCheck);
+
+  $('cTotal').textContent = cases.length;
+  $('cValid').textContent = countOf('Valid');
+  $('cInvalid').textContent = countOf('Invalid');
+  $('cDeb').textContent = countOf('Debatable');
+  render();
+})();
+</script>

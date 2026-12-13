@@ -1,0 +1,224 @@
+<div class="tool">
+  <div class="row">
+    <label for="len">Length</label>
+    <input type="number" id="len" min="1" max="4096" value="16">
+    <label for="count">How many</label>
+    <input type="number" id="count" min="1" max="1000" value="5">
+    <label for="preset">Preset</label>
+    <select id="preset">
+      <option value="none">None (use checkboxes)</option>
+      <option value="hex">Hex (0-9, a-f)</option>
+      <option value="base64url">Base64url (A-Z, a-z, 0-9, - _)</option>
+    </select>
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="upper" checked> Uppercase A-Z</label>
+    <label><input type="checkbox" id="lower" checked> Lowercase a-z</label>
+    <label><input type="checkbox" id="digits" checked> Digits 0-9</label>
+    <label><input type="checkbox" id="symbols"> Symbols</label>
+    <label><input type="checkbox" id="exclude"> Exclude look-alikes (0 O 1 l I o)</label>
+  </div>
+  <div class="row">
+    <label for="custom">Custom characters (overrides the checkboxes and preset)</label>
+    <input type="text" id="custom" placeholder="for example ABC123xyz" spellcheck="false" autocomplete="off">
+  </div>
+  <div class="row">
+    <label for="prefix">Prefix</label>
+    <input type="text" id="prefix" placeholder="optional" spellcheck="false" autocomplete="off">
+    <label for="suffix">Suffix</label>
+    <input type="text" id="suffix" placeholder="optional" spellcheck="false" autocomplete="off">
+    <label><input type="checkbox" id="unique"> Guarantee unique lines</label>
+  </div>
+  <div class="row">
+    <button class="primary" id="gen">Generate</button>
+    <button id="copy">Copy</button>
+    <button id="dl">Download .txt</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="sChars">0</b><span>characters in the set</span></div>
+    <div class="stat"><b id="sBits">0</b><span>bits of entropy per string</span></div>
+    <div class="stat"><b id="sCount">0</b><span>strings generated</span></div>
+  </div>
+  <textarea id="out" readonly spellcheck="false" placeholder="Your random strings appear here, one per line."></textarea>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to generate random strings</h2>
+<ol>
+  <li>Set the <b>length</b> of each string, from 1 to 4096 characters, and the <b>how many</b> count, from 1 to 1000.</li>
+  <li>Pick a character set. Tick the checkboxes for uppercase, lowercase, digits or symbols, or choose a preset such as hex or base64url. If you type anything in the custom characters box, that list is used instead of the checkboxes and preset.</li>
+  <li>Optionally add a prefix or suffix, such as <code>sk_</code> for a token format, and tick <b>Guarantee unique lines</b> if the list must contain no duplicates.</li>
+  <li>Click <b>Generate</b>, then <b>Copy</b> to paste the list or <b>Download .txt</b> to save it as a file.</li>
+</ol>
+
+<h2>How the generator works</h2>
+<p>Each character is chosen with <code>crypto.getRandomValues</code>, the cryptographically secure random number generator built into your browser. A naive approach, taking a random number and dividing it by the size of the character set, favours some characters over others whenever the set size does not divide evenly into the range of random values. This tool avoids that bias with rejection sampling: random values that fall in the uneven leftover range are discarded and drawn again, so every character in the set has exactly the same chance of appearing at each position.</p>
+<p>The entropy figure shown above the output is the randomness of the core string, measured in bits. It equals the length multiplied by the base-2 logarithm of the number of distinct characters in the set. For example, 16 characters drawn from 62 letters and digits give about 95 bits. The prefix and suffix are fixed text, so they add no randomness and are not counted.</p>
+
+<h2>Common uses and examples</h2>
+<ul>
+  <li><b>Test data:</b> create dummy usernames, codes or identifiers for a test database or form.</li>
+  <li><b>Placeholder tokens:</b> make a 32-character hex string for a development config file, then replace it with a value from your real secrets manager.</li>
+  <li><b>Invite and coupon codes:</b> use uppercase letters and digits with look-alikes excluded, so that 0 and O or 1 and I cannot be confused when read aloud.</li>
+  <li><b>Unique keys:</b> turn on the unique option when you need a list with no repeated lines, for example for an import file that rejects duplicates.</li>
+</ul>
+
+<h2>Tips and pitfalls</h2>
+<ul>
+  <li>Longer strings and larger character sets give more entropy. A 32-character hex string carries 128 bits, which is far beyond what anyone can guess by trying values.</li>
+  <li>A high-entropy string is only safe while it stays private. Store generated secrets in a password manager or a secrets store, and do not paste production secrets into shared documents.</li>
+  <li>The unique option has a limit. If the character set cannot produce enough distinct strings, for example 2 characters at length 3 for 10 strings, the tool shows an error rather than repeating values.</li>
+  <li>Custom characters are used exactly as typed, and duplicates are removed. Spaces and other symbols count as characters, so check the box text before you generate.</li>
+</ul>
+<p>Generation happens entirely in your browser. Nothing you type or generate is stored or sent to a server.</p>
+</section>
+
+<script>
+(function () {
+  var LOOKALIKES = '0O1lIo';
+  var SETS = {
+    upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    lower: 'abcdefghijklmnopqrstuvwxyz',
+    digits: '0123456789',
+    symbols: '!@#$%^&*()-_=+[]{};:,.?/'
+  };
+  var PRESETS = {
+    hex: '0123456789abcdef',
+    base64url: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+  };
+  var RANGE = 4294967296;
+  var pool = new Uint32Array(1024), poolPos = pool.length;
+
+  var el = function (id) { return document.getElementById(id); };
+  var out = el('out'), status = el('status');
+
+  function setStatus(msg, kind) {
+    status.textContent = msg;
+    status.className = kind ? 'status ' + kind : 'status';
+  }
+
+  function nextRandom() {
+    if (poolPos >= pool.length) {
+      crypto.getRandomValues(pool);
+      poolPos = 0;
+    }
+    return pool[poolPos++];
+  }
+
+  // Unbiased index in [0, n): values at or above the largest multiple of n are rejected.
+  function randomIndex(n) {
+    var limit = RANGE - (RANGE % n);
+    for (;;) {
+      var v = nextRandom();
+      if (v < limit) return v % n;
+    }
+  }
+
+  function buildCharset() {
+    var custom = el('custom').value.replace(/[\r\n]/g, '');
+    var source = '';
+    if (custom.length) {
+      source = custom;
+    } else if (PRESETS[el('preset').value]) {
+      source = PRESETS[el('preset').value];
+    } else {
+      ['upper', 'lower', 'digits', 'symbols'].forEach(function (key) {
+        if (el(key).checked) source += SETS[key];
+      });
+    }
+    var chars = [], seen = {};
+    Array.from(source).forEach(function (ch) {
+      if (seen[ch]) return;
+      seen[ch] = true;
+      if (el('exclude').checked && LOOKALIKES.indexOf(ch) !== -1) return;
+      chars.push(ch);
+    });
+    return chars;
+  }
+
+  function randomCore(chars, length) {
+    var parts = new Array(length);
+    for (var i = 0; i < length; i++) parts[i] = chars[randomIndex(chars.length)];
+    return parts.join('');
+  }
+
+  function generate() {
+    var length = Number(el('len').value);
+    var count = Number(el('count').value);
+    if (el('len').value === '') {
+      setStatus('Enter a length from 1 to 4096.', '');
+      return;
+    }
+    if (!Number.isInteger(length) || length < 1 || length > 4096) {
+      setStatus('Length must be a whole number from 1 to 4096.', 'err');
+      return;
+    }
+    if (!Number.isInteger(count) || count < 1 || count > 1000) {
+      setStatus('How many must be a whole number from 1 to 1000.', 'err');
+      return;
+    }
+    var chars = buildCharset();
+    if (chars.length === 0) {
+      setStatus('No characters available. Tick a set, choose a preset, or type custom characters. Note that look-alike exclusion may remove every character.', 'err');
+      return;
+    }
+    var bits = length * Math.log2(chars.length);
+    if (el('unique').checked && length * Math.log2(chars.length) < Math.log2(count) - 1e-9) {
+      setStatus('This character set cannot make ' + count + ' distinct strings of length ' + length + '. Use a longer length or a larger set.', 'err');
+      return;
+    }
+
+    var prefix = el('prefix').value, suffix = el('suffix').value;
+    var lines = [], seen = {}, attempts = 0, maxAttempts = count * 1000 + 1000;
+    while (lines.length < count) {
+      if (++attempts > maxAttempts) {
+        setStatus('Could not find enough unique strings. Try a longer length or a larger character set.', 'err');
+        return;
+      }
+      var core = randomCore(chars, length);
+      if (el('unique').checked) {
+        if (seen[core]) continue;
+        seen[core] = true;
+      }
+      lines.push(prefix + core + suffix);
+    }
+
+    out.value = lines.join('\n');
+    el('sChars').textContent = String(chars.length);
+    el('sBits').textContent = bits.toFixed(2);
+    el('sCount').textContent = String(lines.length);
+    setStatus('Generated ' + lines.length + ' string' + (lines.length === 1 ? '' : 's') + ' of length ' + length + '.', 'ok');
+  }
+
+  el('gen').onclick = generate;
+  ['len', 'count', 'preset', 'upper', 'lower', 'digits', 'symbols', 'exclude', 'unique'].forEach(function (id) {
+    el(id).addEventListener('change', generate);
+  });
+
+  el('copy').onclick = function () {
+    if (!out.value) { setStatus('Nothing to copy yet. Generate some strings first.', 'err'); return; }
+    navigator.clipboard.writeText(out.value).then(function () {
+      setStatus('Copied to clipboard.', 'ok');
+    }, function () {
+      setStatus('Copy failed. Select the text in the box and copy it by hand.', 'err');
+    });
+  };
+
+  el('dl').onclick = function () {
+    if (!out.value) { setStatus('Nothing to download yet. Generate some strings first.', 'err'); return; }
+    var blob = new Blob([out.value + '\n'], { type: 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'random-strings.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+    setStatus('Download started.', 'ok');
+  };
+
+  generate();
+})();
+</script>
