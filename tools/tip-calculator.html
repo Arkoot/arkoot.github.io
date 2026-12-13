@@ -1,0 +1,219 @@
+<div class="tool">
+  <div class="row">
+    <label for="bill">Bill amount (total on the receipt)</label>
+  </div>
+  <div class="row">
+    <input type="number" id="bill" min="0" step="0.01" placeholder="e.g. 84.50" style="max-width:220px">
+  </div>
+
+  <div class="row">
+    <label for="tax">Tax amount (optional)</label>
+  </div>
+  <div class="row">
+    <input type="number" id="tax" min="0" step="0.01" placeholder="e.g. 6.20" style="max-width:220px">
+    <label><input type="checkbox" id="pretax"> Tip on pre-tax amount</label>
+  </div>
+
+  <div class="row">
+    <label>Tip percentage</label>
+  </div>
+  <div class="row">
+    <button type="button" id="p10" data-pct="10">10%</button>
+    <button type="button" id="p15" data-pct="15" aria-pressed="true" class="primary">15%</button>
+    <button type="button" id="p18" data-pct="18">18%</button>
+    <button type="button" id="p20" data-pct="20">20%</button>
+    <button type="button" id="p25" data-pct="25">25%</button>
+  </div>
+  <div class="row">
+    <label for="custom">Custom tip %</label>
+    <input type="number" id="custom" min="0" max="100" step="0.5" placeholder="leave empty to use a button" style="max-width:240px">
+  </div>
+
+  <div class="row">
+    <label for="people">Number of people</label>
+    <input type="number" id="people" min="1" step="1" value="1" style="max-width:120px">
+  </div>
+
+  <div class="row">
+    <label><input type="checkbox" id="roundup"> Round up each person's share to a whole number</label>
+  </div>
+
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <div class="stats">
+    <div class="stat"><b id="tipOut">-</b><span>Tip amount</span></div>
+    <div class="stat"><b id="totalOut">-</b><span>Total with tip</span></div>
+    <div class="stat"><b id="perTotalOut">-</b><span>Per person total</span></div>
+    <div class="stat"><b id="perTipOut">-</b><span>Per person tip</span></div>
+  </div>
+
+  <div class="row">
+    <button type="button" id="copy">Copy summary</button>
+    <span id="copyMsg" role="status" aria-live="polite"></span>
+  </div>
+</div>
+
+<section class="content">
+<h2>How to use the tip calculator</h2>
+<ol>
+  <li>Enter the bill amount. Use the total shown on the receipt, including any tax, unless you want the tip to exclude tax (see below).</li>
+  <li>Pick a tip percentage with one of the quick buttons, or type your own value in the custom box. A typed custom value replaces the button choice.</li>
+  <li>Enter how many people are sharing the bill. The default is one person.</li>
+  <li>Tick the round-up option if you want each person to pay a whole number. The results update as you type.</li>
+  <li>Press <b>Copy summary</b> to copy the figures to your clipboard so you can paste them into a message.</li>
+</ol>
+
+<h2>What this tool calculates</h2>
+<p>The calculator works out the tip as a percentage of the base amount. By default the base is the full bill. If you tick <b>Tip on pre-tax amount</b> and enter the tax, the base becomes the bill minus the tax, so the tip is calculated before tax is included. The total is the bill plus the tip. The per-person figures are the total and the tip divided by the number of people.</p>
+<p>When round-up is on, the calculator rounds each person's share up to the next whole unit of whatever currency you use. The total is then recalculated as that rounded share multiplied by the number of people, and the tip is adjusted to match. The adjusted tip is always equal to or slightly larger than the normal tip. Everything runs in your browser, so the numbers you type are not sent anywhere.</p>
+
+<h2>Common uses and examples</h2>
+<p>A dinner for four with a bill of 120.00 and a 15 percent tip gives a tip of 18.00 and a total of 138.00. Each person pays 34.50 in total, of which 4.50 is tip. If you turn on round-up, each person pays 35.00, the total becomes 140.00, and the tip rises to 20.00.</p>
+<p>The tool is also useful for splitting a taxi fare, a shared bar tab or a group takeaway order. For a shared trip you can set the tip to zero and use only the split, or enter a custom percentage that your group has agreed on in advance.</p>
+
+<h2>Tips and things to watch for</h2>
+<ul>
+  <li>Tipping customs differ a great deal between countries, between types of venue and between service styles. Check what is usual where you are, and check whether a service charge has already been added to your bill, because that can change whether you need to tip extra.</li>
+  <li>Leave the tax box empty if you do not know the tax amount. The tip is then based on the full bill.</li>
+  <li>Round-up is handy when cash is easier than card, but it means the group may pay slightly more than the exact tip.</li>
+  <li>The results are for planning and sharing only. Always check the final figures against your own receipt before you pay.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var pct = 15;
+  var buttons = ['p10', 'p15', 'p18', 'p20', 'p25'];
+
+  function readNumber(id) {
+    var raw = $(id).value.trim();
+    if (raw === '') return null;
+    var n = Number(raw);
+    return isFinite(n) ? n : NaN;
+  }
+
+  function fmt(n) {
+    return (Math.round(n * 100) / 100).toFixed(2);
+  }
+
+  function setStatus(text, kind) {
+    var s = $('status');
+    s.textContent = text;
+    s.className = kind ? 'status ' + kind : 'status';
+  }
+
+  function resetStats() {
+    $('tipOut').textContent = '-';
+    $('totalOut').textContent = '-';
+    $('perTotalOut').textContent = '-';
+    $('perTipOut').textContent = '-';
+  }
+
+  function calc() {
+    var bill = readNumber('bill');
+    var tax = readNumber('tax');
+    var people = readNumber('people');
+    var custom = readNumber('custom');
+    var preTax = $('pretax').checked;
+    var roundUp = $('roundup').checked;
+
+    if (bill === null) {
+      resetStats();
+      setStatus('Enter the bill amount to see the split.', '');
+      return;
+    }
+    if (isNaN(bill) || bill < 0) {
+      resetStats();
+      setStatus('The bill must be a number of zero or more.', 'err');
+      return;
+    }
+    if (people === null) people = 1;
+    if (isNaN(people) || people < 1 || Math.floor(people) !== people) {
+      resetStats();
+      setStatus('Number of people must be a whole number, 1 or more.', 'err');
+      return;
+    }
+    var rate = pct;
+    if (custom !== null) {
+      if (isNaN(custom) || custom < 0 || custom > 100) {
+        resetStats();
+        setStatus('The custom tip must be a percentage between 0 and 100.', 'err');
+        return;
+      }
+      rate = custom;
+    }
+    var taxAmount = tax === null ? 0 : tax;
+    if (isNaN(taxAmount) || taxAmount < 0) {
+      resetStats();
+      setStatus('Tax must be a number of zero or more.', 'err');
+      return;
+    }
+    if (preTax && taxAmount > bill) {
+      resetStats();
+      setStatus('The tax cannot be larger than the bill.', 'err');
+      return;
+    }
+
+    var base = preTax ? bill - taxAmount : bill;
+    var tip = base * rate / 100;
+    var total = bill + tip;
+    var note = '';
+
+    if (roundUp) {
+      var perRounded = Math.ceil(Math.round((total / people) * 1000000) / 1000000);
+      total = perRounded * people;
+      tip = total - bill;
+      note = ' Round-up is on, so the tip has been adjusted.';
+    }
+
+    $('tipOut').textContent = fmt(tip);
+    $('totalOut').textContent = fmt(total);
+    $('perTotalOut').textContent = fmt(total / people);
+    $('perTipOut').textContent = fmt(tip / people);
+    setStatus('Split between ' + people + (people === 1 ? ' person' : ' people') + ' at ' + rate + '% tip.' + note, 'ok');
+  }
+
+  function selectPreset(id) {
+    pct = Number($(id).getAttribute('data-pct'));
+    for (var i = 0; i < buttons.length; i++) {
+      var b = $(buttons[i]);
+      var on = buttons[i] === id;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.className = on ? 'primary' : '';
+    }
+    $('custom').value = '';
+    calc();
+  }
+
+  for (var i = 0; i < buttons.length; i++) {
+    (function (id) {
+      $(id).addEventListener('click', function () { selectPreset(id); });
+    })(buttons[i]);
+  }
+
+  var liveIds = ['bill', 'tax', 'people', 'custom'];
+  for (var j = 0; j < liveIds.length; j++) {
+    $(liveIds[j]).addEventListener('input', calc);
+  }
+  $('pretax').addEventListener('change', calc);
+  $('roundup').addEventListener('change', calc);
+
+  $('copy').addEventListener('click', function () {
+    var msg = $('copyMsg');
+    var text = 'Tip: ' + $('tipOut').textContent + ' | Total: ' + $('totalOut').textContent +
+      ' | Per person: ' + $('perTotalOut').textContent + ' (tip ' + $('perTipOut').textContent + ')';
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      msg.textContent = 'Copying is not supported in this browser.';
+      return;
+    }
+    navigator.clipboard.writeText(text).then(function () {
+      msg.textContent = 'Copied.';
+    }, function () {
+      msg.textContent = 'Could not copy. Select the figures and copy them manually.';
+    });
+  });
+
+  calc();
+})();
+</script>

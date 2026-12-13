@@ -1,0 +1,198 @@
+<div class="tool">
+  <label for="in">Your lines</label>
+  <textarea id="in" placeholder="Paste or type lines here, one item per line"></textarea>
+  <div class="row">
+    <label for="mode">Sort order</label>
+    <select id="mode">
+      <option value="az" selected>A to Z (plain)</option>
+      <option value="za">Z to A (plain)</option>
+      <option value="nat-az">A to Z (natural, numbers in order)</option>
+      <option value="nat-za">Z to A (natural, numbers in order)</option>
+      <option value="num">By leading number</option>
+      <option value="short">Shortest line first</option>
+      <option value="long">Longest line first</option>
+      <option value="reverse">Reverse the current order</option>
+      <option value="random">Random shuffle</option>
+    </select>
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="ci" checked> Case-insensitive</label>
+    <label><input type="checkbox" id="ea"> Ignore accents (e and é are the same)</label>
+    <label><input type="checkbox" id="tr"> Trim spaces</label>
+    <label><input type="checkbox" id="rm"> Remove empty lines</label>
+    <label><input type="checkbox" id="dd"> Remove duplicates</label>
+  </div>
+  <label for="out">Sorted output</label>
+  <textarea id="out" readonly placeholder="Sorted lines appear here"></textarea>
+  <div class="row"><button class="primary" id="copy">Copy</button><button id="dl">Download .txt</button><button id="clear">Clear</button></div>
+  <div class="stats">
+    <div class="stat"><b id="nIn">0</b><span>lines in</span></div>
+    <div class="stat"><b id="nOut">0</b><span>lines out</span></div>
+    <div class="stat"><b id="nGone">0</b><span>removed</span></div>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to sort lines</h2>
+<p>Paste or type your list into the top box, one item per line. Choose a sort order from the menu. The sorted result appears in the lower box straight away, and it updates again whenever you change the order or tick an option. Use <b>Copy</b> to put the result on your clipboard, or <b>Download .txt</b> to save it as a file. Nothing you paste leaves your browser, so it is safe to use with private lists.</p>
+
+<h2>Alphabetical versus natural sort</h2>
+<p>A plain alphabetical sort compares lines one character at a time. That means <code>item10</code> comes before <code>item2</code>, because the character <code>1</code> comes before <code>2</code>. A natural sort reads runs of digits as whole numbers, so <code>item2</code> comes before <code>item10</code>. Use the natural options for file names, version labels, invoice numbers and anything else with numbers inside the text. The alphabetical options are the right choice for words and names.</p>
+<p>The <b>By leading number</b> option ignores the rest of each line and sorts on the number at the start, so <code>12 apples</code> comes after <code>9 pears</code>. Lines that do not start with a number are placed at the end in their original order.</p>
+
+<h2>Common uses</h2>
+<p>Sorting is useful for many everyday jobs. You can alphabetize a reading list, a guest list or a set of product names. You can put a list of imports, tags or CSS class names into order before you review a diff. Sorting by length helps when you want to find the shortest or longest entries in a list of titles or keywords. The random shuffle is handy for picking a fair order, for example when you want to draw names for a raffle or split a list into groups. Reverse order flips whatever order the list is already in, which is quick for checking a log from newest to oldest.</p>
+<p>The cleanup options help with messy lists that were copied from a spreadsheet, a web page or a chat. <b>Trim spaces</b> removes spaces at the start and end of each line, <b>Remove empty lines</b> drops blank rows, and <b>Remove duplicates</b> keeps only the first copy of each line after sorting.</p>
+
+<h2>Tips and pitfalls</h2>
+<p>Keep <b>Case-insensitive</b> ticked for ordinary lists, so that <code>apple</code> and <code>Banana</code> are sorted as words rather than with all capital letters first. Turn it off only when capitals matter to you. When duplicates are removed with case-insensitive matching on, <code>Apple</code> and <code>apple</code> count as the same line, and the first one you wrote is kept. Ignoring accents makes names such as <i>Émile</i> and <i>Emile</i> sort together, which is useful for name lists in any language.</p>
+<p>If the random shuffle changes every time you type, that is expected, because each change produces a new random order. Copy the result when you like it. Sorting works on the characters in the text, so it does not change the words themselves, and it does not understand meaning, so a list of mixed dates will sort as plain text unless the dates use a sortable format such as 2026-12-13.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var input = $('in'), output = $('out'), status = $('status'), mode = $('mode');
+  var ci = $('ci'), ea = $('ea'), tr = $('tr'), rm = $('rm'), dd = $('dd');
+  var nIn = $('nIn'), nOut = $('nOut'), nGone = $('nGone');
+
+  function setStatus(msg, kind) {
+    status.textContent = msg;
+    status.className = kind ? 'status ' + kind : 'status';
+  }
+
+  function stable(arr, cmp) {
+    return arr.map(function (v, i) { return { v: v, i: i }; })
+      .sort(function (a, b) { return cmp(a.v, b.v) || a.i - b.i; })
+      .map(function (o) { return o.v; });
+  }
+
+  function randInt(n) {
+    var max = Math.floor(4294967296 / n) * n, x;
+    do { x = crypto.getRandomValues(new Uint32Array(1))[0]; } while (x >= max);
+    return x % n;
+  }
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = randInt(i + 1), t = a[i];
+      a[i] = a[j];
+      a[j] = t;
+    }
+    return a;
+  }
+
+  function leadNumber(s) {
+    var m = /^\s*([-+]?\d+(?:\.\d+)?)/.exec(s);
+    return m ? parseFloat(m[1]) : null;
+  }
+
+  function charCount(s) { return Array.from(s).length; }
+
+  function collator(numeric) {
+    var sens;
+    if (ci.checked && ea.checked) sens = 'base';
+    else if (ci.checked) sens = 'accent';
+    else if (ea.checked) sens = 'case';
+    else sens = 'variant';
+    return new Intl.Collator(undefined, { sensitivity: sens, numeric: numeric });
+  }
+
+  function sortLines(lines, kind) {
+    var c;
+    if (kind === 'reverse') return lines.slice().reverse();
+    if (kind === 'random') return shuffle(lines.slice());
+    if (kind === 'az' || kind === 'za') {
+      c = collator(false);
+      return kind === 'za' ? stable(lines, function (a, b) { return c.compare(b, a); })
+                           : stable(lines, function (a, b) { return c.compare(a, b); });
+    }
+    if (kind === 'nat-az' || kind === 'nat-za') {
+      c = collator(true);
+      return kind === 'nat-za' ? stable(lines, function (a, b) { return c.compare(b, a); })
+                               : stable(lines, function (a, b) { return c.compare(a, b); });
+    }
+    if (kind === 'num') {
+      return stable(lines, function (a, b) {
+        var na = leadNumber(a), nb = leadNumber(b);
+        if (na === null && nb === null) return 0;
+        if (na === null) return 1;
+        if (nb === null) return -1;
+        return na - nb;
+      });
+    }
+    if (kind === 'short') return stable(lines, function (a, b) { return charCount(a) - charCount(b); });
+    if (kind === 'long') return stable(lines, function (a, b) { return charCount(b) - charCount(a); });
+    throw new Error('Unknown sort order.');
+  }
+
+  function removeDuplicates(lines) {
+    var seen = new Set(), out = [];
+    lines.forEach(function (s) {
+      var key = ci.checked ? s.toLowerCase() : s;
+      if (!seen.has(key)) { seen.add(key); out.push(s); }
+    });
+    return out;
+  }
+
+  function run() {
+    var raw = input.value;
+    if (raw === '') {
+      output.value = '';
+      nIn.textContent = '0'; nOut.textContent = '0'; nGone.textContent = '0';
+      setStatus('Paste some lines above to sort them.', '');
+      return;
+    }
+    var lines = raw.replace(/\r?\n$/, '').split(/\r?\n/);
+    var total = lines.length;
+    try {
+      if (tr.checked) lines = lines.map(function (s) { return s.trim(); });
+      if (rm.checked) lines = lines.filter(function (s) { return s.trim() !== ''; });
+      lines = sortLines(lines, mode.value);
+      if (dd.checked) lines = removeDuplicates(lines);
+    } catch (e) {
+      setStatus('Could not sort the lines: ' + e.message, 'err');
+      return;
+    }
+    output.value = lines.join('\n');
+    nIn.textContent = String(total);
+    nOut.textContent = String(lines.length);
+    nGone.textContent = String(total - lines.length);
+    if (lines.length === 0) {
+      setStatus('All lines were removed by the current options.', 'err');
+    } else {
+      setStatus('Done: ' + mode.options[mode.selectedIndex].text + '.', 'ok');
+    }
+  }
+
+  input.addEventListener('input', run);
+  mode.addEventListener('change', run);
+  [ci, ea, tr, rm, dd].forEach(function (box) { box.addEventListener('change', run); });
+
+  $('copy').onclick = function () {
+    if (!output.value) { setStatus('Nothing to copy yet.', 'err'); return; }
+    navigator.clipboard.writeText(output.value).then(
+      function () { setStatus('Copied to clipboard.', 'ok'); },
+      function () { setStatus('Clipboard access was blocked. Select the output and copy it by hand.', 'err'); }
+    );
+  };
+
+  $('dl').onclick = function () {
+    if (!output.value) { setStatus('Nothing to download yet.', 'err'); return; }
+    var blob = new Blob([output.value + '\n'], { type: 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'sorted-lines.txt';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
+    setStatus('Download started.', 'ok');
+  };
+
+  $('clear').onclick = function () { input.value = ''; run(); };
+
+  run();
+})();
+</script>

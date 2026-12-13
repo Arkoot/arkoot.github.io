@@ -1,0 +1,181 @@
+<div class="tool">
+  <h3>Difference between two dates</h3>
+  <div class="row">
+    <label>Start date <input type="date" id="start"></label>
+    <label>End date <input type="date" id="end"></label>
+    <label><input type="checkbox" id="incl"> Include end date</label>
+    <button class="primary" id="copyDiff">Copy results</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="sDays">-</b><span>Total days</span></div>
+    <div class="stat"><b id="sWeeks">-</b><span>Weeks and days</span></div>
+    <div class="stat"><b id="sMonths">-</b><span>Months and days</span></div>
+    <div class="stat"><b id="sYmd">-</b><span>Years, months and days</span></div>
+    <div class="stat"><b id="sHours">-</b><span>Total hours</span></div>
+    <div class="stat"><b id="sMins">-</b><span>Total minutes</span></div>
+    <div class="stat"><b id="sWeekdays">-</b><span>Weekdays (Mon to Fri)</span></div>
+    <div class="stat"><b id="sWeekend">-</b><span>Weekend days (Sat and Sun)</span></div>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <h3>Add or subtract time</h3>
+  <div class="row">
+    <label>Start date <input type="date" id="addStart"></label>
+    <label>Operation <select id="op"><option value="add">Add</option><option value="sub">Subtract</option></select></label>
+    <label>Amount <input type="number" id="amt" min="0" step="1" value="30" style="max-width:110px"></label>
+    <label>Unit <select id="unit"><option value="days">days</option><option value="weeks">weeks</option><option value="months">months</option><option value="years">years</option></select></label>
+    <button class="primary" id="copyAdd">Copy result</button>
+  </div>
+  <div class="status" id="addStatus" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the date difference calculator</h2>
+<ol>
+  <li>Choose a <b>start date</b>. It is set to today when the page opens, and you can change it.</li>
+  <li>Choose an <b>end date</b>. The results appear as soon as both dates are valid. If the end date is earlier than the start date, the calculator swaps them and tells you so.</li>
+  <li>Tick <b>Include end date</b> if the last day should count as a full day. For example, 1 March to 10 March is 9 days apart, or 10 days when the end date is included.</li>
+  <li>Use the <b>Add or subtract time</b> panel to find the date that is a number of days, weeks, months or years away from a start date. The result shows the weekday as well.</li>
+</ol>
+
+<h2>What the results mean</h2>
+<p>Total days is the number of calendar days between the two dates. Weeks and days splits that total into full weeks plus the remaining days. Months and days uses the calendar rather than assuming every month has 30 days. The months figure is the largest whole number of calendar months that fits between the dates, and the days figure is what remains after that. When a target month is shorter than the start day, the last day of that month is used. Adding one month to 31 January therefore gives 28 or 29 February. Years, months and days shows the same span with the months grouped into years. Total hours and total minutes are the total days multiplied by 24 and by 1,440.</p>
+<p>Weekdays counts Monday to Friday and weekend days counts Saturday and Sunday, one day at a time through the range. Public holidays are not removed, because the calculator does not know which holidays apply to you.</p>
+
+<h2>Common uses and examples</h2>
+<ul>
+  <li>Counting the days until a deadline, a launch date or a holiday.</li>
+  <li>Working out how old a project, an invoice or a contract is, in days or in months.</li>
+  <li>Checking a notice period. For example, adding 30 days to 13 December 2026 gives 12 January 2027.</li>
+  <li>Estimating working days for a plan. The weekday count leaves out weekends, but you need to subtract any public holidays yourself.</li>
+</ul>
+
+<h2>Tips and pitfalls</h2>
+<ul>
+  <li>Check whether the end date should be counted. Without the option, the start day is counted and the end day is not. With it, both are counted, which adds one day to the total.</li>
+  <li>The calculation works on whole calendar dates in UTC, so daylight saving time changes do not add or remove an hour. Total hours always equals total days multiplied by 24.</li>
+  <li>Only dates are used. Times of day are not part of the calculation.</li>
+  <li>Adding months to a date near the end of a month can land on a different day than you expect. Check the result against your own calendar when a contract or legal deadline depends on it.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var DAY = 86400000;
+  var WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var STAT_IDS = ['sDays', 'sWeeks', 'sMonths', 'sYmd', 'sHours', 'sMins', 'sWeekdays', 'sWeekend'];
+  var STAT_LABELS = {
+    sDays: 'Total days', sWeeks: 'Weeks and days', sMonths: 'Months and days', sYmd: 'Years, months and days',
+    sHours: 'Total hours', sMins: 'Total minutes', sWeekdays: 'Weekdays', sWeekend: 'Weekend days'
+  };
+  var lastDiff = '', lastAdd = '';
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+  // m is a 1-based month number; day 0 of the next month is the last day of this one
+  function daysIn(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
+  function parseYMD(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+    if (!m) return null;
+    var y = +m[1], mo = +m[2], d = +m[3];
+    if (mo < 1 || mo > 12 || d < 1 || d > daysIn(y, mo)) return null;
+    return Date.UTC(y, mo - 1, d);
+  }
+  function fmt(ms) {
+    var d = new Date(ms);
+    return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+  }
+  function todayYMD() {
+    var t = new Date();
+    return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate());
+  }
+  function addMonths(ms, n) {
+    var d = new Date(ms), mo = d.getUTCMonth() + n;
+    var y = d.getUTCFullYear() + Math.floor(mo / 12), m = ((mo % 12) + 12) % 12;
+    return Date.UTC(y, m, Math.min(d.getUTCDate(), daysIn(y, m + 1)));
+  }
+  // Largest whole number of months from a to b (a <= b), plus the days left over.
+  function monthsAndDays(a, b) {
+    var A = new Date(a), B = new Date(b);
+    var months = (B.getUTCFullYear() - A.getUTCFullYear()) * 12 + (B.getUTCMonth() - A.getUTCMonth());
+    while (months > 0 && addMonths(a, months) > b) months--;
+    while (addMonths(a, months + 1) <= b) months++;
+    return { months: months, days: Math.round((b - addMonths(a, months)) / DAY) };
+  }
+  function setStatus(el, text, cls) { el.textContent = text; el.className = cls; }
+
+  function calcDiff() {
+    var sRaw = $('start').value, eRaw = $('end').value, out = $('status');
+    var s = parseYMD(sRaw), e = parseYMD(eRaw);
+    STAT_IDS.forEach(function (id) { $(id).textContent = '-'; });
+    lastDiff = '';
+    if (!s) return setStatus(out, sRaw ? 'Enter a valid start date.' : 'Pick a start date to begin.', sRaw ? 'status err' : 'status');
+    if (!e) return setStatus(out, eRaw ? 'Enter a valid end date.' : 'Choose an end date to see the difference.', eRaw ? 'status err' : 'status');
+
+    var swapped = e < s;
+    if (swapped) { var t = s; s = e; e = t; }
+    var incl = $('incl').checked;
+    var a = s, b = e + (incl ? DAY : 0); // b is exclusive
+    var total = Math.round((b - a) / DAY);
+    var md = monthsAndDays(a, b);
+    var years = Math.floor(md.months / 12), restMonths = md.months % 12;
+    var weekdays = 0, weekend = 0;
+    for (var x = a; x < b; x += DAY) {
+      var wd = new Date(x).getUTCDay();
+      if (wd === 0 || wd === 6) weekend++; else weekdays++;
+    }
+
+    $('sDays').textContent = total;
+    $('sWeeks').textContent = plural(Math.floor(total / 7), 'week') + ', ' + plural(total % 7, 'day');
+    $('sMonths').textContent = plural(md.months, 'month') + ', ' + plural(md.days, 'day');
+    $('sYmd').textContent = plural(years, 'year') + ', ' + plural(restMonths, 'month') + ', ' + plural(md.days, 'day');
+    $('sHours').textContent = total * 24;
+    $('sMins').textContent = total * 1440;
+    $('sWeekdays').textContent = weekdays;
+    $('sWeekend').textContent = weekend;
+
+    lastDiff = 'Start: ' + fmt(a) + '\nEnd: ' + fmt(e) + (incl ? ' (end date included)' : '') + '\n' +
+      STAT_IDS.map(function (id) { return STAT_LABELS[id] + ': ' + $(id).textContent; }).join('\n');
+    setStatus(out, (swapped ? 'The end date was before the start date, so the dates were swapped. ' : '') +
+      'Showing ' + fmt(a) + ' to ' + fmt(e) + (incl ? ' with the end date included.' : '.'), 'status ok');
+  }
+
+  function calcAdd() {
+    var sRaw = $('addStart').value, s = parseYMD(sRaw), out = $('addStatus');
+    var amtRaw = $('amt').value.trim();
+    lastAdd = '';
+    if (!s) return setStatus(out, sRaw ? 'Enter a valid start date.' : 'Pick a start date.', sRaw ? 'status err' : 'status');
+    if (amtRaw === '') return setStatus(out, 'Enter a whole number of days, weeks, months or years.', 'status');
+    if (!/^\d+$/.test(amtRaw) || +amtRaw > 100000) return setStatus(out, 'Enter a whole number from 0 to 100000.', 'status err');
+
+    var n = (+amtRaw) * ($('op').value === 'sub' ? -1 : 1), unit = $('unit').value, ms;
+    if (unit === 'days') ms = s + n * DAY;
+    else if (unit === 'weeks') ms = s + n * 7 * DAY;
+    else ms = addMonths(s, unit === 'years' ? n * 12 : n);
+
+    lastAdd = fmt(ms) + ' (' + WEEKDAYS[new Date(ms).getUTCDay()] + ')';
+    setStatus(out, 'Result: ' + lastAdd, 'status ok');
+  }
+
+  function copyText(text, out) {
+    if (!text) return setStatus(out, 'Nothing to copy yet.', 'status err');
+    if (!navigator.clipboard) return setStatus(out, 'Copying is not available in this browser.', 'status err');
+    navigator.clipboard.writeText(text).then(
+      function () { setStatus(out, 'Copied to the clipboard.', 'status ok'); },
+      function () { setStatus(out, 'The browser blocked copying.', 'status err'); }
+    );
+  }
+
+  function bind(id, fn) { $(id).addEventListener('input', fn); $(id).addEventListener('change', fn); }
+  bind('start', calcDiff); bind('end', calcDiff); bind('incl', calcDiff);
+  bind('addStart', calcAdd); bind('op', calcAdd); bind('amt', calcAdd); bind('unit', calcAdd);
+  $('copyDiff').onclick = function () { copyText(lastDiff, $('status')); };
+  $('copyAdd').onclick = function () { copyText(lastAdd, $('addStatus')); };
+
+  $('start').value = todayYMD();
+  $('addStart').value = todayYMD();
+  calcDiff();
+  calcAdd();
+})();
+</script>

@@ -1007,5 +1007,269 @@
         "a": "No. All calculations run in your browser, and nothing you enter is uploaded or stored."
       }
     ]
+  },
+  {
+    "slug": "bmi-calculator",
+    "name": "BMI Calculator",
+    "title": "BMI Calculator: Free Metric and Imperial BMI Check",
+    "description": "Free BMI calculator with metric and imperial units. See your BMI, WHO category and healthy weight range. Runs privately in your browser.",
+    "category": "Everyday",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is a healthy BMI?",
+        "a": "For most adults, a BMI from 18.5 to 24.9 falls in the WHO normal weight range. BMI is a screening measure, so it does not show on its own whether a person is healthy."
+      },
+      {
+        "q": "Is BMI accurate for everyone?",
+        "a": "No. BMI does not account for muscle mass, age, sex or ethnicity, so athletes and older adults can get misleading results. It is not used for children."
+      },
+      {
+        "q": "Can I enter my height in feet and pounds?",
+        "a": "Yes. Switch the Units menu to imperial to enter height in feet and inches and weight in pounds. The BMI is the same whichever unit system you use."
+      }
+    ]
+  },
+  {
+    "slug": "date-difference-calculator",
+    "name": "Date Difference Calculator",
+    "title": "Days Between Dates Calculator: Free Date Difference Tool",
+    "description": "Count the days between two dates, or add and subtract days, weeks, months or years. Free, private and runs in your browser.",
+    "category": "Everyday",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "How do I count the days between two dates?",
+        "a": "Enter the start and end dates above and the total days appear straight away. Tick Include end date if the last day should count as well."
+      },
+      {
+        "q": "Does the calculator count the end date?",
+        "a": "By default it does not, so 1 March to 10 March is 9 days. Tick Include end date to count it, which makes the same range 10 days."
+      },
+      {
+        "q": "How do I add 90 days to a date?",
+        "a": "Enter the start date in the add or subtract panel, choose Add, type 90 and pick days. The result date and its weekday appear immediately."
+      }
+    ]
+  },
+  {
+    "slug": "discount-calculator",
+    "name": "Discount Calculator",
+    "title": "Discount Calculator: Sale Price, Tax and Reverse",
+    "description": "Calculate sale price and amount saved from a discount, stack a second discount, add sales tax or work out an original price. Free, private, in your browser.",
+    "category": "Everyday",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "How do I calculate a sale price with a discount?",
+        "a": "Multiply the original price by (1 minus the discount percentage divided by 100). For example, 80 with a 25% discount is 80 x 0.75 = 60."
+      },
+      {
+        "q": "Is two 20% discounts the same as a 40% discount?",
+        "a": "No. The second discount applies to the already reduced price, so two 20% discounts together take off 36%, not 40%."
+      },
+      {
+        "q": "How do I find the original price from a sale price?",
+        "a": "Divide the price you paid by (1 minus the discount percentage divided by 100). Paying 60 after 25% off means the original price was 60 / 0.75 = 80."
+      }
+    ]
+  },
+  {
+    "slug": "emi-calculator",
+    "name": "Loan EMI Calculator",
+    "title": "Loan EMI Calculator with Amortization Schedule",
+    "description": "Free EMI calculator. Get your monthly EMI, total interest and total payment, plus a monthly or yearly amortization schedule. Runs in your browser.",
+    "category": "Calculators",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "How is EMI calculated?",
+        "a": "EMI equals P times r times (1 + r) to the power n, divided by ((1 + r) to the power n minus 1). P is the loan amount, r is the monthly interest rate and n is the number of monthly payments."
+      },
+      {
+        "q": "Does this EMI calculator include processing fees?",
+        "a": "No. It models only principal and interest on a fixed-rate loan, so processing fees, insurance and other lender charges are not included."
+      },
+      {
+        "q": "Can I copy the amortization schedule?",
+        "a": "Yes. Click Copy table as CSV to copy the monthly or yearly table you are viewing as comma-separated text for a spreadsheet."
+      }
+    ]
+  },
+  {
+    "slug": "remove-duplicate-lines",
+    "name": "Remove Duplicate Lines",
+    "title": "Remove Duplicate Lines Online - Free, Private Tool",
+    "description": "Remove duplicate lines from any text online for free. Case-insensitive matching, trimming, sorting and counts. Runs in your browser, nothing is uploaded.",
+    "category": "Text",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "How do I remove duplicate lines from a list?",
+        "a": "Paste your list with one item per line into the box. The duplicates are removed as you type, and you can copy or download the result."
+      },
+      {
+        "q": "Can I remove duplicates without caring about capital letters?",
+        "a": "Yes. Turn on the case-insensitive option, and lines that differ only in upper or lower case are treated as the same line."
+      },
+      {
+        "q": "Is my text uploaded when I remove duplicate lines?",
+        "a": "No. The tool runs entirely in your browser, so the text you paste is not sent to a server."
+      }
+    ]
+  },
+  {
+    "slug": "screen-resolution-list",
+    "name": "Common Screen Resolutions List",
+    "title": "Common Screen Resolutions List for Responsive Testing",
+    "description": "Free list of common screen resolutions for phones, tablets, laptops and CSS breakpoints. Search, filter and copy sizes. Runs privately in your browser.",
+    "category": "QA & Testing",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What screen sizes should I test for responsive design?",
+        "a": "Most teams test a small phone width around 375 pixels, a tablet width around 768 pixels and a desktop width between 1280 and 1920 pixels. Add the breakpoints your own stylesheet uses."
+      },
+      {
+        "q": "Are these sizes in CSS pixels or physical pixels?",
+        "a": "They are CSS pixels, the viewport size a browser reports to a page. Physical pixels can be higher because of device pixel ratio, and browser zoom changes the viewport too."
+      },
+      {
+        "q": "Why does the aspect ratio show as a fraction?",
+        "a": "The width and height are divided by their greatest common divisor, so 1920 by 1080 becomes 16/9. This shows the shape of the screen at a glance."
+      }
+    ]
+  },
+  {
+    "slug": "test-case-generator",
+    "name": "Test Case Template Generator",
+    "title": "Test Case Template Generator: Free, Private",
+    "description": "Build a test case template in your browser. Add, duplicate and remove cases, then copy as a Markdown table or CSV. Free, and nothing is uploaded.",
+    "category": "QA & Testing",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What should a good test case include?",
+        "a": "A good test case has one clear objective, numbered steps that anyone can follow, a stated expected result, and no dependency on other test cases."
+      },
+      {
+        "q": "Can I export test cases to a spreadsheet?",
+        "a": "Yes. Download CSV gives you a file that opens in Excel or Google Sheets, and Copy as CSV puts the same data on your clipboard."
+      },
+      {
+        "q": "Is my test data sent anywhere?",
+        "a": "No. The table is built and exported entirely in your browser, and nothing is uploaded to a server."
+      }
+    ]
+  },
+  {
+    "slug": "text-sorter",
+    "name": "Sort Lines Alphabetically",
+    "title": "Sort Lines Alphabetically Online, Free",
+    "description": "Sort lines A-Z, Z-A, naturally (item2 before item10), by length or at random. Remove duplicates and blank lines. Free, private, runs in your browser.",
+    "category": "Text",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is the difference between alphabetical and natural sort?",
+        "a": "Alphabetical sort compares characters one at a time, so item10 comes before item2. Natural sort reads runs of digits as whole numbers, so item2 comes before item10."
+      },
+      {
+        "q": "Is my text uploaded anywhere?",
+        "a": "No. Sorting runs entirely in your browser, and nothing you paste is sent to a server."
+      },
+      {
+        "q": "How do I remove duplicate lines?",
+        "a": "Tick Remove duplicates. The tool sorts the lines first, then keeps the first copy of each one. With Case-insensitive ticked, Apple and apple count as the same line."
+      }
+    ]
+  },
+  {
+    "slug": "tip-calculator",
+    "name": "Tip & Bill Split Calculator",
+    "title": "Tip Calculator and Bill Split: Free, Private, Online",
+    "description": "Free online tip calculator. Work out the tip, total and per-person share for any bill, with optional tax and round-up. Runs in your browser.",
+    "category": "Everyday",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "How do I calculate a tip on a bill?",
+        "a": "Multiply the bill amount by the tip percentage and divide by 100. For example, a 50.00 bill with a 20 percent tip gives a tip of 10.00."
+      },
+      {
+        "q": "How do I split a bill between several people?",
+        "a": "Enter the number of people and the calculator divides the total and the tip evenly. Turn on round-up if you want each share rounded to a whole number."
+      },
+      {
+        "q": "Should the tip be calculated before or after tax?",
+        "a": "It depends on local custom and personal preference. This calculator lets you choose either by entering the tax amount and ticking the pre-tax option."
+      }
+    ]
+  },
+  {
+    "slug": "unit-converter",
+    "name": "Unit Converter",
+    "title": "Free Unit Converter: Length, Weight, Volume, Temperature",
+    "description": "Convert length, weight, temperature, volume, area, speed, time, data, pressure and energy units. Free, private and runs in your browser.",
+    "category": "Converters",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "How do I convert between units?",
+        "a": "Choose a category, pick the from and to units, and type a value. The result updates as you type, and the table shows the value in every unit of the category."
+      },
+      {
+        "q": "Are the conversions exact?",
+        "a": "Most factors are exact definitions, such as 1 inch = 2.54 cm. Results are shown to eight significant digits."
+      },
+      {
+        "q": "Does this converter upload my numbers?",
+        "a": "No. All calculations run in your browser with plain JavaScript, so nothing you type is sent to a server."
+      }
+    ]
+  },
+  {
+    "slug": "user-agent-parser",
+    "name": "User Agent Parser",
+    "title": "User Agent Parser - Browser, OS and Device",
+    "description": "Free user agent parser: paste a UA string to see the browser, rendering engine, OS, device type and CPU architecture. Runs in your browser, nothing uploaded.",
+    "category": "QA & Testing",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is a user agent string?",
+        "a": "A user agent string is a line of text that a browser or bot sends with each web request to identify itself. It usually names the browser, its version, the operating system and sometimes the device."
+      },
+      {
+        "q": "Can a user agent parser be trusted?",
+        "a": "Not completely. Any client can send any user agent string, and Chrome and other browsers now freeze parts of it, so the results are best guesses."
+      },
+      {
+        "q": "How do I find my own user agent string?",
+        "a": "Click Use my browser to load the string of the browser you are using now. You can also type navigator.userAgent in the browser developer console to see it."
+      }
+    ]
+  },
+  {
+    "slug": "html-formatter",
+    "name": "HTML Formatter & Beautifier",
+    "title": "HTML Beautifier and Minifier - Free Online Tool",
+    "description": "Beautify and minify HTML in your browser. Choose 2 or 4 spaces or tabs, strip comments, and see the size saved. Free and private, nothing is uploaded.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "Is my HTML uploaded anywhere?",
+        "a": "No. Beautifying and minifying run entirely in your browser, and the HTML is never sent to a server. The markup is read as text and never rendered or run."
+      },
+      {
+        "q": "What is the difference between beautify and minify?",
+        "a": "Beautify adds line breaks and indentation so the markup is easy to read. Minify removes whitespace between tags and strips comments so the file is smaller."
+      },
+      {
+        "q": "Does the formatter change my attributes or script code?",
+        "a": "Attributes are kept exactly as written. Pre and textarea content is copied unchanged, and script or style code is only re-indented by its base indent."
+      }
+    ]
   }
 ]

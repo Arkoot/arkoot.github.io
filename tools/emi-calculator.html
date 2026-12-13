@@ -1,0 +1,210 @@
+<div class="tool">
+  <div class="row">
+    <label for="amount">Loan amount</label>
+    <input type="number" id="amount" min="0" step="any" placeholder="e.g. 500000" style="max-width:220px">
+  </div>
+  <div class="row">
+    <label for="rate">Annual interest rate (%)</label>
+    <input type="number" id="rate" min="0" max="100" step="any" placeholder="e.g. 8.5" style="max-width:220px">
+  </div>
+  <div class="row">
+    <label for="tenure">Tenure</label>
+    <input type="number" id="tenure" min="1" step="1" placeholder="e.g. 20" style="max-width:120px">
+    <select id="tenureUnit">
+      <option value="years" selected>years</option>
+      <option value="months">months</option>
+    </select>
+  </div>
+  <div class="row">
+    <label for="view">Schedule view</label>
+    <select id="view">
+      <option value="first12" selected>Monthly: first 12 months</option>
+      <option value="all">Monthly: all months</option>
+      <option value="yearly">Yearly summary</option>
+    </select>
+    <button class="primary" id="copyBtn">Copy table as CSV</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="emiOut">-</b><span>Monthly EMI</span></div>
+    <div class="stat"><b id="intOut">-</b><span>Total interest</span></div>
+    <div class="stat"><b id="totalOut">-</b><span>Total payment</span></div>
+    <div class="stat"><b id="monthsOut">-</b><span>Number of months</span></div>
+  </div>
+
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div id="tableWrap" style="overflow-x:auto"></div>
+</div>
+
+<section class="content">
+<h2>How to use the EMI calculator</h2>
+<p>Enter the loan amount, the annual interest rate as a percentage and the tenure. Choose whether the tenure is in years or months. The monthly EMI, total interest and total payment update as you type. Use the schedule view menu to show the first 12 months, every month, or a yearly summary. Click <b>Copy table as CSV</b> to copy whichever table you are looking at, ready to paste into a spreadsheet.</p>
+
+<h2>How the EMI is calculated</h2>
+<p>The monthly EMI uses the standard reducing-balance formula: P times r times (1 + r) to the power n, divided by ((1 + r) to the power n minus 1). Here P is the loan amount, r is the annual rate divided by 12 and by 100, and n is the number of monthly payments. Each month, interest is charged on the outstanding balance and the rest of the EMI reduces the principal. Early payments are mostly interest and later payments are mostly principal. If the interest rate is zero, the EMI is simply the loan amount divided by the number of months. The last payment is adjusted by a few cents so the balance reaches exactly zero.</p>
+
+<h2>Common uses</h2>
+<p>Use the calculator to compare home, car, personal and education loans before you apply. Change one input at a time to see how a longer tenure lowers the EMI but increases the total interest you pay. The yearly summary is useful when you want to know how much of your repayments goes to principal in each year, and what balance remains at the end of a given year. If you plan to make extra payments, check the balance column for the month you expect to pay, because this tool does not model prepayments itself.</p>
+
+<h2>Tips and pitfalls</h2>
+<p>This calculator assumes a fixed interest rate for the whole tenure, so a floating-rate loan will produce different payments over time. Remember that lenders often add processing fees, insurance and other charges that are not included here. Tenure is limited to 40 years. The figures are estimates only, so confirm the final EMI, fees and payment schedule with your lender before you sign any agreement.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var MAX_MONTHS = 480;
+  var last = null;
+
+  function fmt(x) {
+    return x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function status(msg, cls) {
+    var s = $('status');
+    s.textContent = msg;
+    s.className = cls;
+  }
+
+  function readInputs() {
+    var a = $('amount').value.trim(), r = $('rate').value.trim(), t = $('tenure').value.trim();
+    if (a === '' || r === '' || t === '') return { hint: true };
+    var P = Number(a), R = Number(r), T = Number(t);
+    if (!isFinite(P) || P <= 0) return { error: 'Loan amount must be greater than 0.' };
+    if (!isFinite(R) || R < 0 || R > 100) return { error: 'Interest rate must be between 0 and 100.' };
+    if (!isFinite(T) || T < 1 || Math.floor(T) !== T) return { error: 'Tenure must be a whole number of at least 1.' };
+    var n = $('tenureUnit').value === 'years' ? T * 12 : T;
+    if (n > MAX_MONTHS) return { error: 'Tenure cannot be more than 40 years.' };
+    return { P: P, R: R, n: n };
+  }
+
+  function buildSchedule(P, R, n) {
+    var r = R / 12 / 100, emi, bal = P, rows = [], m, interest, principal, pay, totalPay = 0, totalInt = 0;
+    if (r === 0) {
+      emi = P / n;
+    } else {
+      var f = Math.pow(1 + r, n);
+      emi = P * r * f / (f - 1);
+    }
+    for (m = 1; m <= n; m++) {
+      interest = bal * r;
+      pay = emi;
+      principal = pay - interest;
+      if (m === n) {
+        principal = bal;
+        pay = principal + interest;
+      }
+      bal = (m === n) ? 0 : bal - principal;
+      totalPay += pay;
+      totalInt += interest;
+      rows.push([m, pay, interest, principal, bal]);
+    }
+    return { emi: emi, rows: rows, totalPay: totalPay, totalInt: totalInt };
+  }
+
+  function yearly(rows) {
+    var out = [], i, y, cur = null;
+    for (i = 0; i < rows.length; i++) {
+      y = Math.ceil(rows[i][0] / 12);
+      if (!cur || cur[0] !== y) {
+        cur = [y, 0, 0, 0, 0];
+        out.push(cur);
+      }
+      cur[1] += rows[i][1];
+      cur[2] += rows[i][2];
+      cur[3] += rows[i][3];
+      cur[4] = rows[i][4];
+    }
+    return out;
+  }
+
+  function renderTable(head, rows) {
+    var wrap = $('tableWrap');
+    wrap.textContent = '';
+    if (!rows.length) return;
+    var t = document.createElement('table'), thead = document.createElement('thead'), tbody = document.createElement('tbody');
+    var tr = document.createElement('tr'), i, j, cell;
+    for (j = 0; j < head.length; j++) {
+      cell = document.createElement('th');
+      cell.textContent = head[j];
+      tr.appendChild(cell);
+    }
+    thead.appendChild(tr);
+    t.appendChild(thead);
+    for (i = 0; i < rows.length; i++) {
+      tr = document.createElement('tr');
+      for (j = 0; j < rows[i].length; j++) {
+        cell = document.createElement('td');
+        cell.textContent = (j === 0) ? String(rows[i][j]) : fmt(rows[i][j]);
+        tr.appendChild(cell);
+      }
+      tbody.appendChild(tr);
+    }
+    t.appendChild(tbody);
+    wrap.appendChild(t);
+  }
+
+  function clearResults() {
+    ['emiOut', 'intOut', 'totalOut', 'monthsOut'].forEach(function (id) { $(id).textContent = '-'; });
+    renderTable([], []);
+    last = null;
+  }
+
+  function render() {
+    var inp = readInputs();
+    if (inp.hint) {
+      clearResults();
+      status('Enter the loan amount, interest rate and tenure to see the results.', 'status');
+      return;
+    }
+    if (inp.error) {
+      clearResults();
+      status(inp.error, 'status err');
+      return;
+    }
+    var s = buildSchedule(inp.P, inp.R, inp.n);
+    $('emiOut').textContent = fmt(s.emi);
+    $('intOut').textContent = fmt(s.totalInt);
+    $('totalOut').textContent = fmt(s.totalPay);
+    $('monthsOut').textContent = String(inp.n);
+    var view = $('view').value, head, rows;
+    if (view === 'yearly') {
+      head = ['Year', 'Total paid', 'Interest', 'Principal', 'Closing balance'];
+      rows = yearly(s.rows);
+    } else {
+      head = ['Month', 'EMI', 'Interest', 'Principal', 'Balance'];
+      rows = (view === 'first12') ? s.rows.slice(0, 12) : s.rows;
+    }
+    last = { head: head, rows: rows };
+    renderTable(head, rows);
+    status('Schedule ready: ' + inp.n + ' monthly payments.', 'status ok');
+  }
+
+  function toCsv() {
+    var lines = [last.head.join(',')];
+    last.rows.forEach(function (row) {
+      lines.push(row.map(function (v, j) { return (j === 0) ? String(v) : v.toFixed(2); }).join(','));
+    });
+    return lines.join('\n');
+  }
+
+  $('copyBtn').onclick = function () {
+    if (!last) {
+      status('Nothing to copy yet. Enter valid inputs first.', 'status err');
+      return;
+    }
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      status('Clipboard is not available in this browser.', 'status err');
+      return;
+    }
+    navigator.clipboard.writeText(toCsv()).then(
+      function () { status('Table copied as CSV.', 'status ok'); },
+      function () { status('Could not copy. Select the table and copy it manually.', 'status err'); }
+    );
+  };
+
+  ['amount', 'rate', 'tenure'].forEach(function (id) { $(id).addEventListener('input', render); });
+  ['tenureUnit', 'view'].forEach(function (id) { $(id).addEventListener('change', render); });
+  render();
+})();
+</script>

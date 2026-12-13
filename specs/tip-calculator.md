@@ -1,0 +1,2 @@
+slug: tip-calculator | name: Tip & Bill Split Calculator | category: Everyday | keyword: tip calculator | ref: tools/unix-timestamp-converter.html
+Brief: bill amount, tip % (quick buttons 10, 15, 18, 20, 25 plus custom), number of people, optional round-up per person toggle. Outputs tip amount, total, per-person total and per-person tip; with round-up show the adjusted tip. Option 'tip on pre-tax amount' with a tax amount input. Currency-neutral. Prose: tipping norms vary by country (be careful and general, do not claim specific rules).

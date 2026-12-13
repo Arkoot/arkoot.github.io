@@ -1,0 +1,316 @@
+<div class="tool">
+  <label for="in">Paste your HTML</label>
+  <textarea id="in" spellcheck="false" placeholder="&lt;div class=&quot;card&quot;&gt;&lt;p&gt;Hello &lt;b&gt;world&lt;/b&gt;&lt;/p&gt;&lt;/div&gt;"></textarea>
+  <div class="row">
+    <button class="primary" id="fmt">Beautify</button>
+    <button id="min">Minify</button>
+    <label for="indent">Indent</label>
+    <select id="indent"><option value="2">2 spaces</option><option value="4">4 spaces</option><option value="tab">Tab</option></select>
+    <label><input type="checkbox" id="keepcond"> Keep conditional comments</label>
+  </div>
+  <div class="row">
+    <button id="copy">Copy</button>
+    <button id="clear">Clear</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="size-in">0 B</b><span>before</span></div>
+    <div class="stat"><b id="size-out">0 B</b><span>after</span></div>
+    <div class="stat"><b id="size-save">0%</b><span>saved</span></div>
+  </div>
+  <label for="out">Result</label>
+  <textarea id="out" spellcheck="false" readonly></textarea>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the HTML formatter</h2>
+<ol>
+  <li>Paste your HTML into the input box. It can be a full page, a template fragment or a snippet copied from a content management system.</li>
+  <li>Choose an indent size (2 spaces, 4 spaces or a tab) for the beautified result.</li>
+  <li>Click <b>Beautify</b> to put each block-level element on its own indented line, or <b>Minify</b> to remove unnecessary whitespace and comments.</li>
+  <li>Compare the before and after sizes, then click <b>Copy</b> to copy the result or <b>Clear</b> to start again.</li>
+</ol>
+
+<h2>What the beautifier and minifier do</h2>
+<p>The tool reads your markup as plain text and splits it into tags, text, comments and the doctype. It never loads the markup into a page, so nothing you paste is rendered, run or sent anywhere. Beautify starts a new line for each block-level element such as a div, section, p, ul or li, and indents its children. Inline elements such as a, span, b, em and code stay on the same line as the text around them, so a sentence with a link in it is not broken into pieces. Short blocks that contain only inline content are kept on a single line.</p>
+<p>Minify does the reverse. It removes whitespace between tags, collapses runs of spaces inside text and drops HTML comments. If you need to keep conditional comments for older Internet Explorer builds, tick the option before minifying and they are kept. Attributes are preserved exactly as you wrote them in both modes, including their quoting and order.</p>
+<p>Some content is left alone. The inside of pre and textarea elements is copied unchanged, because whitespace there is part of what is displayed. Script and style contents are only re-indented by the base indent of their tag, so the code itself is not changed.</p>
+
+<h2>Common uses</h2>
+<p>Developers use the formatter to read minified markup from a build or a copied page source, to review a template before committing it, or to tidy a snippet before sharing it in a bug report or a forum post. Minifying is useful when you want to measure how much whitespace and comments add to a page, or when you need a compact one-line version of a small embed code. Writing a clean, indented structure also makes HTML easier to compare in a code review, because changes show up line by line.</p>
+
+<h2>Tips and pitfalls</h2>
+<p>Keep a copy of the original file before you replace it with the output. Beautifying changes whitespace, which browsers mostly ignore, but spaces between inline words can matter when you check layout closely. Minifying removes comments, so do not minify a file that depends on comments for a build tool, a template marker or a server-side include. If the tool reports an unmatched closing tag, look for a missing opening tag or a typo in a tag name. Unclosed tags such as p and li are normal in HTML, so they are not flagged; they are written back exactly as they were.</p>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in');
+  var output = document.getElementById('out');
+  var status = document.getElementById('status');
+  var indentSel = document.getElementById('indent');
+  var keepCond = document.getElementById('keepcond');
+  var sizeIn = document.getElementById('size-in');
+  var sizeOut = document.getElementById('size-out');
+  var sizeSave = document.getElementById('size-save');
+  var ind = '  ';
+
+  function say(msg, ok) {
+    status.textContent = msg;
+    status.className = 'status ' + (ok ? 'ok' : 'err');
+  }
+  function setOf(list) {
+    var o = Object.create(null);
+    list.split(' ').forEach(function (x) { o[x] = true; });
+    return o;
+  }
+  var INLINE = setOf('a abbr b bdi bdo br button cite code data dfn em font i img input kbd label mark q s samp select small span strong sub sup textarea time u var wbr');
+  var VOID = setOf('area base br col embed hr img input link meta param source track wbr');
+  var RAW = setOf('pre textarea script style');
+
+  function bytes(s) { return new TextEncoder().encode(s).length; }
+  function showStats(a, b) {
+    sizeIn.textContent = a + ' B';
+    sizeOut.textContent = b + ' B';
+    sizeSave.textContent = a ? Math.round((a - b) / a * 100) + '%' : '0%';
+  }
+
+  function tokenize(src) {
+    var toks = [], i = 0, n = src.length;
+    while (i < n) {
+      var c = src.charAt(i), nx = src.charAt(i + 1);
+      if (c === '<') {
+        if (src.substr(i, 4) === '<!' + '--') {
+          var ce = src.indexOf('-->', i + 4);
+          var cend = ce < 0 ? n : ce + 3;
+          toks.push({ k: 'comment', v: src.slice(i, cend) });
+          i = cend;
+          continue;
+        }
+        if (nx === '!' || nx === '?') {
+          var de = src.indexOf('>', i);
+          var dend = de < 0 ? n : de + 1;
+          toks.push({ k: 'doctype', v: src.slice(i, dend) });
+          i = dend;
+          continue;
+        }
+        if (/[a-zA-Z\/]/.test(nx)) {
+          var j = i + 1, q = '';
+          while (j < n) {
+            var ch = src.charAt(j);
+            if (q) { if (ch === q) q = ''; }
+            else if (ch === '"' || ch === "'") { q = ch; }
+            else if (ch === '>') { break; }
+            j++;
+          }
+          var raw = src.slice(i, Math.min(j + 1, n));
+          var m = /^<(\/?)([a-zA-Z][^\s\/>]*)/.exec(raw);
+          if (m) {
+            var tok = { k: m[1] ? 'close' : 'open', v: raw, name: m[2].toLowerCase(), selfClose: /\/>$/.test(raw) };
+            toks.push(tok);
+            i = j + 1;
+            if (tok.k === 'open' && !tok.selfClose && RAW[tok.name]) {
+              var re = new RegExp('</' + tok.name + '[\\s/>]', 'ig');
+              re.lastIndex = i;
+              var mt = re.exec(src);
+              var rend = mt ? mt.index : n;
+              if (rend > i) { toks.push({ k: 'rawtext', v: src.slice(i, rend) }); }
+              i = rend;
+            }
+            continue;
+          }
+        }
+      }
+      var t = i + 1;
+      while (t < n) {
+        if (src.charAt(t) === '<' && /[a-zA-Z\/!?]/.test(src.charAt(t + 1))) { break; }
+        t++;
+      }
+      toks.push({ k: 'text', v: src.slice(i, t) });
+      i = t;
+    }
+    return toks;
+  }
+
+  function parse(src) {
+    var toks = tokenize(src);
+    var root = { k: 'root', children: [] };
+    var stack = [root];
+    var stray = 0;
+    toks.forEach(function (t) {
+      var top = stack[stack.length - 1];
+      if (t.k === 'open') {
+        var el = { k: 'el', name: t.name, open: t.v, close: null, children: [], isVoid: t.selfClose || VOID[t.name] === true };
+        top.children.push(el);
+        if (!el.isVoid) { stack.push(el); }
+      } else if (t.k === 'close') {
+        var idx = -1, i;
+        for (i = stack.length - 1; i > 0; i--) {
+          if (stack[i].name === t.name) { idx = i; break; }
+        }
+        if (idx < 0) { stray++; return; }
+        stack.length = idx + 1;
+        stack[idx].close = t.v;
+        stack.pop();
+      } else {
+        top.children.push(t);
+      }
+    });
+    return { root: root, stray: stray };
+  }
+
+  function isBlock(n) { return n.k === 'el' && !INLINE[n.name]; }
+
+  function verbatim(el) {
+    return el.open + el.children.map(function (c) { return c.v; }).join('') + (el.close || '');
+  }
+
+  function inl(n) {
+    if (n.k === 'text') { return n.v.replace(/\s+/g, ' '); }
+    if (n.k === 'el') {
+      if (RAW[n.name]) { return verbatim(n); }
+      return n.open + n.children.map(inl).join('') + (n.close || '');
+    }
+    return n.v;
+  }
+
+  function runStr(nodes) {
+    var s = nodes.map(inl).join('');
+    if (!/<(textarea|pre)[\s>]/i.test(s)) { s = s.replace(/ {2,}/g, ' '); }
+    return s.trim();
+  }
+
+  function blockLines(el, depth) {
+    var pad = ind.repeat(depth);
+    if (el.isVoid) { return [pad + el.open]; }
+    if (el.name === 'pre') { return [pad + verbatim(el)]; }
+    if (el.name === 'script' || el.name === 'style') {
+      var body = el.children.map(function (c) { return c.v; }).join('').replace(/\r\n?/g, '\n');
+      body = body.replace(/^\s*\n/, '').replace(/\s+$/, '');
+      if (!body.trim()) { return [pad + el.open + (el.close || '')]; }
+      var lines = body.split('\n'), min = Infinity;
+      lines.forEach(function (l) {
+        if (l.trim()) { min = Math.min(min, /^[ \t]*/.exec(l)[0].length); }
+      });
+      var inner = ind.repeat(depth + 1);
+      var out = [pad + el.open];
+      lines.forEach(function (l) { out.push(l.trim() ? inner + l.slice(min) : ''); });
+      if (el.close) { out.push(pad + el.close); }
+      return out;
+    }
+    if (!el.children.length) { return [pad + el.open + (el.close || '')]; }
+    var allInline = el.children.every(function (c) {
+      return !isBlock(c) && c.k !== 'doctype' && c.k !== 'comment';
+    });
+    if (allInline) {
+      var one = pad + el.open + runStr(el.children) + (el.close || '');
+      if (one.length <= 100 && one.indexOf('\n') < 0) { return [one]; }
+    }
+    var result = [pad + el.open].concat(fmt(el.children, depth + 1));
+    if (el.close) { result.push(pad + el.close); }
+    return result;
+  }
+
+  function fmt(nodes, depth) {
+    var pad = ind.repeat(depth), lines = [], run = [];
+    function flush() {
+      var s = runStr(run);
+      run = [];
+      if (s) { lines.push(pad + s); }
+    }
+    nodes.forEach(function (n) {
+      if (isBlock(n)) {
+        flush();
+        blockLines(n, depth).forEach(function (l) { lines.push(l); });
+      } else if (n.k === 'comment' || n.k === 'doctype') {
+        flush();
+        lines.push(pad + n.v);
+      } else {
+        run.push(n);
+      }
+    });
+    flush();
+    return lines;
+  }
+
+  function beautify(src) {
+    var tree = parse(src);
+    return { text: fmt(tree.root.children, 0).join('\n'), stray: tree.stray };
+  }
+
+  function isCond(v) { return /^<!--\[if/i.test(v) || /<!\[endif\]-->$/i.test(v); }
+
+  function mini(nodes, keep, parentBlock) {
+    var arr = nodes.filter(function (n) {
+      return !(n.k === 'comment' && !(keep && isCond(n.v)));
+    });
+    function edge(n) {
+      if (!n) { return parentBlock; }
+      return n.k === 'doctype' || (n.k === 'el' && isBlock(n));
+    }
+    var out = '';
+    arr.forEach(function (n, idx) {
+      var prev = arr[idx - 1], next = arr[idx + 1];
+      if (n.k === 'text') {
+        var s = n.v.replace(/\s+/g, ' ');
+        if (!s.trim()) {
+          s = (edge(prev) || edge(next) || /\s$/.test(out)) ? '' : ' ';
+        } else {
+          if (s.charAt(0) === ' ' && (edge(prev) || /\s$/.test(out))) { s = s.slice(1); }
+          if (s.charAt(s.length - 1) === ' ' && edge(next)) { s = s.slice(0, -1); }
+        }
+        out += s;
+      } else if (n.k === 'el') {
+        if (n.name === 'pre' || n.name === 'textarea') { out += verbatim(n); }
+        else if (n.isVoid) { out += n.open; }
+        else { out += n.open + mini(n.children, keep, isBlock(n)) + (n.close || ''); }
+      } else {
+        out += n.v;
+      }
+    });
+    return out;
+  }
+
+  function minify(src, keep) {
+    var tree = parse(src);
+    return { text: mini(tree.root.children, keep, true), stray: tree.stray };
+  }
+
+  function run(mode) {
+    var src = input.value;
+    if (!src.trim()) {
+      output.value = '';
+      showStats(0, 0);
+      say('Paste some HTML first.', false);
+      return;
+    }
+    ind = indentSel.value === 'tab' ? '\t' : ' '.repeat(+indentSel.value);
+    var res = mode === 'min' ? minify(src, keepCond.checked) : beautify(src);
+    output.value = res.text;
+    showStats(bytes(src), bytes(res.text));
+    if (res.stray) {
+      say('Done, but ' + res.stray + ' unmatched closing tag' + (res.stray > 1 ? 's were' : ' was') + ' ignored. Check the result.', false);
+    } else {
+      say(mode === 'min' ? 'Minified.' : 'Beautified.', true);
+    }
+  }
+
+  document.getElementById('fmt').onclick = function () { run('beautify'); };
+  document.getElementById('min').onclick = function () { run('min'); };
+  document.getElementById('copy').onclick = function () {
+    if (!output.value) { say('Nothing to copy yet. Run Beautify or Minify first.', false); return; }
+    navigator.clipboard.writeText(output.value).then(function () {
+      say('Copied to clipboard.', true);
+    }, function () {
+      say('Copy failed. Select the result and copy it manually.', false);
+    });
+  };
+  document.getElementById('clear').onclick = function () {
+    input.value = '';
+    output.value = '';
+    showStats(0, 0);
+    say('', true);
+  };
+  showStats(0, 0);
+})();
+</script>

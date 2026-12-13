@@ -1,0 +1,235 @@
+<div class="tool">
+  <div class="row">
+    <button class="primary" id="addRow">Add row</button>
+    <button id="sample" data-sample='[{"title":"Login with valid credentials","pre":"User account exists and is active","steps":"1. Open the login page\n2. Enter a valid email and password\n3. Click Sign in","expected":"User lands on the dashboard and sees their name","priority":"High","type":"Smoke"},{"title":"Login rejects a wrong password","pre":"User account exists and is active","steps":"1. Open the login page\n2. Enter a valid email and a wrong password\n3. Click Sign in","expected":"Error message says the credentials are invalid and the user stays on the login page","priority":"High","type":"Negative"},{"title":"Password field masks input","pre":"Login page is open","steps":"1. Click in the password field\n2. Type any characters","expected":"Typed characters appear as dots or asterisks","priority":"Low","type":"UI"}]'>Load sample</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="count">0</b><span>test cases</span></div>
+  </div>
+
+  <div>
+    <table id="cases">
+      <thead>
+        <tr><th>ID</th><th>Title</th><th>Preconditions</th><th>Steps</th><th>Expected result</th><th>Priority</th><th>Type</th><th>Actions</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <div class="row">
+    <button class="primary" id="copyMd">Copy as Markdown table</button>
+    <button id="copyCsv">Copy as CSV</button>
+    <button id="dlCsv">Download CSV</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to build a test case template</h2>
+<ol>
+  <li>Click <b>Add row</b> for each test case. IDs such as TC-001 are numbered for you and renumber when rows change.</li>
+  <li>Fill in the title, preconditions, steps, expected result, priority and type. Steps can span several lines.</li>
+  <li>Use <b>Duplicate</b> to copy a similar case and change only what differs, or <b>Remove</b> to delete a row.</li>
+  <li>Click <b>Load sample</b> to add three example cases and see how a finished table looks. Sample rows are appended, so existing rows are kept.</li>
+  <li>Copy the table as Markdown for a wiki or ticket, or as CSV for a spreadsheet, or download the CSV file directly.</li>
+</ol>
+
+<h2>What makes a good test case</h2>
+<p>A test case is a short, repeatable check of one behavior. Each case should have one clear objective, so a failure points to one problem. The title should say what is being checked, for example "Login rejects a wrong password". Preconditions describe the state the tester must set up first, such as a user account that exists. Steps are numbered actions that someone who has never seen the feature can follow. The expected result states exactly what the system should show or do, so the tester can decide pass or fail without guessing.</p>
+
+<h2>Priority and type columns</h2>
+<p>Priority tells the team which cases to run first when time is short. High priority usually covers core flows such as sign-in, payment or data saving. Type describes the kind of check. Smoke tests are a quick pass over the main functions after a build. Regression tests confirm that old behavior still works after a change. Negative tests use invalid input on purpose, and boundary tests check values at the edges of an allowed range. UI tests cover layout, text and visual details.</p>
+
+<h2>Tips for keeping cases independent</h2>
+<p>Write each case so it can run on its own, in any order. Do not rely on a previous case to create data unless you list that dependency in the preconditions. Avoid vague steps such as "check the page works", and avoid combining several checks into one expected result. When a case is hard to write in a few lines, it often covers too much and should be split. Review the table with a colleague before a release, and remove cases that no longer match the product.</p>
+</section>
+
+<script>
+(function () {
+  var tbody = document.getElementById('rows');
+  var status = document.getElementById('status');
+  var countEl = document.getElementById('count');
+  var HEAD = ['ID', 'Title', 'Preconditions', 'Steps', 'Expected result', 'Priority', 'Type'];
+  var KEYS = ['id', 'title', 'pre', 'steps', 'expected', 'priority', 'type'];
+  var FIELDS = ['title', 'pre', 'steps', 'expected', 'priority', 'type'];
+  var PRIORITIES = ['High', 'Medium', 'Low'];
+  var TYPES = ['Functional', 'Regression', 'Smoke', 'Negative', 'Boundary', 'UI'];
+  var HINT = 'No test cases yet. Click Add row or Load sample.';
+
+  function say(msg, ok) {
+    status.textContent = msg;
+    status.className = ok === undefined ? 'status' : 'status ' + (ok ? 'ok' : 'err');
+  }
+
+  function el(tag, props) {
+    var node = document.createElement(tag);
+    if (props) Object.keys(props).forEach(function (k) { node[k] = props[k]; });
+    return node;
+  }
+
+  function control(field, value) {
+    var node;
+    if (field === 'priority' || field === 'type') {
+      node = el('select');
+      (field === 'priority' ? PRIORITIES : TYPES).forEach(function (opt) {
+        var o = el('option', { value: opt, textContent: opt });
+        if (opt === value) o.selected = true;
+        node.appendChild(o);
+      });
+    } else if (field === 'title') {
+      node = el('input', { type: 'text', value: value || '' });
+    } else {
+      node = el('textarea', { value: value || '', rows: 3 });
+    }
+    node.dataset.f = field;
+    node.setAttribute('aria-label', field);
+    return node;
+  }
+
+  function readRow(tr) {
+    var data = {};
+    FIELDS.forEach(function (f) {
+      var c = tr.querySelector('[data-f="' + f + '"]');
+      data[f] = c ? c.value : '';
+    });
+    return data;
+  }
+
+  function makeRow(data) {
+    data = data || {};
+    var tr = el('tr');
+    tr.appendChild(el('td', { textContent: '' }));
+    FIELDS.forEach(function (f) {
+      var td = el('td');
+      td.appendChild(control(f, data[f]));
+      tr.appendChild(td);
+    });
+    var actions = el('td');
+    var dup = el('button', { textContent: 'Duplicate', type: 'button' });
+    var del = el('button', { textContent: 'Remove', type: 'button' });
+    dup.onclick = function () {
+      tbody.insertBefore(makeRow(readRow(tr)), tr.nextSibling);
+      renumber();
+      say('Row duplicated.', true);
+    };
+    del.onclick = function () {
+      tr.parentNode.removeChild(tr);
+      renumber();
+      say(tbody.children.length ? 'Row removed.' : HINT, tbody.children.length ? true : undefined);
+    };
+    actions.appendChild(dup);
+    actions.appendChild(del);
+    tr.appendChild(actions);
+    return tr;
+  }
+
+  function pad(n) {
+    var s = String(n);
+    while (s.length < 3) s = '0' + s;
+    return s;
+  }
+
+  function renumber() {
+    Array.prototype.forEach.call(tbody.children, function (tr, i) {
+      tr.firstChild.textContent = 'TC-' + pad(i + 1);
+    });
+    countEl.textContent = tbody.children.length;
+  }
+
+  function collect() {
+    var list = Array.prototype.map.call(tbody.children, function (tr) {
+      var d = readRow(tr);
+      d.id = tr.firstChild.textContent;
+      return d;
+    });
+    if (!list.length) {
+      say('Add at least one test case first.', false);
+      return null;
+    }
+    return list;
+  }
+
+  function mdCell(v) {
+    return String(v == null ? '' : v).trim().replace(/\|/g, '\\|').replace(/\r\n|\r|\n/g, '<br>');
+  }
+
+  function csvCell(v) {
+    var s = String(v == null ? '' : v);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  function toMarkdown(list) {
+    var lines = ['| ' + HEAD.join(' | ') + ' |', '| ' + HEAD.map(function () { return '---'; }).join(' | ') + ' |'];
+    list.forEach(function (r) {
+      lines.push('| ' + KEYS.map(function (k) { return mdCell(r[k]); }).join(' | ') + ' |');
+    });
+    return lines.join('\n');
+  }
+
+  function toCsv(list) {
+    var lines = [HEAD.join(',')];
+    list.forEach(function (r) {
+      lines.push(KEYS.map(function (k) { return csvCell(r[k]); }).join(','));
+    });
+    return lines.join('\r\n');
+  }
+
+  function copyText(text, done) {
+    if (!navigator.clipboard) { say('Clipboard is not available here. Select the text manually.', false); return; }
+    navigator.clipboard.writeText(text).then(
+      function () { say(done, true); },
+      function () { say('Copy failed. Check clipboard permission for this page.', false); }
+    );
+  }
+
+  document.getElementById('addRow').onclick = function () {
+    var tr = makeRow();
+    tbody.appendChild(tr);
+    renumber();
+    tr.querySelector('[data-f="title"]').focus();
+    say('Row added.', true);
+  };
+
+  document.getElementById('sample').onclick = function () {
+    var samples;
+    try {
+      samples = JSON.parse(this.getAttribute('data-sample'));
+    } catch (e) {
+      say('Sample data could not be read.', false);
+      return;
+    }
+    samples.forEach(function (s) { tbody.appendChild(makeRow(s)); });
+    renumber();
+    say('Added ' + samples.length + ' sample test cases.', true);
+  };
+
+  document.getElementById('copyMd').onclick = function () {
+    var list = collect();
+    if (!list) return;
+    copyText(toMarkdown(list), 'Copied ' + list.length + ' test cases as a Markdown table.');
+  };
+
+  document.getElementById('copyCsv').onclick = function () {
+    var list = collect();
+    if (!list) return;
+    copyText(toCsv(list), 'Copied ' + list.length + ' test cases as CSV.');
+  };
+
+  document.getElementById('dlCsv').onclick = function () {
+    var list = collect();
+    if (!list) return;
+    var blob = new Blob(['﻿' + toCsv(list)], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = el('a', { href: url, download: 'test-cases.csv' });
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    say('Downloaded ' + list.length + ' test cases as CSV.', true);
+  };
+
+  renumber();
+  say(HINT);
+})();
+</script>

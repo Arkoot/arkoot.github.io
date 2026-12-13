@@ -1,0 +1,172 @@
+<div class="tool">
+  <div class="row">
+    <input type="text" id="q" placeholder="Search by device, width, height or class" style="max-width:340px" aria-label="Search screen sizes">
+  </div>
+  <div class="row" id="chips" role="group" aria-label="Filter by category"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div style="overflow-x:auto">
+    <table id="sizes">
+      <thead>
+        <tr>
+          <th>Device / class</th>
+          <th>Width</th>
+          <th>Height</th>
+          <th>Aspect ratio</th>
+          <th>Category</th>
+          <th>Copy</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p id="count"></p>
+  <h3>Your screen</h3>
+  <div class="stats">
+    <div class="stat"><b id="vp">-</b><span>Viewport (innerWidth x innerHeight, CSS px)</span></div>
+    <div class="stat"><b id="scr">-</b><span>Screen (screen.width x screen.height)</span></div>
+    <div class="stat"><b id="dpr">-</b><span>Device pixel ratio</span></div>
+  </div>
+</div>
+
+<section class="content">
+<h2>How to use the resolution list</h2>
+<p>Type in the search box to find a device or size, for example <code>iPad</code>, <code>1920</code> or <code>phone</code>. Use the category buttons above the table to show only phones, tablets, laptops and desktops, or CSS breakpoints. Click <b>Copy</b> on any row to copy its size as <code>WxH</code>, ready to paste into a browser resize tool, a test script or a bug report. The panel at the bottom shows the size of your own browser window and updates as you resize it.</p>
+
+<h2>What these numbers mean</h2>
+<p>Every size is a viewport size in CSS pixels, which is the area a web page can use inside the browser. It is not the physical resolution of the screen. A phone may have a sharp panel with many more physical pixels than its CSS width, because the device pixel ratio scales each CSS pixel into several device pixels. The device sizes here are typical values for the named models and are approximate, since browser chrome, system bars and zoom settings change the real viewport. The aspect ratio is the width and height divided by their greatest common divisor, so 1920 by 1080 becomes 16/9. Rows without a height are breakpoints, which are widths where a stylesheet changes its layout.</p>
+
+<h2>Common uses and examples</h2>
+<p>Responsive testing usually starts with a small phone width such as 375 pixels, a tablet width around 768 pixels and a desktop width such as 1280 or 1920 pixels. Designers use the same sizes when they build mockups. Developers use the CSS breakpoint rows to check that a menu collapses, a grid changes column count or an image stops overflowing its container at each threshold. QA teams can copy a size, set the browser window to match, and record the result against that row in a test plan.</p>
+
+<h2>Tips and pitfalls</h2>
+<p>Test at the width where your layout changes, not only at the listed values, because a breakpoint in your own stylesheet may sit between two rows. Remember that landscape and portrait swap width and height, so a phone in landscape has a much wider viewport. Browser zoom also changes the CSS width a page sees: at 200 percent zoom a 1920 pixel screen behaves like a 960 pixel viewport. Use the <b>Your screen</b> panel to confirm what your browser is really reporting before you trust a result.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var SIZES = [
+    ['iPhone SE', 375, 667, 'Phone'],
+    ['iPhone 14', 390, 844, 'Phone'],
+    ['iPhone 14 Pro Max', 430, 932, 'Phone'],
+    ['Galaxy S23', 360, 780, 'Phone'],
+    ['Pixel 7', 412, 915, 'Phone'],
+    ['iPad mini', 768, 1024, 'Tablet'],
+    ['iPad Air', 820, 1180, 'Tablet'],
+    ['iPad Pro 12.9', 1024, 1366, 'Tablet'],
+    ['Galaxy Tab', 800, 1280, 'Tablet'],
+    ['HD 720p', 1280, 720, 'Laptop / desktop'],
+    ['WXGA laptop', 1366, 768, 'Laptop / desktop'],
+    ['WXGA+ laptop', 1440, 900, 'Laptop / desktop'],
+    ['Scaled laptop (1920 at 125%)', 1536, 864, 'Laptop / desktop'],
+    ['Full HD 1080p', 1920, 1080, 'Laptop / desktop'],
+    ['QHD 1440p', 2560, 1440, 'Laptop / desktop'],
+    ['4K UHD', 3840, 2160, 'Laptop / desktop'],
+    ['Breakpoint', 320, null, 'CSS breakpoint'],
+    ['Breakpoint', 480, null, 'CSS breakpoint'],
+    ['Breakpoint', 576, null, 'CSS breakpoint'],
+    ['Breakpoint', 768, null, 'CSS breakpoint'],
+    ['Breakpoint', 992, null, 'CSS breakpoint'],
+    ['Breakpoint', 1200, null, 'CSS breakpoint'],
+    ['Breakpoint', 1400, null, 'CSS breakpoint']
+  ];
+  var CATS = ['All', 'Phone', 'Tablet', 'Laptop / desktop', 'CSS breakpoint'];
+  var activeCat = 'All';
+
+  function gcd(a, b) { while (b) { var t = a % b; a = b; b = t; } return a; }
+  function ratio(w, h) {
+    if (h === null) return '-';
+    var g = gcd(w, h), a = w / g, b = h / g;
+    if (a <= 32 && b <= 32) return a + ':' + b;
+    // Awkward reduced fractions (195:422): show the nearest familiar ratio instead, marked approximate.
+    var common = [[16, 9], [16, 10], [4, 3], [3, 2], [5, 4], [21, 9], [19.5, 9], [20, 9], [18, 9], [3, 4], [2, 3], [9, 16], [10, 16], [9, 19.5], [9, 20], [9, 18]], best = null, bestErr = 1e9;
+    common.forEach(function (c) { var e = Math.abs(Math.log((w / h) / (c[0] / c[1]))); if (e < bestErr) { bestErr = e; best = c; } });
+    return '≈ ' + best[0] + ':' + best[1];
+  }
+  function setStatus(msg, ok) {
+    var s = $('status');
+    s.textContent = msg;
+    s.className = ok ? 'status ok' : 'status err';
+  }
+  function copyText(text) {
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      setStatus('Clipboard is not available in this browser. Select the text and copy it by hand.', false);
+      return;
+    }
+    navigator.clipboard.writeText(text).then(function () {
+      setStatus('Copied ' + text + '.', true);
+    }, function () {
+      setStatus('Copy failed. Check that the page has clipboard permission.', false);
+    });
+  }
+
+  function renderChips() {
+    var box = $('chips');
+    box.textContent = '';
+    CATS.forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = c;
+      b.setAttribute('aria-pressed', c === activeCat ? 'true' : 'false');
+      if (c === activeCat) b.className = 'primary';
+      b.onclick = function () { activeCat = c; renderChips(); render(); };
+      box.appendChild(b);
+    });
+  }
+
+  function render() {
+    var tbody = $('rows');
+    var q = $('q').value.trim().toLowerCase();
+    tbody.textContent = '';
+    var shown = 0;
+    SIZES.forEach(function (row) {
+      var name = row[0], w = row[1], h = row[2], cat = row[3];
+      var wh = h === null ? String(w) : w + 'x' + h;
+      if (activeCat !== 'All' && cat !== activeCat) return;
+      var hay = (name + ' ' + cat + ' ' + wh).toLowerCase();
+      if (q && hay.indexOf(q) === -1) return;
+      shown++;
+      var tr = document.createElement('tr');
+      var cells = [name, String(w), h === null ? '-' : String(h), ratio(w, h)];
+      cells.forEach(function (t) {
+        var td = document.createElement('td');
+        td.textContent = t;
+        tr.appendChild(td);
+      });
+      var catTd = document.createElement('td');
+      var chip = document.createElement('span');
+      chip.textContent = cat;
+      chip.style.border = '1px solid currentColor';
+      chip.style.borderRadius = '999px';
+      chip.style.padding = '0 8px';
+      chip.style.fontSize = '0.85em';
+      catTd.appendChild(chip);
+      tr.appendChild(catTd);
+      var copyTd = document.createElement('td');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'Copy';
+      btn.setAttribute('aria-label', 'Copy ' + wh);
+      btn.onclick = function () { copyText(wh); };
+      copyTd.appendChild(btn);
+      tr.appendChild(copyTd);
+      tbody.appendChild(tr);
+    });
+    $('count').textContent = 'Showing ' + shown + ' of ' + SIZES.length + ' sizes. Values are approximate CSS pixel viewports.';
+    if (shown === 0) setStatus('No sizes match. Clear the search or choose All.', false);
+    else setStatus('', true);
+  }
+
+  function updateScreen() {
+    $('vp').textContent = window.innerWidth + ' x ' + window.innerHeight;
+    $('scr').textContent = (window.screen ? screen.width + ' x ' + screen.height : '-');
+    $('dpr').textContent = String(window.devicePixelRatio || 1);
+  }
+
+  $('q').addEventListener('input', render);
+  window.addEventListener('resize', updateScreen);
+  renderChips();
+  render();
+  updateScreen();
+})();
+</script>

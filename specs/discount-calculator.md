@@ -1,0 +1,2 @@
+slug: discount-calculator | name: Discount Calculator | category: Everyday | keyword: discount calculator | ref: tools/unix-timestamp-converter.html
+Brief: original price, discount % -> sale price and amount saved; optional second stacked discount % (applied after the first, show the effective total discount, noting two 20% discounts are not 40%); optional sales tax % applied after discount; reverse mode: 'I paid X after a Y% discount, what was the original price?'. Currency-neutral, 2 decimals, clear formula text. Validate 0-100%.

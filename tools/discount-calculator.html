@@ -1,0 +1,186 @@
+<div class="tool">
+  <h3>Sale price and amount saved</h3>
+  <div class="row"><label for="price">Original price</label><input type="text" id="price" inputmode="decimal" placeholder="e.g. 80" style="max-width:180px"></div>
+  <div class="row"><label for="disc1">Discount %</label><input type="text" id="disc1" inputmode="decimal" placeholder="e.g. 25" style="max-width:180px"></div>
+  <div class="row"><label for="disc2">Second discount % (optional)</label><input type="text" id="disc2" inputmode="decimal" placeholder="e.g. 10" style="max-width:180px"></div>
+  <div class="row"><label for="tax">Sales tax % (optional)</label><input type="text" id="tax" inputmode="decimal" placeholder="e.g. 8" style="max-width:180px"></div>
+  <div class="row"><button class="primary" id="fwd-copy">Copy result</button></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="stats" id="fwd-out"></div>
+  <div id="fwd-formula"></div>
+
+  <h3>Original price from the amount paid</h3>
+  <div class="row"><label for="paid">Amount paid after discount</label><input type="text" id="paid" inputmode="decimal" placeholder="e.g. 60" style="max-width:180px"></div>
+  <div class="row"><label for="rdisc">Discount %</label><input type="text" id="rdisc" inputmode="decimal" placeholder="e.g. 25" style="max-width:180px"></div>
+  <div class="row"><button class="primary" id="rev-copy">Copy result</button></div>
+  <div class="status" id="rev-status" role="status" aria-live="polite"></div>
+  <div class="stats" id="rev-out"></div>
+  <div id="rev-formula"></div>
+</div>
+
+<section class="content">
+<h2>How to use the discount calculator</h2>
+<p>Enter the original price and the discount percentage in the first panel. The sale price, the amount you save and the effective total discount update as you type. The calculator only works with plain numbers, so you can use any currency: enter the price in your own money unit and the results will be in the same unit. Results are shown to two decimal places.</p>
+<p>If the item has a second discount, such as an extra 10% off a sale price, enter it in the optional second discount box. If the total includes sales tax, enter the tax rate in the optional sales tax box. Tax is calculated on the price after all discounts. Leave the optional boxes empty if they do not apply.</p>
+<p>Use the reverse panel when you know the amount you paid after a discount and want to find the original price. Enter the amount paid and the discount percentage. The calculator divides the amount paid by one minus the discount rate to give the original price, and shows how much you saved.</p>
+
+<h2>How the discount math works</h2>
+<p>A percentage discount removes a share of the price. For a discount of D percent, the sale price is the original price multiplied by (1 &minus; D &divide; 100). For example, an 80 item with a 25% discount sells for 80 &times; 0.75 = 60, so you save 20. The effective total discount is the amount saved divided by the original price, which is 25% in this example.</p>
+<p>The reverse calculation uses the same relationship turned around. If you paid 60 after 25% off, the original price is 60 &divide; 0.75 = 80. A discount of 100% cannot be reversed, because any original price would have been free, so the calculator asks for a value below 100.</p>
+<p>All percentages must be between 0 and 100, and prices must be zero or more. If a value is not a number or is out of range, the status line explains what to fix and no result is shown.</p>
+
+<h2>Stacked discounts and sales tax</h2>
+<p>Two discounts applied one after the other do not add up. Each discount is taken from the price left after the previous one. Two 20% discounts on a 100 item give 100 &times; 0.80 = 80, then 80 &times; 0.80 = 64. The total saved is 36, which is an effective discount of 36%, not 40%. The calculator always shows the effective total discount so you can compare offers fairly, and it adds a note whenever a second discount is entered.</p>
+<p>Sales tax is added last. On a sale price of 64 with 8% tax, the tax is 5.12 and the total to pay is 69.12. Tax rules differ between countries and regions, and some prices already include tax, so check how your local rules apply before relying on the total.</p>
+
+<h2>Tips and common pitfalls</h2>
+<p>Compare offers using the sale price or the effective total discount, not the headline percentage. A store advertising 50% off and another advertising two stacked 25% discounts end up at different prices: 50% off leaves 50 from a 100 item, while two 25% discounts leave 56.25. Also check whether a discount is applied before or after tax, because the order changes the final amount when tax is involved. Use the copy buttons to keep a record of a calculation. Nothing you type is sent anywhere, because all calculations run in your browser on your own device.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var lastText = { fwd: '', rev: '' };
+
+  function f(n) { return n.toFixed(2); }
+
+  function show(id, msg, kind) {
+    var el = $(id);
+    el.textContent = msg;
+    el.className = kind ? 'status ' + kind : 'status';
+  }
+
+  // Reads one number field. Blank is reported as empty (not an error).
+  function field(id, label, max) {
+    var raw = $(id).value.trim();
+    if (raw === '') return { empty: true, value: 0, error: null };
+    var n = Number(raw);
+    if (!isFinite(n)) return { empty: false, value: 0, error: label + ' must be a number.' };
+    if (n < 0 || (max !== null && n > max)) {
+      return {
+        empty: false, value: 0,
+        error: max === null ? label + ' cannot be negative.' : label + ' must be between 0 and ' + max + '.'
+      };
+    }
+    return { empty: false, value: n, error: null };
+  }
+
+  function stat(value, label) {
+    return '<div class="stat"><b>' + value + '</b><span>' + label + '</span></div>';
+  }
+
+  function lines(id, arr) {
+    var el = $(id);
+    el.innerHTML = '';
+    arr.forEach(function (t) {
+      var p = document.createElement('p');
+      p.textContent = t;
+      el.appendChild(p);
+    });
+  }
+
+  function forward() {
+    var price = field('price', 'Original price', null);
+    var d1 = field('disc1', 'Discount', 100);
+    var d2 = field('disc2', 'Second discount', 100);
+    var tx = field('tax', 'Sales tax', 100);
+    lastText.fwd = '';
+    $('fwd-out').innerHTML = '';
+    lines('fwd-formula', []);
+    var bad = price.error || d1.error || d2.error || tx.error;
+    if (bad) { show('status', bad, 'err'); return; }
+    if (price.empty) { show('status', 'Enter an original price to see the sale price.', ''); return; }
+
+    var p = price.value;
+    var afterFirst = p * (1 - d1.value / 100);
+    var sale = afterFirst * (1 - d2.value / 100);
+    var saved = p - sale;
+    var effPct = p > 0 ? (saved / p) * 100 : 0;
+    var taxAmt = sale * tx.value / 100;
+    var total = sale + taxAmt;
+
+    var formula = [];
+    formula.push('Step 1, first discount: ' + f(p) + ' x (1 - ' + d1.value + ' / 100) = ' + f(afterFirst));
+    if (!d2.empty) {
+      formula.push('Step 2, second discount: ' + f(afterFirst) + ' x (1 - ' + d2.value + ' / 100) = ' + f(sale));
+    }
+    formula.push('Amount saved: ' + f(p) + ' - ' + f(sale) + ' = ' + f(saved));
+    if (!tx.empty) {
+      formula.push('Sales tax: ' + f(sale) + ' x ' + tx.value + ' / 100 = ' + f(taxAmt));
+    }
+    formula.push('Total to pay: ' + f(sale) + ' + ' + f(taxAmt) + ' = ' + f(total));
+    if (!d2.empty) {
+      formula.push('Note: two discounts stacked give an effective total of ' + effPct.toFixed(2) +
+        '%, not the sum of the rates (' + (d1.value + d2.value).toFixed(2) + '%).');
+    }
+
+    var html = stat(f(sale), 'Sale price (before tax)') +
+      stat(f(saved), 'Amount saved') +
+      stat(effPct.toFixed(2) + '%', 'Effective total discount') +
+      stat(f(total), 'Total to pay');
+    $('fwd-out').innerHTML = html;
+    lines('fwd-formula', formula);
+
+    lastText.fwd = 'Sale price (before tax): ' + f(sale) + '\n' +
+      'Amount saved: ' + f(saved) + '\n' +
+      'Effective total discount: ' + effPct.toFixed(2) + '%\n' +
+      'Total to pay: ' + f(total) + '\n\n' + formula.join('\n');
+    show('status', 'Result updated.', 'ok');
+  }
+
+  function reverse() {
+    var paid = field('paid', 'Amount paid', null);
+    var d = field('rdisc', 'Discount', 100);
+    lastText.rev = '';
+    $('rev-out').innerHTML = '';
+    lines('rev-formula', []);
+    var bad = paid.error || d.error;
+    if (bad) { show('rev-status', bad, 'err'); return; }
+    if (paid.empty || d.empty) {
+      show('rev-status', 'Enter the amount paid and the discount % to find the original price.', '');
+      return;
+    }
+    if (d.value >= 100) {
+      show('rev-status', 'A 100% discount cannot be reversed, because any original price would have been free.', 'err');
+      return;
+    }
+
+    var orig = paid.value / (1 - d.value / 100);
+    var saved = orig - paid.value;
+    var formula = [
+      'Original price = amount paid / (1 - discount / 100)',
+      'Original price: ' + f(paid.value) + ' / (1 - ' + d.value + ' / 100) = ' + f(orig),
+      'Amount saved: ' + f(orig) + ' - ' + f(paid.value) + ' = ' + f(saved)
+    ];
+    $('rev-out').innerHTML = stat(f(orig), 'Original price') + stat(f(saved), 'Amount saved');
+    lines('rev-formula', formula);
+    lastText.rev = 'Original price: ' + f(orig) + '\nAmount saved: ' + f(saved) + '\n\n' + formula.join('\n');
+    show('rev-status', 'Result updated.', 'ok');
+  }
+
+  function copy(text, statusId) {
+    if (!text) { show(statusId, 'Nothing to copy yet. Enter some numbers first.', 'err'); return; }
+    if (!navigator.clipboard) {
+      show(statusId, 'Clipboard is not available here. Select the text and copy it manually.', 'err');
+      return;
+    }
+    navigator.clipboard.writeText(text).then(function () {
+      show(statusId, 'Copied to clipboard.', 'ok');
+    }, function () {
+      show(statusId, 'Copy failed. Select the text and copy it manually.', 'err');
+    });
+  }
+
+  ['price', 'disc1', 'disc2', 'tax'].forEach(function (id) {
+    $(id).addEventListener('input', forward);
+  });
+  ['paid', 'rdisc'].forEach(function (id) {
+    $(id).addEventListener('input', reverse);
+  });
+  $('fwd-copy').addEventListener('click', function () { copy(lastText.fwd, 'status'); });
+  $('rev-copy').addEventListener('click', function () { copy(lastText.rev, 'rev-status'); });
+
+  forward();
+  reverse();
+})();
+</script>

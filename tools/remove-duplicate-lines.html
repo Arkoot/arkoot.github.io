@@ -1,0 +1,172 @@
+<div class="tool">
+  <label for="in">Your lines</label>
+  <textarea id="in" placeholder="Paste one item per line, for example email addresses, keywords or words"></textarea>
+  <div class="row">
+    <label><input type="checkbox" id="ci"> Case-insensitive</label>
+    <label><input type="checkbox" id="trim" checked> Trim spaces on each line</label>
+    <label><input type="checkbox" id="skipempty" checked> Remove empty lines</label>
+    <label><input type="checkbox" id="onlydup"> Show only duplicates</label>
+  </div>
+  <div class="row">
+    <label>Sort <select id="sort"><option value="none">Original order</option><option value="az">A-Z</option><option value="za">Z-A</option></select></label>
+    <label>Keep <select id="keep"><option value="first">First occurrence</option><option value="last">Last occurrence</option></select></label>
+    <label>Output <select id="mode"><option value="lines">Lines only</option><option value="count">Line with count</option></select></label>
+  </div>
+  <label for="out">Result</label>
+  <textarea id="out" readonly placeholder="The result appears here"></textarea>
+  <div class="stats">
+    <div class="stat"><b id="sIn">0</b><span>Lines in</span></div>
+    <div class="stat"><b id="sUniq">0</b><span>Unique lines</span></div>
+    <div class="stat"><b id="sDup">0</b><span>Duplicates removed</span></div>
+  </div>
+  <div class="row"><button id="copy" class="primary">Copy result</button><button id="dl">Download .txt</button></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to remove duplicate lines</h2>
+<p>Paste your list into the top box, one item per line. The result appears in the box below as you type, so there is no button to press. Choose any options you need, then click <b>Copy result</b> to put the cleaned list on your clipboard, or <b>Download .txt</b> to save it as a file. Nothing you paste leaves your browser, so the tool is safe for email lists, log extracts and other private data.</p>
+
+<h2>What the options do</h2>
+<ul>
+  <li><b>Case-insensitive</b> treats lines that differ only in capital letters as the same, so <code>Apple</code> and <code>apple</code> count as one line.</li>
+  <li><b>Trim spaces</b> removes spaces and tabs at the start and end of each line before comparing, so <code>apple </code> matches <code>apple</code>.</li>
+  <li><b>Remove empty lines</b> drops blank lines, including lines that contain only spaces.</li>
+  <li><b>Show only duplicates</b> lists each line that appeared more than once, one time each.</li>
+  <li><b>Sort</b> keeps the original order by default, or sorts A-Z or Z-A using the browser's language rules.</li>
+  <li><b>Keep first or last</b> chooses which copy survives. In original order, a kept last copy stays at the position of that last occurrence.</li>
+  <li><b>Line with count</b> puts the number of occurrences before each line, separated by a tab.</li>
+</ul>
+
+<h2>Common uses</h2>
+<p>Duplicate removal helps with mailing lists merged from several sources, keyword lists before an SEO export, word lists for games, and log extracts where the same message repeats. Count mode shows which items appear most often, especially when you combine it with sorting. Show only duplicates is useful for auditing a list, because it tells you exactly which entries need attention before you import the data somewhere else.</p>
+
+<h2>Tips and pitfalls</h2>
+<p>Windows line endings (CRLF) are handled, so text copied from Windows files works without cleanup. The result uses plain line feeds. Comparison is exact unless you turn on case-insensitive matching, so leave that option off for names or codes where case matters. Trimming changes the text that is kept, not only the comparison. Lines are compared as whole lines, so two lines that share the same words but differ in punctuation are still different. The stats above the result describe your input, and they stay the same when you switch on show only duplicates.</p>
+</section>
+
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  var input = $('in'), output = $('out'), status = $('status');
+  var sIn = $('sIn'), sUniq = $('sUniq'), sDup = $('sDup');
+
+  function setStatus(msg, cls) {
+    status.textContent = msg;
+    status.className = cls ? 'status ' + cls : 'status';
+  }
+
+  function splitLines(text) {
+    var parts = text.split(/\r\n|\r|\n/);
+    if (parts.length && parts[parts.length - 1] === '') parts.pop();
+    return parts;
+  }
+
+  function process(text) {
+    var raw = splitLines(text);
+    var ci = $('ci').checked;
+    var trim = $('trim').checked;
+    var skip = $('skipempty').checked;
+    var onlyDup = $('onlydup').checked;
+    var sort = $('sort').value;
+    var keepLast = $('keep').value === 'last';
+    var countMode = $('mode').value === 'count';
+
+    var groups = new Map();
+    var considered = 0;
+    raw.forEach(function (line, idx) {
+      var value = trim ? line.trim() : line;
+      if (skip && value.trim() === '') return;
+      considered++;
+      var key = ci ? value.toLowerCase() : value;
+      var g = groups.get(key);
+      if (!g) {
+        g = { text: value, count: 0, pos: idx };
+        groups.set(key, g);
+      }
+      g.count++;
+      if (keepLast) { g.text = value; g.pos = idx; }
+    });
+
+    var items = [];
+    groups.forEach(function (g) {
+      if (!onlyDup || g.count > 1) items.push(g);
+    });
+
+    if (sort === 'none') {
+      items.sort(function (a, b) { return a.pos - b.pos; });
+    } else {
+      items.sort(function (a, b) { return a.text.localeCompare(b.text); });
+      if (sort === 'za') items.reverse();
+    }
+
+    var lines = items.map(function (g) {
+      return countMode ? g.count + '\t' + g.text : g.text;
+    });
+
+    return {
+      output: lines.join('\n'),
+      linesIn: raw.length,
+      unique: groups.size,
+      dups: considered - groups.size,
+      shown: items.length
+    };
+  }
+
+  function render() {
+    var text = input.value;
+    if (text.trim() === '') {
+      output.value = '';
+      sIn.textContent = '0';
+      sUniq.textContent = '0';
+      sDup.textContent = '0';
+      setStatus('Paste some lines above to remove duplicates.', '');
+      return;
+    }
+    try {
+      var r = process(text);
+      output.value = r.output;
+      sIn.textContent = String(r.linesIn);
+      sUniq.textContent = String(r.unique);
+      sDup.textContent = String(r.dups);
+      if (r.shown === 0) {
+        setStatus('No lines to show with the current options.', 'err');
+      } else {
+        setStatus('Done. ' + r.shown + ' line(s) in the result.', 'ok');
+      }
+    } catch (e) {
+      output.value = '';
+      setStatus('Could not process the text: ' + e.message, 'err');
+    }
+  }
+
+  input.addEventListener('input', render);
+  var controls = ['ci', 'trim', 'skipempty', 'onlydup', 'sort', 'keep', 'mode'];
+  controls.forEach(function (id) { $(id).addEventListener('change', render); });
+
+  $('copy').onclick = function () {
+    if (!output.value) { setStatus('Nothing to copy yet.', 'err'); return; }
+    navigator.clipboard.writeText(output.value).then(function () {
+      setStatus('Copied to clipboard.', 'ok');
+    }, function () {
+      setStatus('Copy failed. Select the result and copy it manually.', 'err');
+    });
+  };
+
+  $('dl').onclick = function () {
+    if (!output.value) { setStatus('Nothing to download yet.', 'err'); return; }
+    var blob = new Blob([output.value + '\n'], { type: 'text/plain' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'unique-lines.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    setStatus('Downloaded unique-lines.txt.', 'ok');
+  };
+
+  render();
+})();
+</script>

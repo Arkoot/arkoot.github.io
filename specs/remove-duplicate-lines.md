@@ -1,0 +1,2 @@
+slug: remove-duplicate-lines | name: Remove Duplicate Lines | category: Text | keyword: remove duplicate lines | ref: tools/text-case-converter.html
+Brief: textarea in, textarea out. Options: case-insensitive, trim whitespace on each line, ignore empty lines (remove them), sort output (none, A-Z, Z-A), keep first or keep last occurrence, show only duplicates option, and 'count occurrences' output mode (line + count). Stats: lines in, unique lines out, duplicates removed. Preserve original order unless sorting. Copy and Download .txt. Live updates. Handle CRLF.

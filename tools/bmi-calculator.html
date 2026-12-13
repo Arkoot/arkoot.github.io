@@ -1,0 +1,204 @@
+<div class="tool">
+  <p><b>Adults 20 and over only.</b> BMI is not a diagnosis. It does not account for muscle mass, age, sex or ethnicity, and it is not used for children, who are assessed with growth charts. Talk to a doctor about your health.</p>
+  <div class="row">
+    <label for="unit">Units</label>
+    <select id="unit">
+      <option value="metric">Metric (cm, kg)</option>
+      <option value="imperial">Imperial (ft and in, lb)</option>
+    </select>
+  </div>
+  <div id="metricFields" class="row">
+    <label for="cm">Height (cm)</label>
+    <input type="number" id="cm" min="50" max="260" step="0.1" placeholder="175" style="max-width:120px">
+    <label for="kg">Weight (kg)</label>
+    <input type="number" id="kg" min="20" max="400" step="0.1" placeholder="70" style="max-width:120px">
+  </div>
+  <div id="imperialFields" class="row" style="display:none">
+    <label for="ft">Height (ft)</label>
+    <input type="number" id="ft" min="1" max="8" step="1" placeholder="5" style="max-width:90px">
+    <label for="inch">Inches</label>
+    <input type="number" id="inch" min="0" max="11.9" step="0.1" placeholder="9" style="max-width:90px">
+    <label for="lb">Weight (lb)</label>
+    <input type="number" id="lb" min="44" max="880" step="0.1" placeholder="154" style="max-width:120px">
+  </div>
+  <div class="row">
+    <button class="primary" id="calc">Calculate BMI</button>
+    <button id="copy">Copy result</button>
+  </div>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <div id="result" style="display:none">
+    <div class="stats">
+      <div class="stat"><b id="bmiOut">0</b><span>BMI (kg / m&sup2;)</span></div>
+      <div class="stat"><b id="catOut"></b><span>WHO adult category</span></div>
+      <div class="stat"><b id="rangeOut"></b><span>Healthy weight for your height</span></div>
+    </div>
+    <p>Scale from BMI 15 to 40. The marker shows where your BMI sits.</p>
+    <div style="position:relative;margin:18px 0 26px;">
+      <div style="display:flex;height:14px;border-radius:4px;overflow:hidden;">
+        <div style="width:14%;background:#3b82f6;" title="Underweight, below 18.5"></div>
+        <div style="width:26%;background:#22c55e;" title="Normal weight, 18.5 to 24.9"></div>
+        <div style="width:20%;background:#eab308;" title="Overweight, 25 to 29.9"></div>
+        <div style="width:20%;background:#f97316;" title="Obesity class I, 30 to 34.9"></div>
+        <div style="width:20%;background:#ef4444;" title="Obesity class II, 35 to 39.9"></div>
+      </div>
+      <div id="marker" style="position:absolute;top:-4px;left:0%;width:4px;height:22px;background:#000;border-radius:2px;box-shadow:0 0 0 2px #fff;"></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.85em;margin-top:8px;">
+        <span>15</span><span>18.5</span><span>25</span><span>30</span><span>35</span><span>40</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="content">
+<h2>How to use the BMI calculator</h2>
+<ol>
+  <li>Choose <b>Metric</b> (centimetres and kilograms) or <b>Imperial</b> (feet, inches and pounds) from the Units menu.</li>
+  <li>Enter your height and weight. The result updates as you type, or you can press <b>Calculate BMI</b>.</li>
+  <li>Read your BMI, the WHO adult category, and the healthy weight range for your height in the same units you entered. Press <b>Copy result</b> to copy a short summary.</li>
+</ol>
+<p>Nothing you type is sent anywhere. The calculation runs entirely in your browser, and the page does not save your numbers.</p>
+
+<h2>What BMI is and how it is calculated</h2>
+<p>Body mass index, or BMI, is a simple ratio of weight to height. It is your weight in kilograms divided by your height in metres squared. In imperial units the same result comes from your weight in pounds multiplied by 703, divided by your height in inches squared. This calculator rounds the answer to one decimal place.</p>
+<p>The World Health Organization uses these adult categories: below 18.5 is underweight, 18.5 to 24.9 is normal weight, 25 to 29.9 is overweight, 30 to 34.9 is obesity class I, 35 to 39.9 is obesity class II, and 40 or more is obesity class III. The healthy weight range shown is the weight at which your BMI would fall between 18.5 and 24.9 at your height.</p>
+
+<h2>Common uses and examples</h2>
+<p>Many people use BMI as a quick screening figure, for example to see whether a weight change over several months has moved them into a different category, or to get a rough sense of a healthy weight band before a conversation with a doctor. As an example, a person who is 175 cm tall and weighs 70 kg has a BMI of 22.9, which is in the normal weight range. The healthy weight range for that height is about 57 kg to 76 kg.</p>
+<p>In imperial units, someone who is 5 feet 9 inches tall and weighs 154 pounds has a BMI of 22.7. For that height, the healthy weight range is about 125 to 169 pounds. The same person would get the same BMI in either unit system, because the calculator converts both to the same underlying measure.</p>
+
+<h2>Tips and limits to keep in mind</h2>
+<p>BMI is a screening tool, not a measure of body fat or health. Muscular people, such as athletes, can have a high BMI while having little body fat. Older adults can have a normal BMI and still carry too much fat in the middle of the body. Sex and ethnicity also affect how BMI relates to health risk, and some groups have different risk thresholds in clinical guidance.</p>
+<p>Enter measurements carefully. Weigh yourself at a similar time of day, wearing similar clothes, and measure your height without shoes. If the result surprises you, or if you have questions about your weight, speak to a doctor or qualified health professional. This page gives general information only and does not give medical advice.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var LB_PER_KG = 2.20462262;
+  var lastSummary = '';
+
+  function value(id) {
+    var raw = $(id).value.trim();
+    return raw === '' ? null : Number(raw);
+  }
+
+  function category(bmi) {
+    if (bmi < 18.5) return 'Underweight';
+    if (bmi < 25) return 'Normal weight';
+    if (bmi < 30) return 'Overweight';
+    if (bmi < 35) return 'Obesity class I';
+    if (bmi < 40) return 'Obesity class II';
+    return 'Obesity class III';
+  }
+
+  function setStatus(text, cls) {
+    var s = $('status');
+    s.textContent = text;
+    s.className = cls;
+  }
+
+  function hideResult() {
+    $('result').style.display = 'none';
+    lastSummary = '';
+  }
+
+  function update() {
+    var imperial = $('unit').value === 'imperial';
+    var heightM, weightKg;
+
+    if (!imperial) {
+      var cm = value('cm'), kg = value('kg');
+      if (cm === null || kg === null) {
+        hideResult();
+        setStatus('Enter your height and weight to see your BMI.', 'status');
+        return;
+      }
+      if (!isFinite(cm) || cm < 50 || cm > 260) {
+        hideResult();
+        setStatus('Height must be between 50 and 260 cm.', 'status err');
+        return;
+      }
+      if (!isFinite(kg) || kg < 20 || kg > 400) {
+        hideResult();
+        setStatus('Weight must be between 20 and 400 kg.', 'status err');
+        return;
+      }
+      heightM = cm / 100;
+      weightKg = kg;
+    } else {
+      var ft = value('ft'), inch = value('inch'), lb = value('lb');
+      if (ft === null || inch === null || lb === null) {
+        hideResult();
+        setStatus('Enter your height in feet and inches, and your weight in pounds.', 'status');
+        return;
+      }
+      if (!isFinite(ft) || !isFinite(inch) || ft < 1 || ft > 8 || inch < 0 || inch > 11.9) {
+        hideResult();
+        setStatus('Height must be 1 to 8 feet, with 0 to 11.9 inches.', 'status err');
+        return;
+      }
+      var totalIn = ft * 12 + inch;
+      if (totalIn < 20 || totalIn > 102) {
+        hideResult();
+        setStatus('Height must be between about 1 foot 8 inches and 8 feet 6 inches.', 'status err');
+        return;
+      }
+      if (!isFinite(lb) || lb < 44 || lb > 880) {
+        hideResult();
+        setStatus('Weight must be between 44 and 880 lb.', 'status err');
+        return;
+      }
+      heightM = totalIn * 0.0254;
+      weightKg = lb / LB_PER_KG;
+    }
+
+    var bmi = Math.round((weightKg / (heightM * heightM)) * 10) / 10;
+    var cat = category(bmi);
+    var lowKg = 18.5 * heightM * heightM;
+    var highKg = 24.9 * heightM * heightM;
+    var unit = imperial ? 'lb' : 'kg';
+    var factor = imperial ? LB_PER_KG : 1;
+    var low = (lowKg * factor).toFixed(1);
+    var high = (highKg * factor).toFixed(1);
+    var range = low + ' to ' + high + ' ' + unit;
+
+    $('bmiOut').textContent = bmi.toFixed(1);
+    $('catOut').textContent = cat;
+    $('rangeOut').textContent = range;
+
+    var pos = Math.min(Math.max((bmi - 15) / 25, 0), 1) * 100;
+    $('marker').style.left = pos.toFixed(2) + '%';
+    $('marker').style.marginLeft = '-2px';
+
+    $('result').style.display = '';
+    lastSummary = 'BMI ' + bmi.toFixed(1) + ' (' + cat + '). Healthy weight range for this height: ' + range + '. Adults 20 and over only; not a diagnosis.';
+    setStatus('Your BMI is ' + bmi.toFixed(1) + ', which is in the ' + cat.toLowerCase() + ' range.', 'status ok');
+  }
+
+  $('calc').onclick = update;
+  ['cm', 'kg', 'ft', 'inch', 'lb'].forEach(function (id) {
+    $(id).addEventListener('input', update);
+  });
+  $('unit').onchange = function () {
+    var imperial = $('unit').value === 'imperial';
+    $('metricFields').style.display = imperial ? 'none' : '';
+    $('imperialFields').style.display = imperial ? '' : 'none';
+    update();
+  };
+  $('copy').onclick = function () {
+    if (!lastSummary) {
+      setStatus('Calculate a BMI first, then copy the result.', 'status err');
+      return;
+    }
+    if (!navigator.clipboard) {
+      setStatus('Copying is not supported in this browser.', 'status err');
+      return;
+    }
+    navigator.clipboard.writeText(lastSummary).then(function () {
+      setStatus('Result copied to the clipboard.', 'status ok');
+    }, function () {
+      setStatus('Could not copy the result.', 'status err');
+    });
+  };
+})();
+</script>
