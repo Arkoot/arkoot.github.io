@@ -1,0 +1,60 @@
+# The self-building part: on a schedule, Claude (Sonnet) plans one new util, a Haiku subagent builds it,
+# and the result is pushed, which then triggers the normal deploy.
+# Needs one repo secret: CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`) or ANTHROPIC_API_KEY.
+name: Agent - add a new util
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"   # every 6 hours (4 per day). Change here to speed up or slow down.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  id-token: write
+
+concurrency:
+  group: agent
+  cancel-in-progress: false
+
+jobs:
+  add-util:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Git identity
+        run: |
+          git config user.name "utils-agent"
+          git config user.email "utils-agent@users.noreply.github.com"
+      - id: before
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Run the agent (Sonnet plans, Haiku builds)
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Follow AGENT.md in this repository exactly and add ONE new util, then push to main.
+            You are the planner. Delegate the build to a subagent with model "haiku" as AGENT.md says.
+            Use `python` (not a Windows path) for build.py and scripts/check_js.py.
+          claude_args: >-
+            --model claude-sonnet-5-5
+            --max-turns 40
+            --allowedTools "Bash,Read,Write,Edit,Glob,Grep,Agent"
+      - name: Trigger deploy if the agent pushed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch origin main -q
+          if [ "$(git rev-parse origin/main)" != "${{ steps.before.outputs.sha }}" ]; then
+            gh workflow run deploy.yml --ref main
+          else
+            echo "No new commit; nothing to deploy."
+          fi
