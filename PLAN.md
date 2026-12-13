@@ -121,3 +121,18 @@ Options researched (confirm numbers on the providers' pages before building):
 Key caveat: Gemini's free tier uses submitted content to improve Google products. The site's current promise ("nothing leaves your device") must be kept honest: AI tools need a clear label, a one-time consent, a warning not to paste secrets, and a privacy page update.
 Recommended start: B with Gemini free tier (fallback Workers AI), 2-3 small tools (explain regex/error, text rewrite, bug report from notes), 5 AI uses per visitor per day, site-wide daily cap, visible "free, limited" notice.
 Needs from the user: a Google account project for the Gemini free key (or Firebase project) and a free Cloudflare account. No card needed for either.
+
+## Status update (2026-12-13, night)
+- **88 utils live** at https://arkoot.github.io/ (sitemap 91 URLs). New categories: Data Science (12 tools) and AI Engineering (12 tools). Every new tool was checked against hand-computed or independently computed values (e.g. GPT-2 small = 124,439,808 parameters, t-test p-values against numerical integration).
+- Weekly Pro pool: 15% at the start of the day, 22% now, for 88 utils plus research and testing.
+
+### Pipeline readiness
+- **Deploy (`deploy.yml`)**: working and proven (about 20 successful deploys today). Runs on every push to main.
+- **Agent (`agent.yml`)**: enabled. Dry run on GitHub passed: checkout, Python/Node, credentials check, daily cap, pre-flight build; the Claude step and deploy trigger were skipped as designed. Not yet proven end to end because there is no credentials secret.
+- Daily cap: `agent-budget.json` (4 runs/day, 1 hour minimum gap). Without a secret every scheduled run exits in about 20 seconds with a notice.
+- To go live: add ONE secret (`gh secret set CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`, or `ANTHROPIC_API_KEY`), then run the workflow once by hand (`gh workflow run agent.yml`) and check the result. Possible extra step: install the Claude GitHub App on the repo if the action asks for it. The action's docs list manual triggers as "coming soon" and show no schedule example, so the first real run is the real test.
+- Backlog: 25 todo items queued (data science and AI engineering ideas included). The agent refills it when fewer than 8 remain.
+
+### Known loose ends
+- A scratch install of the Claude Code CLI was left at `D:\_cli_probe` (the safety check blocked deleting it). Safe to delete by hand.
+- Site name: UtilNest vs Arkoot still undecided. Search Console / Bing sitemap submission still to do. AdSense and free-AI plans are parked (see above).
