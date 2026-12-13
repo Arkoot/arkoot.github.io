@@ -1,0 +1,72 @@
+<div class="tool">
+  <label for="in">Text to hash</label>
+  <textarea id="in" spellcheck="false" placeholder="Type or paste text. Hashes update as you type."></textarea>
+  <div class="row">
+    <label><input type="checkbox" id="upper"> Uppercase output</label>
+  </div>
+  <div id="results"></div>
+</div>
+
+<section class="content">
+<h2>How to generate a hash</h2>
+<p>Type or paste any text in the box. The MD5, SHA-1, SHA-256, SHA-384 and SHA-512 hashes are calculated instantly and shown below. Click a hash to copy it. Everything is computed in your browser, so private text is never uploaded.</p>
+
+<h2>What is a hash?</h2>
+<p>A hash function turns input of any size into a short fixed-length fingerprint. The same input always gives the same hash, but even a one-character change produces a completely different result, and it is practically impossible to work backwards from the hash to the original text. Hashes are used to verify downloaded files, detect changes, store passwords safely, create cache keys and sign data.</p>
+
+<h2>Which algorithm should I use?</h2>
+<ul>
+  <li><b>SHA-256</b> is the safe default for integrity checks and digital signatures.</li>
+  <li><b>SHA-384 and SHA-512</b> give longer outputs and are also secure.</li>
+  <li><b>MD5 and SHA-1</b> are broken for security purposes because attackers can create collisions. They are still fine for non-security jobs such as checksums for quick duplicate detection or matching a hash someone gave you.</li>
+</ul>
+
+<h2>Hashing is not encryption</h2>
+<p>Encryption can be reversed with a key. A hash cannot be reversed. For storing user passwords, a plain fast hash is not enough: use a slow, salted algorithm such as bcrypt, scrypt or Argon2 on your server. This tool is for checksums, comparisons and learning.</p>
+<p>To verify a downloaded file or message, compare the hash you calculate with the hash published by the author. If even one character differs, the content was changed or corrupted and should not be trusted.</p>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in'), box = document.getElementById('results'), upper = document.getElementById('upper');
+  var algos = ['MD5', 'SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'], cells = {};
+  algos.forEach(function (a) {
+    var row = document.createElement('div'); row.style.margin = '12px 0 0';
+    row.innerHTML = '<label>' + a + '</label>';
+    var o = document.createElement('input'); o.type = 'text'; o.readOnly = true; o.title = 'Click to copy'; o.style.cursor = 'pointer';
+    o.onclick = function () { o.select(); navigator.clipboard.writeText(o.value); };
+    row.appendChild(o); box.appendChild(row); cells[a] = o;
+  });
+  function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return b.toString(16).padStart(2, '0'); }).join(''); }
+  function md5(bytes) {
+    var K = [], S = [7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21], i, j;
+    for (i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) | 0;
+    var len = bytes.length, total = (((len + 8) >> 6) + 1) * 64, buf = new Uint8Array(total);
+    buf.set(bytes); buf[len] = 0x80;
+    var dv = new DataView(buf.buffer); dv.setUint32(total - 8, (len << 3) >>> 0, true); dv.setUint32(total - 4, Math.floor(len / 536870912), true);
+    var a0 = 0x67452301 | 0, b0 = 0xefcdab89 | 0, c0 = 0x98badcfe | 0, d0 = 0x10325476 | 0;
+    for (var off = 0; off < total; off += 64) {
+      var M = [], A = a0, B = b0, C = c0, D = d0, F, g;
+      for (j = 0; j < 16; j++) M[j] = dv.getUint32(off + 4 * j, true) | 0;
+      for (i = 0; i < 64; i++) {
+        if (i < 16) { F = (B & C) | (~B & D); g = i; }
+        else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) % 16; }
+        else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) % 16; }
+        else { F = C ^ (B | ~D); g = (7 * i) % 16; }
+        F = (F + A + K[i] + M[g]) | 0; A = D; D = C; C = B;
+        B = (B + ((F << S[i]) | (F >>> (32 - S[i])))) | 0;
+      }
+      a0 = (a0 + A) | 0; b0 = (b0 + B) | 0; c0 = (c0 + C) | 0; d0 = (d0 + D) | 0;
+    }
+    var o = new DataView(new ArrayBuffer(16)); o.setInt32(0, a0, true); o.setInt32(4, b0, true); o.setInt32(8, c0, true); o.setInt32(12, d0, true);
+    return hex(o.buffer);
+  }
+  function update() {
+    var bytes = new TextEncoder().encode(input.value), up = upper.checked;
+    function show(a, h) { cells[a].value = up ? h.toUpperCase() : h; }
+    show('MD5', md5(bytes));
+    ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'].forEach(function (a) { crypto.subtle.digest(a, bytes).then(function (d) { show(a, hex(d)); }); });
+  }
+  input.addEventListener('input', update); upper.addEventListener('change', update); update();
+})();
+</script>

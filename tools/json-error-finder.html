@@ -1,0 +1,169 @@
+<div class="tool">
+  <label for="in">Paste the JSON that is not working</label>
+  <textarea id="in" spellcheck="false" placeholder='{"name": "test", "items": [1, 2, 3,],}'></textarea>
+  <div class="row">
+    <button class="primary" id="check">Find errors</button>
+    <button id="fix">Try auto-fix</button>
+    <button id="copy">Copy</button>
+    <button id="clear">Clear</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <pre id="snippet" style="margin:10px 0 0;overflow:auto;font:13px/1.5 var(--mono);display:none"></pre>
+  <ul id="hints"></ul>
+</div>
+
+<section class="content">
+<h2>How to find errors in your JSON</h2>
+<ol>
+  <li>Paste the broken JSON into the box above.</li>
+  <li>Click <b>Find errors</b>. The tool shows the exact line and column where parsing stopped and highlights that spot with an arrow.</li>
+  <li>Read the list of likely causes below the result. It scans the whole document, not only the first error, so you can fix several problems at once.</li>
+  <li>Click <b>Try auto-fix</b> to repair the most common mistakes automatically, then check the result and copy it.</li>
+</ol>
+
+<h2>The most common JSON mistakes</h2>
+<ul>
+  <li><b>Trailing commas</b> after the last item of an object or array, such as <code>[1, 2,]</code>.</li>
+  <li><b>Single quotes</b> around strings or keys. JSON only accepts double quotes.</li>
+  <li><b>Unquoted keys</b>, for example <code>{name: "x"}</code>, which is valid JavaScript but not JSON.</li>
+  <li><b>Comments</b> using <code>//</code> or <code>/* */</code>. JSON has no comment syntax.</li>
+  <li><b>Python or JavaScript values</b> such as <code>True</code>, <code>False</code>, <code>None</code>, <code>undefined</code> and <code>NaN</code>. JSON uses lowercase <code>true</code>, <code>false</code> and <code>null</code>.</li>
+  <li><b>Missing commas or brackets</b> when two values sit next to each other or a brace is never closed.</li>
+</ul>
+
+<h2>Why the reported position can be slightly off</h2>
+<p>A parser reads from left to right and reports the first character that cannot be valid. If a closing quote is missing on line 4, the real mistake is on line 4, but the parser may only notice on line 5 where an unexpected character appears. When the arrow points at a spot that looks fine, check the line above it first.</p>
+<p>This validator runs entirely in your browser, so you can safely check API responses, configuration files and logs that contain private information.</p>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in'), status = document.getElementById('status');
+  var snippet = document.getElementById('snippet'), hints = document.getElementById('hints');
+  var STR = '"(?:\\\\.|[^"\\\\])*"';
+  function say(m, ok) { status.textContent = m; status.className = 'status ' + (ok ? 'ok' : 'err'); }
+  function has(text, re) { var r = new RegExp(re, 'g'), m; while ((m = r.exec(text))) { if (!m[1]) return true; } return false; }
+  function scan(text) {
+    var out = [];
+    if (has(text, '(' + STR + ')|,\\s*[}\\]]')) out.push('Trailing comma before a closing } or ]. Remove the last comma.');
+    if (has(text, '(' + STR + ')|\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/')) out.push('Comments found. JSON does not support // or /* */ comments.');
+    if (/'/.test(text.replace(new RegExp(STR, 'g'), ''))) out.push("Single quotes found outside strings. Use double quotes (\") for strings and keys.");
+    if (has(text, '(' + STR + ')|[{,]\\s*[A-Za-z_$][\\w$]*\\s*:')) out.push('Unquoted object key found. Keys must be wrapped in double quotes.');
+    if (has(text, '(' + STR + ')|\\b(?:True|False|None|undefined|NaN|Infinity)\\b')) out.push('Non-JSON value found (True, False, None, undefined, NaN or Infinity). Use true, false or null.');
+    if (has(text, '(' + STR + ')|[}\\]"\\d]\\s*\\n\\s*["{\\[]')) out.push('Two values side by side without a comma between them on separate lines.');
+    var depth = 0, inStr = false, esc = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+      if (c === '"') inStr = true; else if (c === '{' || c === '[') depth++; else if (c === '}' || c === ']') depth--;
+    }
+    if (inStr) out.push('A string is never closed - there is an odd number of double quotes.');
+    if (depth > 0) out.push(depth + ' opening bracket(s) { or [ are never closed.');
+    if (depth < 0) out.push(-depth + ' extra closing bracket(s) } or ].');
+    return out;
+  }
+  function position(err, text) {
+    var m = /position (\d+)/i.exec(err.message), lc = /line (\d+) column (\d+)/i.exec(err.message);
+    var line, col, pos;
+    if (m) { pos = +m[1]; var parts = text.slice(0, pos).split('\n'); line = parts.length; col = parts[parts.length - 1].length + 1; }
+    else if (lc) { line = +lc[1]; col = +lc[2]; }
+    else if (/end of/i.test(err.message) || /unexpected end/i.test(err.message)) { var p = text.split('\n'); line = p.length; col = p[p.length - 1].length + 1; }
+    return line ? { line: line, col: col } : null;
+  }
+  function strict(s) { // tiny strict JSON parser that returns the first error with its position
+    var i = 0, n = s.length;
+    function F(m, p) { throw { pos: p === undefined ? i : p, msg: m }; }
+    function ws() { while (i < n && ' \t\n\r'.indexOf(s[i]) > -1) i++; }
+    function show(c) { return c === undefined ? 'end of text' : "'" + c + "'"; }
+    function str() {
+      var start = i; i++;
+      while (i < n) {
+        var c = s[i];
+        if (c === '"') { i++; return; }
+        if (c === '\\') { if ('"\\/bfnrtu'.indexOf(s[i + 1]) < 0) F('Invalid escape sequence in string', i); i += 2; continue; }
+        if (c < ' ') F('Line break or control character inside a string. Use \\n instead', i);
+        i++;
+      }
+      F('String is never closed (missing closing double quote)', start);
+    }
+    function val() {
+      ws(); var c = s[i];
+      if (c === '{') return obj();
+      if (c === '[') return arr();
+      if (c === '"') return str();
+      var m = /-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?/y; m.lastIndex = i;
+      if (c === '-' || (c >= '0' && c <= '9')) { if (!m.test(s)) F('Invalid number'); i = m.lastIndex; return; }
+      var lits = ['true', 'false', 'null'];
+      for (var k = 0; k < 3; k++) if (s.substr(i, lits[k].length) === lits[k]) { i += lits[k].length; return; }
+      if (c === undefined) F('Unexpected end - a value is missing here');
+      if (c === ']' || c === '}') F("Unexpected '" + c + "' - there may be a trailing comma or a missing value before it");
+      if (c === "'") F("Single quotes are not allowed - use double quotes");
+      if (c === '/') F('Comments are not allowed in JSON');
+      F('Unexpected character ' + show(c) + (/[A-Za-z]/.test(c) ? ' (unquoted word - strings need double quotes; use true, false or null for literals)' : ''));
+    }
+    function obj() {
+      i++; ws(); if (s[i] === '}') { i++; return; }
+      for (;;) {
+        ws();
+        if (s[i] !== '"') F(s[i] === '}' ? "Trailing comma - remove the comma before '}'" : s[i] === "'" ? 'Single quotes are not allowed - use double quotes for keys' : 'Expected a double-quoted property name but found ' + show(s[i]));
+        str(); ws();
+        if (s[i] !== ':') F("Expected ':' after the property name but found " + show(s[i]));
+        i++; val(); ws();
+        if (s[i] === ',') { i++; continue; }
+        if (s[i] === '}') { i++; return; }
+        F("Expected ',' or '}' after the value but found " + show(s[i]) + ' (missing comma?)');
+      }
+    }
+    function arr() {
+      i++; ws(); if (s[i] === ']') { i++; return; }
+      for (;;) {
+        val(); ws();
+        if (s[i] === ',') { i++; continue; }
+        if (s[i] === ']') { i++; return; }
+        F("Expected ',' or ']' after the item but found " + show(s[i]) + ' (missing comma?)');
+      }
+    }
+    try { val(); ws(); if (i < n) F('Unexpected extra content after the end of the JSON'); } catch (e) { if (e && e.msg) return e; throw e; }
+    return null;
+  }
+  function lineCol(text, pos) { var parts = text.slice(0, pos).split('\n'); return { line: parts.length, col: parts[parts.length - 1].length + 1 }; }
+  function check() {
+    var text = input.value; hints.innerHTML = ''; snippet.style.display = 'none';
+    if (!text.trim()) { say('Paste some JSON first.', false); return; }
+    try { JSON.parse(text); say('This JSON is valid. No errors found.', true); return; }
+    catch (e) {
+      var se = strict(text), p = se ? lineCol(text, se.pos) : position(e, text);
+      say('Invalid JSON: ' + (se ? se.msg : e.message.replace(/\s*\(line \d+ column \d+\)/i, '')) + (p ? ' (line ' + p.line + ', column ' + p.col + ')' : ''), false);
+      if (p) {
+        var lines = text.split('\n'), from = Math.max(0, p.line - 3), html = '';
+        for (var i = from; i < Math.min(lines.length, p.line + 1); i++) {
+          html += String(i + 1).padStart(4) + ' | ' + lines[i].replace(/&/g, '&amp;').replace(/</g, '&lt;') + '\n';
+          if (i === p.line - 1) html += '     | ' + ' '.repeat(Math.max(0, p.col - 1)) + '^ error here\n';
+        }
+        snippet.innerHTML = html; snippet.style.display = 'block';
+      }
+      scan(text).forEach(function (h) { var li = document.createElement('li'); li.textContent = h; hints.appendChild(li); });
+    }
+  }
+  function autofix(s) {
+    var q = new RegExp('(' + STR + ')|\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/', 'g');
+    s = s.replace(q, function (m, str) { return str || ''; });
+    s = s.replace(new RegExp('(' + STR + ")|'((?:\\\\.|[^'\\\\])*)'", 'g'), function (m, str, sq) {
+      return str ? str : '"' + sq.replace(/\\'/g, "'").replace(/"/g, '\\"') + '"';
+    });
+    s = s.replace(new RegExp('(' + STR + ')|([{,]\\s*)([A-Za-z_$][\\w$]*)(\\s*:)', 'g'), function (m, str, a, k, b) { return str ? str : a + '"' + k + '"' + b; });
+    var map = { True: 'true', False: 'false', None: 'null', undefined: 'null', NaN: 'null', Infinity: 'null' };
+    s = s.replace(new RegExp('(' + STR + ')|\\b(True|False|None|undefined|NaN|Infinity)\\b', 'g'), function (m, str, w) { return str ? str : map[w]; });
+    s = s.replace(new RegExp('(' + STR + ')|,(\\s*[}\\]])', 'g'), function (m, str, tail) { return str ? str : tail; });
+    return s;
+  }
+  document.getElementById('check').onclick = check;
+  document.getElementById('fix').onclick = function () {
+    var fixed = autofix(input.value);
+    try { input.value = JSON.stringify(JSON.parse(fixed), null, 2); hints.innerHTML = ''; snippet.style.display = 'none'; say('Auto-fix worked. The JSON is now valid and formatted.', true); }
+    catch (e) { input.value = fixed; check(); status.textContent = 'Auto-fix could not repair everything. ' + status.textContent; }
+  };
+  document.getElementById('clear').onclick = function () { input.value = ''; hints.innerHTML = ''; snippet.style.display = 'none'; say('', true); };
+  document.getElementById('copy').onclick = function () { navigator.clipboard.writeText(input.value).then(function () { say('Copied to clipboard.', true); }); };
+})();
+</script>

@@ -1,0 +1,74 @@
+<div class="tool">
+  <label for="in">Paste your XML</label>
+  <textarea id="in" spellcheck="false" placeholder="&lt;root&gt;&lt;item id=&quot;1&quot;&gt;Hello&lt;/item&gt;&lt;/root&gt;"></textarea>
+  <div class="row">
+    <button class="primary" id="fmt">Format XML</button>
+    <button id="min">Minify</button>
+    <label for="indent">Indent</label>
+    <select id="indent"><option value="2">2 spaces</option><option value="4">4 spaces</option><option value="tab">Tab</option></select>
+    <button id="copy">Copy</button>
+    <button id="clear">Clear</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to format XML online</h2>
+<ol>
+  <li>Paste XML from a file, API response or configuration into the box.</li>
+  <li>Choose your indentation, then click <b>Format XML</b> for a readable tree or <b>Minify</b> to remove all extra whitespace.</li>
+  <li>If the document is not well-formed, the tool shows the parser error so you can locate the problem.</li>
+  <li>Click <b>Copy</b> to use the result anywhere.</li>
+</ol>
+
+<h2>What makes XML well-formed?</h2>
+<p>XML is stricter than HTML. A document is well-formed only when it follows a short list of rules. Every opening tag needs a matching closing tag, and tags must be nested correctly, so <code>&lt;a&gt;&lt;b&gt;&lt;/a&gt;&lt;/b&gt;</code> is invalid. There must be exactly one root element. Attribute values must be quoted. Tag names are case-sensitive, so <code>&lt;Item&gt;</code> and <code>&lt;item&gt;</code> are different elements. Special characters inside text must be escaped as entities: <code>&amp;amp;</code> for an ampersand, <code>&amp;lt;</code> for a less-than sign and <code>&amp;gt;</code> for a greater-than sign.</p>
+
+<h2>Where XML is still used</h2>
+<p>XML remains common in RSS and Atom feeds, sitemaps, SOAP web services, Android layouts, Maven and .NET project files, SVG images and office document formats such as DOCX and XLSX. Formatting an unreadable one-line response makes it much easier to debug, compare and review.</p>
+
+<h2>Is my data private?</h2>
+<p>Yes. The formatter uses your browser's built-in XML parser, so the text you paste is never uploaded to a server. It is safe to use with internal configuration files and API payloads.</p>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in'), status = document.getElementById('status');
+  function say(m, ok) { status.textContent = m; status.className = 'status ' + (ok ? 'ok' : 'err'); }
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function attr(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function pp(n, lvl, ind, nl) {
+    var pad = ind.repeat(lvl), t = n.nodeType;
+    if (t === 3) return esc(n.nodeValue.trim());
+    if (t === 4) return '<![CDATA[' + n.nodeValue + ']]>';
+    if (t === 8) return pad + '<!--' + n.nodeValue + '-->';
+    if (t === 7) return pad + '<?' + n.target + ' ' + n.data + '?>';
+    if (t !== 1) return '';
+    var a = '';
+    for (var i = 0; i < n.attributes.length; i++) a += ' ' + n.attributes[i].name + '="' + attr(n.attributes[i].value) + '"';
+    var kids = Array.prototype.filter.call(n.childNodes, function (c) { return !(c.nodeType === 3 && !c.nodeValue.trim()); });
+    if (!kids.length) return pad + '<' + n.nodeName + a + '/>';
+    if (kids.every(function (c) { return c.nodeType === 3 || c.nodeType === 4; }))
+      return pad + '<' + n.nodeName + a + '>' + kids.map(function (c) { return pp(c, 0, ind, nl); }).join('') + '</' + n.nodeName + '>';
+    return pad + '<' + n.nodeName + a + '>' + nl + kids.map(function (c) {
+      var s = pp(c, lvl + 1, ind, nl); return c.nodeType === 3 ? ind.repeat(lvl + 1) + s : s;
+    }).join(nl) + nl + pad + '</' + n.nodeName + '>';
+  }
+  function run(minify) {
+    var text = input.value.trim();
+    if (!text) { say('Paste some XML first.', false); return; }
+    var doc = new DOMParser().parseFromString(text, 'application/xml'), err = doc.getElementsByTagName('parsererror')[0];
+    if (err) { say('Invalid XML: ' + err.textContent.replace(/\s+/g, ' ').trim().slice(0, 220), false); return; }
+    var v = document.getElementById('indent').value, ind = minify ? '' : (v === 'tab' ? '\t' : ' '.repeat(+v)), nl = minify ? '' : '\n';
+    var decl = /^<\?xml[^>]*\?>/.exec(text), out = [];
+    if (decl) out.push(decl[0]);
+    Array.prototype.forEach.call(doc.childNodes, function (n) { if (n.nodeType !== 10) out.push(pp(n, 0, ind, nl)); });
+    input.value = out.join(nl);
+    say(minify ? 'Valid XML - minified.' : 'Valid XML - formatted.', true);
+  }
+  document.getElementById('fmt').onclick = function () { run(false); };
+  document.getElementById('min').onclick = function () { run(true); };
+  document.getElementById('clear').onclick = function () { input.value = ''; say('', true); };
+  document.getElementById('copy').onclick = function () { navigator.clipboard.writeText(input.value).then(function () { say('Copied to clipboard.', true); }); };
+})();
+</script>

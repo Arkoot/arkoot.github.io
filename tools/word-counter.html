@@ -1,0 +1,57 @@
+<div class="tool">
+  <label for="in">Type or paste your text</label>
+  <textarea id="in" placeholder="Start typing..."></textarea>
+  <div class="stats">
+    <div class="stat"><b id="words">0</b><span>Words</span></div>
+    <div class="stat"><b id="chars">0</b><span>Characters</span></div>
+    <div class="stat"><b id="nospace">0</b><span>Characters (no spaces)</span></div>
+    <div class="stat"><b id="sentences">0</b><span>Sentences</span></div>
+    <div class="stat"><b id="paras">0</b><span>Paragraphs</span></div>
+    <div class="stat"><b id="read">0 min</b><span>Reading time</span></div>
+    <div class="stat"><b id="speak">0 min</b><span>Speaking time</span></div>
+  </div>
+</div>
+
+<section class="content">
+<h2>How to use the word counter</h2>
+<p>Type directly into the box or paste text from any document, email or web page. All counts update instantly as you type, so you can watch your word count while you edit. Nothing is uploaded: the counting happens in your browser, which makes this tool safe for drafts, essays and confidential documents.</p>
+
+<h2>What each number means</h2>
+<ul>
+  <li><b>Words</b> &mdash; groups of letters or numbers separated by spaces or punctuation. Hyphenated words such as <i>well-known</i> count as one word.</li>
+  <li><b>Characters</b> &mdash; every letter, digit, space and symbol, which is what most social networks and form fields limit.</li>
+  <li><b>Characters (no spaces)</b> &mdash; often used for translation pricing and some academic limits.</li>
+  <li><b>Sentences</b> &mdash; text ending in a full stop, question mark or exclamation mark.</li>
+  <li><b>Paragraphs</b> &mdash; blocks of text separated by one or more blank lines or line breaks.</li>
+  <li><b>Reading and speaking time</b> &mdash; estimates based on 238 and 150 words per minute.</li>
+</ul>
+
+<h2>Common word count limits</h2>
+<p>College application essays are usually limited to 250&ndash;650 words. A tweet or X post allows 280 characters, a meta description should stay under about 160 characters, and a typical blog post that ranks well in search is between 1,000 and 2,000 words. Keeping an eye on these numbers while you write saves editing time later.</p>
+<p>Writers, students, marketers and translators use word counts to meet assignment requirements, keep headlines and descriptions within limits, estimate project prices and plan how long a speech or article will take.</p>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in');
+  function set(id, v) { document.getElementById(id).textContent = v; }
+  function mins(words, wpm) {
+    if (!words) return '0 min';
+    var m = words / wpm;
+    return m < 1 ? Math.max(1, Math.round(m * 60)) + ' sec' : Math.round(m) + ' min';
+  }
+  function update() {
+    var t = input.value;
+    var words = (t.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
+    set('words', words.toLocaleString());
+    set('chars', t.length.toLocaleString());
+    set('nospace', t.replace(/\s/g, '').length.toLocaleString());
+    set('sentences', (t.match(/[^.!?\s][^.!?]*(?:[.!?]+|$)/g) || []).filter(function (s) { return /[\p{L}\p{N}]/u.test(s); }).length.toLocaleString());
+    set('paras', t.split(/\n+/).filter(function (p) { return p.trim(); }).length.toLocaleString());
+    set('read', mins(words, 238));
+    set('speak', mins(words, 150));
+  }
+  input.addEventListener('input', update);
+  update();
+})();
+</script>

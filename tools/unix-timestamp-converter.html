@@ -1,0 +1,60 @@
+<div class="tool">
+  <div class="stat"><span>Current Unix time</span><b id="now">0</b></div>
+  <h3>Timestamp to date</h3>
+  <div class="row">
+    <input type="text" id="ts" placeholder="1700000000 or 1700000000000" style="max-width:280px">
+    <button class="primary" id="toDate">Convert</button>
+  </div>
+  <div id="dateOut" class="status"></div>
+  <h3>Date to timestamp</h3>
+  <div class="row">
+    <input type="text" id="dt" placeholder="2026-12-13 10:30:00 (or any date text)" style="max-width:340px">
+    <button class="primary" id="toTs">Convert</button>
+  </div>
+  <div id="tsOut" class="status"></div>
+</div>
+
+<section class="content">
+<h2>How to convert a Unix timestamp</h2>
+<ol>
+  <li>Paste a timestamp into the first box. Both 10-digit values (seconds) and 13-digit values (milliseconds) are detected automatically.</li>
+  <li>Click <b>Convert</b> to see the date in UTC, in your local time zone and as a relative time such as "3 hours ago".</li>
+  <li>To go the other way, type a date such as <code>2026-12-13 10:30:00</code> in the second box. The result shows the timestamp in seconds and milliseconds.</li>
+</ol>
+
+<h2>What is Unix time?</h2>
+<p>Unix time, also called epoch time or POSIX time, is the number of seconds that have passed since 00:00:00 UTC on 1 January 1970, not counting leap seconds. Because it is just one number, it is the simplest way for computers to store and compare moments in time, and it is the same everywhere in the world regardless of time zone. Databases, log files, APIs, JWT tokens and file systems all use it.</p>
+
+<h2>Seconds or milliseconds?</h2>
+<p>Many systems store seconds, for example Unix shells, PHP, Python's <code>time.time()</code> and JWT claims. JavaScript and Java use milliseconds. A quick rule: today's timestamp in seconds has 10 digits, and in milliseconds it has 13. If your converted date lands in 1970 or far in the future, you probably have the wrong unit.</p>
+
+<h2>The year 2038 problem</h2>
+<p>Older systems store Unix time in a signed 32-bit integer, which runs out on 19 January 2038. Modern 64-bit systems are not affected and can represent dates for billions of years. This tool uses 64-bit floating point numbers in your browser and handles dates well beyond 2038.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  setInterval(function () { $('now').textContent = Math.floor(Date.now() / 1000); }, 500);
+  $('now').textContent = Math.floor(Date.now() / 1000);
+  function rel(ms) {
+    var d = Math.round((ms - Date.now()) / 1000), a = Math.abs(d), u = [['year', 31536000], ['month', 2592000], ['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]];
+    for (var i = 0; i < u.length; i++) if (a >= u[i][1] || i === u.length - 1) { var n = Math.floor(a / u[i][1]); var t = n + ' ' + u[i][0] + (n === 1 ? '' : 's'); return d < 0 ? t + ' ago' : 'in ' + t; }
+  }
+  $('toDate').onclick = function () {
+    var raw = $('ts').value.trim(), out = $('dateOut');
+    if (!/^-?\d+(\.\d+)?$/.test(raw)) { out.textContent = 'Enter a numeric timestamp.'; out.className = 'status err'; return; }
+    var n = +raw, ms = Math.abs(n) < 1e11 ? n * 1000 : n, d = new Date(ms);
+    if (isNaN(d)) { out.textContent = 'That timestamp is out of range.'; out.className = 'status err'; return; }
+    out.className = 'status ok';
+    out.innerHTML = '<b>UTC:</b> ' + d.toUTCString() + '<br><b>ISO 8601:</b> ' + d.toISOString() + '<br><b>Local:</b> ' + d.toString() + '<br><b>Relative:</b> ' + rel(ms);
+  };
+  $('toTs').onclick = function () {
+    var raw = $('dt').value.trim(), out = $('tsOut'), d = new Date(raw);
+    if (!raw || isNaN(d)) { out.textContent = 'Could not understand that date. Try 2026-12-13 10:30:00.'; out.className = 'status err'; return; }
+    out.className = 'status ok';
+    out.innerHTML = '<b>Seconds:</b> ' + Math.floor(d.getTime() / 1000) + '<br><b>Milliseconds:</b> ' + d.getTime() + '<br><b>Interpreted as:</b> ' + d.toString();
+  };
+  $('ts').value = Math.floor(Date.now() / 1000); $('dt').value = new Date().toISOString().slice(0, 19).replace('T', ' ');
+})();
+</script>

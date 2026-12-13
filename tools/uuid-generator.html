@@ -1,0 +1,65 @@
+<div class="tool">
+  <div class="row">
+    <label for="count">How many</label>
+    <input type="number" id="count" min="1" max="1000" value="5">
+    <label><input type="checkbox" id="upper"> Uppercase</label>
+    <label><input type="checkbox" id="nodash"> No hyphens</label>
+    <label><input type="checkbox" id="braces"> Braces { }</label>
+  </div>
+  <div class="row">
+    <button class="primary" id="gen">Generate</button>
+    <button id="copy">Copy all</button>
+  </div>
+  <textarea id="out" readonly spellcheck="false"></textarea>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to generate UUIDs</h2>
+<ol>
+  <li>Choose how many identifiers you need, up to 1,000 at a time.</li>
+  <li>Select formatting options such as uppercase, no hyphens or braces.</li>
+  <li>Click <b>Generate</b>, then <b>Copy all</b> to paste the list into your code, database script or spreadsheet.</li>
+</ol>
+
+<h2>What is a UUID?</h2>
+<p>A UUID (Universally Unique Identifier), also called a GUID, is a 128-bit value written as 32 hexadecimal digits in five groups, like <code>123e4567-e89b-42d3-a456-426614174000</code>. Developers use UUIDs as database keys, file names, session identifiers, order numbers and API request IDs because they can be created independently on any machine without a central counter and without clashing.</p>
+
+<h2>Which version does this tool create?</h2>
+<p>The tool generates <b>version 4</b> UUIDs. In a version 4 UUID, 122 of the 128 bits are random, and the remaining bits record the version and variant. The random bits come from your browser's cryptographically secure generator. The chance of two version 4 UUIDs matching is so small that you would need to create billions every second for decades to expect a single collision.</p>
+
+<h2>Tips for using UUIDs</h2>
+<ul>
+  <li>Store them in a native UUID column type if your database offers one. It is smaller and faster than text.</li>
+  <li>Random UUIDs make database indexes less cache-friendly than sequential numbers. Time-ordered formats exist if that matters at very large scale.</li>
+  <li>A UUID is an identifier, not a secret. Do not use it as a password or access token unless it was generated securely and is kept private.</li>
+</ul>
+<p>Generation happens entirely in your browser, and nothing is stored or transmitted.</p>
+</section>
+
+<script>
+(function () {
+  var out = document.getElementById('out'), status = document.getElementById('status');
+  function uuid() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    var b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = Array.prototype.map.call(b, function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+  function gen() {
+    var n = Math.min(1000, Math.max(1, +document.getElementById('count').value || 1)), list = [];
+    for (var i = 0; i < n; i++) {
+      var u = uuid();
+      if (document.getElementById('nodash').checked) u = u.replace(/-/g, '');
+      if (document.getElementById('upper').checked) u = u.toUpperCase();
+      if (document.getElementById('braces').checked) u = '{' + u + '}';
+      list.push(u);
+    }
+    out.value = list.join('\n'); status.textContent = '';
+  }
+  document.getElementById('gen').onclick = gen;
+  ['upper', 'nodash', 'braces'].forEach(function (id) { document.getElementById(id).addEventListener('change', gen); });
+  document.getElementById('copy').onclick = function () { navigator.clipboard.writeText(out.value).then(function () { status.textContent = 'Copied to clipboard.'; status.className = 'status ok'; }); };
+  gen();
+})();
+</script>

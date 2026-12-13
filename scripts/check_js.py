@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Safety/quality gate for util fragments. Standard library only.
+
+- Rejects network access, dynamic code execution and external scripts inside tools/*.html.
+- Runs `node --check` on each inline <script> when node is installed (skipped otherwise).
+Exit code 1 on any problem.
+"""
+import glob
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BANNED = [
+    (r"\bfetch\s*\(", "fetch()"),
+    (r"XMLHttpRequest", "XMLHttpRequest"),
+    (r"\beval\s*\(", "eval()"),
+    (r"new\s+Function\s*\(", "new Function()"),
+    (r"document\.write", "document.write"),
+    (r"\blocalStorage\b|\bsessionStorage\b", "web storage"),
+    (r"\bimport\s*\(", "dynamic import()"),
+    (r"\bWebSocket\b", "WebSocket"),
+    (r"https?://", "http(s) URL in script"),
+]
+
+node = shutil.which("node")
+problems = []
+files = sorted(glob.glob(os.path.join(ROOT, "tools", "*.html")))
+
+for path in files:
+    name = os.path.basename(path)
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    if re.search(r"<script[^>]*\bsrc\s*=", text, re.I):
+        problems.append(f"{name}: <script src> is not allowed")
+    for i, m in enumerate(re.finditer(r"<script[^>]*>(.*?)</script>", text, re.S | re.I)):
+        code = m.group(1)
+        for pattern, label in BANNED:
+            if re.search(pattern, code):
+                problems.append(f"{name}: banned construct in script: {label}")
+        if node and code.strip():
+            with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tmp:
+                tmp.write(code)
+            try:
+                r = subprocess.run([node, "--check", tmp.name], capture_output=True, text=True)
+                if r.returncode:
+                    problems.append(f"{name}: JavaScript syntax error:\n{r.stderr.strip()}")
+            finally:
+                os.unlink(tmp.name)
+
+if problems:
+    print("CHECK FAILED:\n  - " + "\n  - ".join(problems), file=sys.stderr)
+    sys.exit(1)
+print(f"Checked {len(files)} fragments" + ("" if node else " (node not found: syntax check skipped)") + " - OK")

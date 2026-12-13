@@ -1,0 +1,84 @@
+<div class="tool">
+  <label for="in">Input</label>
+  <textarea id="in" spellcheck="false" placeholder='Paste JSON like [{"name":"Ann","age":30}] or CSV like name,age'></textarea>
+  <div class="row">
+    <button class="primary" id="toCsv">JSON to CSV</button>
+    <button id="toJson">CSV to JSON</button>
+    <label for="delim">Delimiter</label>
+    <select id="delim"><option value=",">Comma</option><option value=";">Semicolon</option><option value="&#9;">Tab</option></select>
+  </div>
+  <label for="out">Output</label>
+  <textarea id="out" readonly spellcheck="false"></textarea>
+  <div class="row"><button id="copy">Copy output</button><button id="dl">Download</button></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to convert between JSON and CSV</h2>
+<ol>
+  <li>Paste your data into the input box.</li>
+  <li>Click <b>JSON to CSV</b> if you have an array of objects, or <b>CSV to JSON</b> if the first row of your table holds column names.</li>
+  <li>Pick a delimiter. Use a semicolon for spreadsheets in regions that use a decimal comma, or a tab for TSV files.</li>
+  <li>Copy the output or download it as a file you can open in Excel or Google Sheets.</li>
+</ol>
+
+<h2>How the conversion works</h2>
+<p>A CSV file is a table: the first line holds the column headers and each following line is a row. JSON is a tree. To convert JSON to CSV, the tool expects an array of objects. The keys from all objects become the columns, so objects with different keys still work and missing values are left empty. Nested objects and arrays are written as JSON text inside the cell. Going from CSV to JSON, each row becomes an object keyed by the header names. Numbers, <code>true</code>, <code>false</code> and empty cells are converted to proper JSON types.</p>
+
+<h2>Handling quotes, commas and line breaks</h2>
+<p>When a cell contains the delimiter, a double quote or a line break, CSV wraps it in double quotes and doubles any quote inside. This tool follows that standard, defined in RFC 4180, in both directions, so values such as <code>"Smith, John"</code> survive a round trip.</p>
+
+<h2>Private by design</h2>
+<p>Large customer lists and exported reports are often confidential. All conversion happens in your browser, and the data is never uploaded.</p>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in'), out = document.getElementById('out'), status = document.getElementById('status'), kind = 'csv';
+  function say(m, ok) { status.textContent = m; status.className = 'status ' + (ok ? 'ok' : 'err'); }
+  function delim() { return document.getElementById('delim').value; }
+  function cell(v, d) {
+    if (v === null || v === undefined) return '';
+    if (typeof v === 'object') v = JSON.stringify(v);
+    v = String(v);
+    return /["\n\r]/.test(v) || v.indexOf(d) > -1 ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }
+  document.getElementById('toCsv').onclick = function () {
+    var data, d = delim();
+    try { data = JSON.parse(input.value); } catch (e) { say('Input is not valid JSON.', false); return; }
+    if (!Array.isArray(data)) data = [data];
+    if (!data.length || data.some(function (r) { return r === null || typeof r !== 'object' || Array.isArray(r); })) { say('JSON must be an array of objects.', false); return; }
+    var keys = []; data.forEach(function (r) { Object.keys(r).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); }); });
+    var lines = [keys.map(function (k) { return cell(k, d); }).join(d)];
+    data.forEach(function (r) { lines.push(keys.map(function (k) { return cell(r[k], d); }).join(d)); });
+    out.value = lines.join('\n'); kind = 'csv'; say('Converted ' + data.length + ' rows to CSV.', true);
+  };
+  function parse(text, d) {
+    var rows = [], row = [], f = '', q = false, i = 0;
+    text = text.replace(/^﻿/, '');
+    for (; i < text.length; i++) {
+      var c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+      else if (c === '"') q = true;
+      else if (c === d) { row.push(f); f = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+      else f += c;
+    }
+    if (f !== '' || row.length) { row.push(f); rows.push(row); }
+    return rows.filter(function (r) { return !(r.length === 1 && r[0] === ''); });
+  }
+  function typed(v) { if (v === '') return null; if (v === 'true') return true; if (v === 'false') return false; return /^-?(0|[1-9]\d*)(\.\d+)?$/.test(v) ? +v : v; }
+  document.getElementById('toJson').onclick = function () {
+    var rows = parse(input.value, delim());
+    if (rows.length < 2) { say('Need a header row and at least one data row.', false); return; }
+    var head = rows[0];
+    out.value = JSON.stringify(rows.slice(1).map(function (r) { var o = {}; head.forEach(function (h, i) { o[h] = typed(r[i] === undefined ? '' : r[i]); }); return o; }), null, 2);
+    kind = 'json'; say('Converted ' + (rows.length - 1) + ' rows to JSON.', true);
+  };
+  document.getElementById('copy').onclick = function () { navigator.clipboard.writeText(out.value).then(function () { say('Copied to clipboard.', true); }); };
+  document.getElementById('dl').onclick = function () {
+    if (!out.value) { say('Nothing to download yet.', false); return; }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out.value], { type: 'text/plain' })); a.download = 'converted.' + kind; a.click();
+  };
+})();
+</script>

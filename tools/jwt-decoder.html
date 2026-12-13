@@ -1,0 +1,65 @@
+<div class="tool">
+  <label for="in">Paste a JWT</label>
+  <textarea id="in" spellcheck="false" style="min-height:110px" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <label>Header</label>
+  <textarea id="head" readonly style="min-height:110px"></textarea>
+  <label>Payload</label>
+  <textarea id="body" readonly style="min-height:160px"></textarea>
+  <div class="row"><button id="copy">Copy payload</button><button id="clear">Clear</button></div>
+</div>
+
+<section class="content">
+<h2>How to decode a JWT</h2>
+<ol>
+  <li>Copy a JSON Web Token from your app, browser storage or an Authorization header. Paste it above. A leading <code>Bearer</code> is removed automatically.</li>
+  <li>The header and payload are decoded and formatted immediately.</li>
+  <li>If the token has an <code>exp</code> claim, the tool shows whether it has expired and when.</li>
+</ol>
+
+<h2>What is inside a JWT?</h2>
+<p>A JSON Web Token has three Base64URL-encoded parts separated by dots: <code>header.payload.signature</code>. The <b>header</b> says which algorithm signed the token, such as HS256 or RS256. The <b>payload</b> carries the claims: data about the user and the token, for example <code>sub</code> (subject), <code>iss</code> (issuer), <code>aud</code> (audience), <code>iat</code> (issued at), <code>nbf</code> (not before) and <code>exp</code> (expiry). The <b>signature</b> lets the server prove the token was not changed.</p>
+
+<h2>Important security notes</h2>
+<ul>
+  <li><b>Decoding is not verifying.</b> Anyone can read a JWT payload. This tool does not check the signature, so a decoded token is not proof that it is genuine.</li>
+  <li><b>Never put secrets in a JWT payload.</b> It is encoded, not encrypted.</li>
+  <li>Treat live tokens as passwords. Although this decoder runs only in your browser and sends nothing anywhere, avoid pasting production tokens into tools you do not trust.</li>
+</ul>
+
+<h2>Common JWT problems</h2>
+<p>If a request is rejected, check that the token is not expired, that the <code>aud</code> and <code>iss</code> claims match what the server expects, and that the clocks on your servers are in sync. Timestamps in JWTs are in seconds since 1970, not milliseconds.</p>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in'), head = document.getElementById('head'), body = document.getElementById('body'), status = document.getElementById('status');
+  function say(m, ok) { status.textContent = m; status.className = 'status ' + (ok ? 'ok' : 'err'); }
+  function part(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
+    var bin = atob(s), b = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(b));
+  }
+  function update() {
+    var t = input.value.trim().replace(/^Bearer\s+/i, '');
+    head.value = body.value = '';
+    if (!t) { say('', true); return; }
+    var p = t.split('.');
+    if (p.length !== 3) { say('A JWT has 3 parts separated by dots.', false); return; }
+    try {
+      var h = part(p[0]), c = part(p[1]);
+      head.value = JSON.stringify(h, null, 2); body.value = JSON.stringify(c, null, 2);
+      var msg = 'Decoded. Signature not verified.';
+      if (typeof c.exp === 'number') {
+        var d = new Date(c.exp * 1000), expired = d.getTime() < Date.now();
+        msg = (expired ? 'Expired on ' : 'Valid until ') + d.toLocaleString() + '. Signature not verified.';
+        say(msg, !expired);
+      } else say(msg, true);
+    } catch (e) { say('Could not decode: this is not a valid JWT.', false); }
+  }
+  input.addEventListener('input', update);
+  document.getElementById('clear').onclick = function () { input.value = ''; update(); };
+  document.getElementById('copy').onclick = function () { navigator.clipboard.writeText(body.value).then(function () { say('Payload copied.', true); }); };
+})();
+</script>

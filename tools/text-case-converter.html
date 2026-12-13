@@ -1,0 +1,59 @@
+<div class="tool">
+  <label for="in">Your text</label>
+  <textarea id="in" placeholder="Type or paste text here"></textarea>
+  <div class="row" id="btns"></div>
+  <div class="row"><button id="copy">Copy</button><button id="clear">Clear</button></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to change text case</h2>
+<p>Paste or type your text, then click the case you want. The conversion is applied to the whole box instantly, and you can click another button to convert again. Use <b>Copy</b> when you are done. Nothing you type leaves your browser.</p>
+
+<h2>What each case does</h2>
+<ul>
+  <li><b>UPPERCASE</b> and <b>lowercase</b> change every letter.</li>
+  <li><b>Title Case</b> capitalizes the first letter of each word, useful for headlines and book titles.</li>
+  <li><b>Sentence case</b> capitalizes the first letter of each sentence and lowercases the rest, which fixes text that was typed with caps lock on.</li>
+  <li><b>camelCase</b> removes spaces and capitalizes each word except the first, for example <code>userFirstName</code>. It is the standard for variables in JavaScript and Java.</li>
+  <li><b>PascalCase</b> is like camelCase but also capitalizes the first word, used for class and component names.</li>
+  <li><b>snake_case</b> joins lowercase words with underscores. It is common in Python, Ruby and database columns.</li>
+  <li><b>kebab-case</b> joins lowercase words with hyphens, used in URLs, file names and CSS classes.</li>
+  <li><b>CONSTANT_CASE</b> uses capital letters and underscores for constants and environment variables.</li>
+  <li><b>aLtErNaTiNg</b> and <b>iNVERSE</b> are fun styles for social posts.</li>
+</ul>
+
+<h2>Tips</h2>
+<p>When converting to programming cases, the tool splits words on spaces, hyphens, underscores and on changes from lowercase to uppercase, so it can convert between formats directly. For example, <code>userFirstName</code> becomes <code>user_first_name</code> in snake case. Title Case in this tool capitalizes every word. Many style guides keep small words such as <i>a</i>, <i>of</i> and <i>the</i> in lowercase, so review headings before publishing.</p>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in'), status = document.getElementById('status');
+  function words(s) {
+    return s.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').split(/[\s_\-]+/).filter(Boolean);
+  }
+  var cap = function (w) { return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
+  var modes = {
+    'UPPERCASE': function (s) { return s.toUpperCase(); },
+    'lowercase': function (s) { return s.toLowerCase(); },
+    'Title Case': function (s) { return s.toLowerCase().replace(/(^|[\s\-("'])(\p{L})/gu, function (m, a, b) { return a + b.toUpperCase(); }); },
+    'Sentence case': function (s) { return s.toLowerCase().replace(/(^\s*|[.!?]\s+|\n\s*)(\p{L})/gu, function (m, a, b) { return a + b.toUpperCase(); }); },
+    'camelCase': function (s) { return words(s).map(function (w, i) { return i ? cap(w) : w.toLowerCase(); }).join(''); },
+    'PascalCase': function (s) { return words(s).map(cap).join(''); },
+    'snake_case': function (s) { return words(s).map(function (w) { return w.toLowerCase(); }).join('_'); },
+    'kebab-case': function (s) { return words(s).map(function (w) { return w.toLowerCase(); }).join('-'); },
+    'CONSTANT_CASE': function (s) { return words(s).map(function (w) { return w.toUpperCase(); }).join('_'); },
+    'aLtErNaTiNg': function (s) { var i = 0; return s.replace(/\p{L}/gu, function (c) { return i++ % 2 ? c.toUpperCase() : c.toLowerCase(); }); },
+    'iNVERSE': function (s) { return s.replace(/\p{L}/gu, function (c) { return c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase(); }); }
+  };
+  var box = document.getElementById('btns');
+  Object.keys(modes).forEach(function (name, i) {
+    var b = document.createElement('button'); b.textContent = name; if (!i) b.className = 'primary';
+    b.onclick = function () { input.value = modes[name](input.value); status.textContent = 'Converted to ' + name + '.'; status.className = 'status ok'; };
+    box.appendChild(b);
+  });
+  document.getElementById('clear').onclick = function () { input.value = ''; status.textContent = ''; };
+  document.getElementById('copy').onclick = function () { navigator.clipboard.writeText(input.value).then(function () { status.textContent = 'Copied to clipboard.'; status.className = 'status ok'; }); };
+})();
+</script>

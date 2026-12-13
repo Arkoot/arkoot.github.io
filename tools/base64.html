@@ -1,0 +1,65 @@
+<div class="tool">
+  <label for="in">Input</label>
+  <textarea id="in" spellcheck="false" placeholder="Text to encode, or Base64 to decode"></textarea>
+  <div class="row">
+    <button class="primary" id="enc">Encode</button>
+    <button id="dec">Decode</button>
+    <label><input type="checkbox" id="urlsafe"> URL-safe</label>
+    <button id="swap">Use output as input</button>
+  </div>
+  <label for="out">Output</label>
+  <textarea id="out" spellcheck="false" readonly></textarea>
+  <div class="row"><button id="copy">Copy output</button></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to encode or decode Base64</h2>
+<ol>
+  <li>Paste your text or Base64 string into the <b>Input</b> box.</li>
+  <li>Click <b>Encode</b> to turn text into Base64, or <b>Decode</b> to turn Base64 back into readable text.</li>
+  <li>Tick <b>URL-safe</b> if the value will be used in a URL, a JWT or a file name.</li>
+  <li>Copy the result from the <b>Output</b> box.</li>
+</ol>
+
+<h2>What is Base64?</h2>
+<p>Base64 is a way of representing binary data using only 64 printable characters: A&ndash;Z, a&ndash;z, 0&ndash;9, <code>+</code> and <code>/</code>, with <code>=</code> used as padding. It lets data travel safely through systems that were designed for plain text, such as email (MIME), JSON payloads, HTML data URLs and HTTP Basic authentication headers. Every 3 bytes of input become 4 Base64 characters, so encoded data is about 33% larger than the original.</p>
+
+<h2>Standard vs URL-safe Base64</h2>
+<p>Standard Base64 uses <code>+</code> and <code>/</code>, which have special meanings in URLs. URL-safe Base64 (also called base64url, defined in RFC 4648) replaces them with <code>-</code> and <code>_</code> and usually removes the trailing <code>=</code> padding. JSON Web Tokens (JWTs) use the URL-safe variant. This decoder accepts both forms automatically.</p>
+
+<h2>Unicode support</h2>
+<p>The browser's built-in <code>btoa</code> function fails on characters outside Latin-1, such as emoji or Chinese text. This tool first converts your text to UTF-8 bytes, so any language and any emoji encodes and decodes correctly. All processing happens locally in your browser.</p>
+<p>Developers meet Base64 constantly when embedding small images in CSS, sending files through JSON APIs, reading email attachments and inspecting authentication headers, so a reliable encoder and decoder saves a lot of time.</p>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in'), out = document.getElementById('out'), status = document.getElementById('status');
+  function say(m, ok) { status.textContent = m; status.className = 'status ' + (ok ? 'ok' : 'err'); }
+  function encode(text, urlsafe) {
+    var bytes = new TextEncoder().encode(text), bin = '';
+    for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    var b = btoa(bin);
+    return urlsafe ? b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : b;
+  }
+  function decode(b64) {
+    var s = b64.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin = atob(s), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  }
+  document.getElementById('enc').onclick = function () {
+    out.value = encode(input.value, document.getElementById('urlsafe').checked); say('Encoded.', true);
+  };
+  document.getElementById('dec').onclick = function () {
+    try { out.value = decode(input.value); say('Decoded.', true); }
+    catch (e) { out.value = ''; say('That is not valid Base64 (or it is binary data, not UTF-8 text).', false); }
+  };
+  document.getElementById('swap').onclick = function () { input.value = out.value; out.value = ''; say('', true); };
+  document.getElementById('copy').onclick = function () {
+    navigator.clipboard.writeText(out.value).then(function () { say('Copied to clipboard.', true); });
+  };
+})();
+</script>

@@ -1,0 +1,67 @@
+<div class="tool">
+  <label for="in">Paste your JSON</label>
+  <textarea id="in" spellcheck="false" placeholder='{"name": "example", "items": [1, 2, 3]}'></textarea>
+  <div class="row">
+    <button class="primary" id="fmt">Beautify</button>
+    <button id="min">Minify</button>
+    <label for="indent">Indent</label>
+    <select id="indent"><option value="2">2 spaces</option><option value="4">4 spaces</option><option value="tab">Tab</option></select>
+    <button id="copy">Copy</button>
+    <button id="clear">Clear</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to format JSON</h2>
+<ol>
+  <li>Paste or type JSON into the box above.</li>
+  <li>Click <b>Beautify</b> to indent it neatly, or <b>Minify</b> to compress it into a single line.</li>
+  <li>If the JSON is invalid, the tool tells you the line and column of the first error so you can fix it quickly.</li>
+  <li>Click <b>Copy</b> to put the result on your clipboard.</li>
+</ol>
+
+<h2>What is JSON?</h2>
+<p>JSON (JavaScript Object Notation) is a lightweight text format for structured data. It is used by almost every web API, configuration file and modern database because it is easy for both people and programs to read. A JSON document is made of objects (key/value pairs inside curly braces), arrays (ordered lists inside square brackets), strings in double quotes, numbers, the literals <code>true</code>, <code>false</code> and <code>null</code>.</p>
+
+<h2>Common JSON errors and how to fix them</h2>
+<ul>
+  <li><b>Trailing commas</b> &mdash; <code>[1, 2, 3,]</code> is invalid. Remove the comma after the last item.</li>
+  <li><b>Single quotes</b> &mdash; JSON strings and keys must use double quotes, not <code>'single'</code> quotes.</li>
+  <li><b>Unquoted keys</b> &mdash; <code>{name: "x"}</code> is valid JavaScript but not valid JSON. Write <code>{"name": "x"}</code>.</li>
+  <li><b>Comments</b> &mdash; standard JSON does not allow <code>//</code> or <code>/* */</code> comments.</li>
+  <li><b>Special numbers</b> &mdash; <code>NaN</code>, <code>Infinity</code> and leading zeros such as <code>007</code> are not allowed.</li>
+</ul>
+<p>Because this formatter runs entirely in your browser, it is safe to use with API responses, logs and configuration files that contain private data.</p>
+<p>Developers use a JSON formatter daily when reading API responses, debugging webhooks, reviewing configuration files and comparing payloads between environments, because readable indentation makes structure and mistakes obvious at a glance.</p>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in');
+  var status = document.getElementById('status');
+  function say(msg, ok) { status.textContent = msg; status.className = 'status ' + (ok ? 'ok' : 'err'); }
+  function locate(err, text) {
+    var m = /position (\d+)/i.exec(err.message);
+    if (!m) return err.message;
+    var pos = +m[1], before = text.slice(0, pos).split('\n');
+    return err.message.replace(/ in JSON at position \d+.*$/i, '') + ' (line ' + before.length + ', column ' + (before[before.length - 1].length + 1) + ')';
+  }
+  function run(minify) {
+    var text = input.value;
+    if (!text.trim()) { say('Paste some JSON first.', false); return; }
+    try {
+      var data = JSON.parse(text);
+      var ind = document.getElementById('indent').value;
+      input.value = minify ? JSON.stringify(data) : JSON.stringify(data, null, ind === 'tab' ? '\t' : +ind);
+      say(minify ? 'Valid JSON - minified.' : 'Valid JSON - formatted.', true);
+    } catch (e) { say('Invalid JSON: ' + locate(e, text), false); }
+  }
+  document.getElementById('fmt').onclick = function () { run(false); };
+  document.getElementById('min').onclick = function () { run(true); };
+  document.getElementById('clear').onclick = function () { input.value = ''; say('', true); input.focus(); };
+  document.getElementById('copy').onclick = function () {
+    navigator.clipboard.writeText(input.value).then(function () { say('Copied to clipboard.', true); });
+  };
+})();
+</script>

@@ -1,0 +1,184 @@
+[
+  {
+    "slug": "json-formatter",
+    "name": "JSON Formatter & Validator",
+    "title": "JSON Formatter & Validator Online (Free)",
+    "description": "Format, beautify, minify and validate JSON online. Shows the exact line and column of any syntax error. Runs in your browser.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {"q": "Is my JSON sent to a server?", "a": "No. Formatting and validation happen entirely in your browser with JavaScript, so your data never leaves your device."},
+      {"q": "What is the difference between beautify and minify?", "a": "Beautify adds indentation and line breaks so JSON is easy to read. Minify removes all unnecessary whitespace to make the payload as small as possible."},
+      {"q": "Why does my JSON fail to validate?", "a": "The most common causes are trailing commas, single quotes instead of double quotes, unquoted keys and comments. JSON allows none of these."}
+    ]
+  },
+  {
+    "slug": "json-error-finder",
+    "name": "JSON Error Finder & Fixer",
+    "title": "JSON Error Finder - Find & Fix JSON Syntax Errors",
+    "description": "Find the exact line and column of JSON syntax errors, see common causes like trailing commas, and auto-fix broken JSON in your browser.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {"q": "How do I find the error in my JSON?", "a": "Paste it into the tool and click Find errors. It reports the line and column where parsing failed, shows the surrounding lines with an arrow and lists likely causes."},
+      {"q": "What does Unexpected token mean in JSON?", "a": "It means the parser met a character that is not allowed at that position, such as a single quote, a comment, a trailing comma or an unquoted key."},
+      {"q": "Can the auto-fix break my data?", "a": "Auto-fix only removes comments and trailing commas, converts single quotes, quotes bare keys and replaces Python style values. Always review the result before you use it."}
+    ]
+  },
+  {
+    "slug": "xml-formatter",
+    "name": "XML Formatter & Validator",
+    "title": "XML Formatter & Validator Online",
+    "description": "Format, beautify, minify and validate XML online. Checks that your XML is well-formed and shows parser errors. Private, runs in your browser.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {"q": "Does this tool check XML against a schema?", "a": "No. It checks that the XML is well-formed, meaning correct syntax and nesting. It does not validate against an XSD or DTD."},
+      {"q": "Why is my XML invalid?", "a": "Common causes are mismatched or unclosed tags, unquoted attribute values, more than one root element and unescaped ampersands or angle brackets in text."},
+      {"q": "Is my XML uploaded anywhere?", "a": "No. Parsing and formatting use your browser's built-in XML parser and nothing is sent to a server."}
+    ]
+  },
+  {
+    "slug": "aes-encrypt-decrypt",
+    "name": "AES Text Encrypt & Decrypt",
+    "title": "AES Encryption & Decryption Online (Text, Free)",
+    "description": "Encrypt and decrypt text with a password using AES-256-GCM. Everything runs locally in your browser, so your text and password never leave your device.",
+    "category": "Security",
+    "added": "2026-12-13",
+    "faq": [
+      {"q": "Can I recover my text if I forget the password?", "a": "No. The password is the only way to derive the key, and it is never stored anywhere. Without it the data cannot be decrypted by anyone."},
+      {"q": "Why does the same text give different output each time?", "a": "A fresh random salt and initialization vector are generated for every encryption. They are stored in the output, so decryption still works with your password."},
+      {"q": "Is this safe for sensitive data?", "a": "AES-256-GCM is a strong standard and nothing leaves your browser, but your protection depends on a long, unique password. For long-term secrets use a dedicated password manager."}
+    ]
+  },
+  {
+    "slug": "hash-generator",
+    "name": "Hash Generator (MD5, SHA-256)",
+    "title": "Hash Generator - MD5, SHA-1, SHA-256, SHA-512",
+    "description": "Generate MD5, SHA-1, SHA-256, SHA-384 and SHA-512 hashes from text instantly. Runs in your browser, so your text is never uploaded anywhere.",
+    "category": "Security",
+    "added": "2026-12-13",
+    "faq": [
+      {"q": "Can a hash be decrypted?", "a": "No. Hashing is one-way, so the original text cannot be calculated from the hash. Attackers can only guess inputs and compare hashes."},
+      {"q": "Is MD5 still safe to use?", "a": "Not for security. MD5 and SHA-1 have known collision attacks. They are fine for simple checksums but use SHA-256 or stronger for anything security related."},
+      {"q": "Why is my hash different from another tool?", "a": "Check for trailing spaces or line breaks and for text encoding. This tool hashes your text as UTF-8 exactly as typed."}
+    ]
+  },
+  {
+    "slug": "url-encode-decode",
+    "name": "URL Encode & Decode",
+    "title": "URL Encoder & Decoder Online (Percent Encoding)",
+    "description": "Encode or decode URLs and query strings with percent-encoding online. Handles Unicode and special characters. Free and private in your browser.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {"q": "What is the difference between encodeURI and encodeURIComponent?", "a": "encodeURIComponent encodes every reserved character and suits single values. encodeURI keeps characters such as : / ? & = and # so a full address still works."},
+      {"q": "Why is a space sometimes a plus sign?", "a": "Form submissions use a plus sign for spaces in query strings, while percent-encoding uses %20. This decoder treats both as a space."},
+      {"q": "What does %20 mean?", "a": "It is the percent-encoded form of a space character. The number is the character's hexadecimal byte value."}
+    ]
+  },
+  {
+    "slug": "jwt-decoder",
+    "name": "JWT Decoder",
+    "title": "JWT Decoder - Decode JSON Web Tokens Online",
+    "description": "Decode a JWT to read its header and payload claims and see when it expires. Runs fully in your browser and never sends your token anywhere.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {"q": "Does this verify the JWT signature?", "a": "No. It only decodes the header and payload. Signature verification needs the secret or public key and must be done by your server."},
+      {"q": "Is it safe to paste my token here?", "a": "The decoding happens locally and nothing is sent anywhere, but you should still treat live production tokens like passwords."},
+      {"q": "What does exp mean in a JWT?", "a": "exp is the expiration time as a Unix timestamp in seconds. After that moment the token should be rejected."}
+    ]
+  },
+  {
+    "slug": "uuid-generator",
+    "name": "UUID Generator (v4)",
+    "title": "UUID Generator - Random UUID v4 Online",
+    "description": "Generate random version 4 UUIDs (GUIDs) in bulk with options for uppercase, no hyphens and braces. Uses your browser's secure random generator.",
+    "category": "Generators",
+    "added": "2026-12-13",
+    "faq": [
+      {"q": "Is a UUID the same as a GUID?", "a": "Yes. GUID is the name Microsoft uses for the same 128-bit identifier format."},
+      {"q": "Can two UUIDs ever be the same?", "a": "In theory yes, but the chance with random version 4 UUIDs is so small that it is ignored in practice."},
+      {"q": "Are these UUIDs safe to use as secrets?", "a": "They are generated with a secure source, but a UUID is meant as an identifier. For secret tokens use a dedicated token generator with enough length."}
+    ]
+  },
+  {
+    "slug": "text-case-converter",
+    "name": "Text Case Converter",
+    "title": "Text Case Converter - camelCase, snake_case & More",
+    "description": "Convert text to uppercase, lowercase, title case, sentence case, camelCase, PascalCase, snake_case, kebab-case and more with one click.",
+    "category": "Text",
+    "added": "2026-12-13",
+    "faq": [
+      {"q": "How do I fix text typed in all caps?", "a": "Paste it and click Sentence case. It lowercases everything and capitalizes the first letter of each sentence."},
+      {"q": "What is the difference between camelCase and PascalCase?", "a": "camelCase starts with a lowercase letter, like userName. PascalCase capitalizes the first letter too, like UserName."},
+      {"q": "Which case should I use for URLs?", "a": "kebab-case, with words separated by hyphens, is the common choice for URLs because search engines treat hyphens as word separators."}
+    ]
+  },
+  {
+    "slug": "unix-timestamp-converter",
+    "name": "Unix Timestamp Converter",
+    "title": "Unix Timestamp Converter - Epoch to Date Online",
+    "description": "Convert Unix timestamps in seconds or milliseconds to human-readable dates, and convert dates back to epoch time. Shows UTC, local time and relative time.",
+    "category": "Converters",
+    "added": "2026-12-13",
+    "faq": [
+      {"q": "How do I know if a timestamp is in seconds or milliseconds?", "a": "Current timestamps in seconds have 10 digits and in milliseconds have 13 digits. This tool detects the unit automatically."},
+      {"q": "What is the Unix epoch?", "a": "The epoch is 00:00:00 UTC on 1 January 1970, the starting point from which Unix time counts seconds."},
+      {"q": "Does Unix time include time zones?", "a": "No. A Unix timestamp is always UTC based. Time zones only matter when you display the date to a person."}
+    ]
+  },
+  {
+    "slug": "json-csv-converter",
+    "name": "JSON to CSV Converter",
+    "title": "JSON to CSV & CSV to JSON Converter Online",
+    "description": "Convert JSON arrays to CSV and CSV to JSON online with quote handling, custom delimiters and file download. Runs privately in your browser.",
+    "category": "Converters",
+    "added": "2026-12-13",
+    "faq": [
+      {"q": "What JSON shape can be converted to CSV?", "a": "An array of objects, where each object becomes a row and the keys become columns. A single object is treated as a one-row table."},
+      {"q": "How are nested objects handled?", "a": "Nested objects and arrays are written into the cell as JSON text so no data is lost."},
+      {"q": "Will Excel open the downloaded file?", "a": "Yes, CSV files open in Excel and Google Sheets. If columns appear merged, change the delimiter to a semicolon."}
+    ]
+  },
+  {
+    "slug": "word-counter",
+    "name": "Word & Character Counter",
+    "title": "Word Counter & Character Counter Online",
+    "description": "Count words, characters, sentences, paragraphs and reading time as you type. Free, private and works offline in your browser.",
+    "category": "Text",
+    "added": "2026-12-13",
+    "faq": [
+      {"q": "How is reading time calculated?", "a": "Reading time assumes an average adult reading speed of 238 words per minute. Speaking time uses 150 words per minute."},
+      {"q": "Does the character count include spaces?", "a": "Both are shown: characters with spaces and characters without spaces, so you can match whatever limit you are writing for."},
+      {"q": "Is my text saved anywhere?", "a": "No. Your text stays in your browser tab and is not uploaded or stored."}
+    ]
+  },
+  {
+    "slug": "password-generator",
+    "name": "Strong Password Generator",
+    "title": "Strong Random Password Generator",
+    "description": "Generate strong random passwords in your browser with length, symbol and number options. Uses a cryptographically secure source.",
+    "category": "Security",
+    "added": "2026-12-13",
+    "faq": [
+      {"q": "Are these passwords truly random?", "a": "Yes. They are generated with the Web Crypto API (crypto.getRandomValues), which is a cryptographically secure random number generator built into your browser."},
+      {"q": "How long should my password be?", "a": "Use at least 16 characters for important accounts. Length adds far more strength than complexity, and a password manager can remember it for you."},
+      {"q": "Do you store the generated passwords?", "a": "No. Passwords are created on your device and are never sent over the network or saved."}
+    ]
+  },
+  {
+    "slug": "base64",
+    "name": "Base64 Encode & Decode",
+    "title": "Base64 Encode & Decode Online",
+    "description": "Encode text to Base64 or decode Base64 back to text online, with full Unicode (UTF-8) and URL-safe Base64 support. Free and private.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {"q": "Is Base64 encryption?", "a": "No. Base64 is an encoding, not encryption. Anyone can decode it, so never use it to protect secrets."},
+      {"q": "What is URL-safe Base64?", "a": "URL-safe Base64 replaces + with - and / with _ and usually drops the = padding, so the result can be used in URLs and file names without escaping."},
+      {"q": "Does it support emoji and non-English text?", "a": "Yes. Text is converted to UTF-8 bytes before encoding, so any Unicode text round-trips correctly."}
+    ]
+  }
+]
