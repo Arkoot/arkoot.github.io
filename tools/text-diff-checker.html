@@ -1,0 +1,202 @@
+<div class="tool">
+  <div class="row">
+    <div style="flex:1;min-width:240px">
+      <label for="a">Original</label>
+      <textarea id="a" rows="10" spellcheck="false" placeholder="Paste the original text here"></textarea>
+    </div>
+    <div style="flex:1;min-width:240px">
+      <label for="b">Changed</label>
+      <textarea id="b" rows="10" spellcheck="false" placeholder="Paste the changed text here"></textarea>
+    </div>
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="ignore-case"> Ignore letter case</label>
+    <label><input type="checkbox" id="ignore-space"> Ignore extra spaces (trim lines and collapse spaces)</label>
+  </div>
+  <div class="row">
+    <button class="primary" id="compare">Compare</button>
+    <button id="swap">Swap texts</button>
+    <button id="clear">Clear</button>
+  </div>
+  <div class="status" id="summary" role="status" aria-live="polite"></div>
+  <div id="result" style="font-family:monospace;font-size:14px;overflow-x:auto"></div>
+</div>
+
+<section class="content">
+<h2>How to compare two texts</h2>
+<ol>
+  <li>Paste the earlier version of your text into the <b>Original</b> box.</li>
+  <li>Paste the newer version into the <b>Changed</b> box.</li>
+  <li>Optionally tick <b>Ignore letter case</b> or <b>Ignore extra spaces</b> if differences in capitals or spacing should not count as changes.</li>
+  <li>Click <b>Compare</b>. Each line is shown once, marked with <b>+</b> when it was added, <b>-</b> when it was removed, or left unmarked when it is unchanged. Line numbers for both versions appear on the left.</li>
+  <li>Use <b>Swap texts</b> to reverse the direction of the comparison, or <b>Clear</b> to start over.</li>
+</ol>
+
+<h2>How a diff works</h2>
+<p>A line diff treats each text as a list of lines rather than as one long string. The tool looks for the longest common sequence of lines that appears in both versions, in the same order. Those lines are the parts that stayed the same. Any line that belongs only to the original is reported as removed, and any line that belongs only to the changed text is reported as added. Because the common sequence is the longest possible, the result is usually the smallest set of edits that turns the original into the changed text.</p>
+<p>The comparison is exact by default. Two lines match only when every character matches, including spaces at the start or end of the line. The two ignore options change how lines are compared, but the text you see in the result is always the original wording from each box, so nothing you pasted is altered.</p>
+
+<h2>Common uses</h2>
+<ul>
+  <li><b>Code review:</b> check what changed between two versions of a function, script or configuration file before you approve it.</li>
+  <li><b>Configuration changes:</b> compare an old and a new server, application or environment file to spot a setting that was added or removed by mistake.</li>
+  <li><b>Contract edits:</b> see exactly which clauses a counterparty has altered in a draft, without relying on memory.</li>
+  <li><b>Proofreading:</b> compare an edited article or report with the version you approved to confirm that only the intended sentences changed.</li>
+</ul>
+
+<h2>Tips for cleaner comparisons</h2>
+<p>Line endings differ between Windows, macOS and Linux, and a file copied between systems can look fully changed even when its content is the same. This tool normalises Windows and classic Mac line endings to plain line breaks before comparing, so those differences do not show up as edits. If the texts were reformatted, for example by re-indenting code or by changing spacing, tick <b>Ignore extra spaces</b> so that only real wording changes are highlighted. If capital letters were changed on purpose or by accident, tick <b>Ignore letter case</b> to hide those differences. For very long texts, compare sections one at a time, because the comparison works line by line and very large inputs can take a moment to process.</p>
+</section>
+
+<script>
+(function () {
+  var a = document.getElementById('a');
+  var b = document.getElementById('b');
+  var ignoreCase = document.getElementById('ignore-case');
+  var ignoreSpace = document.getElementById('ignore-space');
+  var summary = document.getElementById('summary');
+  var result = document.getElementById('result');
+  var MAX_PAIRS = 4000000;
+
+  function say(msg, ok) {
+    summary.textContent = msg;
+    summary.className = 'status ' + (ok ? 'ok' : 'err');
+  }
+
+  function splitLines(text) {
+    if (text === '') return [];
+    return text.replace(/\r\n?/g, '\n').split('\n');
+  }
+
+  function normalise(line) {
+    var s = line;
+    if (ignoreSpace.checked) s = s.trim().replace(/\s+/g, ' ');
+    if (ignoreCase.checked) s = s.toLowerCase();
+    return s;
+  }
+
+  function diffLines(orig, changed) {
+    var n = orig.length;
+    var m = changed.length;
+    var nx = orig.map(normalise);
+    var ny = changed.map(normalise);
+    var w = m + 1;
+    var dp = new Uint32Array((n + 1) * w);
+    var i, j;
+    for (i = n - 1; i >= 0; i--) {
+      for (j = m - 1; j >= 0; j--) {
+        if (nx[i] === ny[j]) {
+          dp[i * w + j] = dp[(i + 1) * w + j + 1] + 1;
+        } else {
+          var down = dp[(i + 1) * w + j];
+          var right = dp[i * w + j + 1];
+          dp[i * w + j] = down >= right ? down : right;
+        }
+      }
+    }
+    var ops = [];
+    i = 0;
+    j = 0;
+    while (i < n && j < m) {
+      if (nx[i] === ny[j]) {
+        ops.push({ t: '=', text: orig[i], l1: i + 1, l2: j + 1 });
+        i++;
+        j++;
+      } else if (dp[(i + 1) * w + j] >= dp[i * w + j + 1]) {
+        ops.push({ t: '-', text: orig[i], l1: i + 1 });
+        i++;
+      } else {
+        ops.push({ t: '+', text: changed[j], l2: j + 1 });
+        j++;
+      }
+    }
+    while (i < n) {
+      ops.push({ t: '-', text: orig[i], l1: i + 1 });
+      i++;
+    }
+    while (j < m) {
+      ops.push({ t: '+', text: changed[j], l2: j + 1 });
+      j++;
+    }
+    return ops;
+  }
+
+  function cell(text, width, align) {
+    var span = document.createElement('span');
+    span.style.display = 'inline-block';
+    span.style.minWidth = width + 'px';
+    span.style.textAlign = align;
+    span.style.padding = '0 6px';
+    span.style.userSelect = 'none';
+    span.textContent = text;
+    return span;
+  }
+
+  function render(ops) {
+    result.textContent = '';
+    var frag = document.createDocumentFragment();
+    ops.forEach(function (op) {
+      var row = document.createElement('div');
+      row.style.whiteSpace = 'pre-wrap';
+      row.style.wordBreak = 'break-word';
+      if (op.t === '+') row.style.background = 'rgba(46, 160, 67, 0.22)';
+      if (op.t === '-') row.style.background = 'rgba(248, 81, 73, 0.22)';
+      row.appendChild(cell(op.l1 !== undefined ? String(op.l1) : '', 40, 'right'));
+      row.appendChild(cell(op.l2 !== undefined ? String(op.l2) : '', 40, 'right'));
+      row.appendChild(cell(op.t === '=' ? ' ' : op.t, 16, 'center'));
+      var text = document.createElement('span');
+      text.textContent = op.text;
+      row.appendChild(text);
+      frag.appendChild(row);
+    });
+    result.appendChild(frag);
+  }
+
+  function compare() {
+    var textA = a.value;
+    var textB = b.value;
+    if (textA.trim() === '' && textB.trim() === '') {
+      result.textContent = '';
+      say('Paste text into both boxes to compare them.', true);
+      return;
+    }
+    var orig = splitLines(textA);
+    var changed = splitLines(textB);
+    if (orig.length * changed.length > MAX_PAIRS) {
+      result.textContent = '';
+      say('These texts are too large to compare line by line (' + orig.length + ' and ' + changed.length + ' lines). Please use smaller inputs.', false);
+      return;
+    }
+    var ops = diffLines(orig, changed);
+    var added = 0, removed = 0, same = 0;
+    ops.forEach(function (op) {
+      if (op.t === '+') added++;
+      else if (op.t === '-') removed++;
+      else same++;
+    });
+    render(ops);
+    if (added === 0 && removed === 0) {
+      say('The texts are identical.', true);
+    } else {
+      say(added + ' added, ' + removed + ' removed, ' + same + ' unchanged', true);
+    }
+  }
+
+  document.getElementById('compare').onclick = compare;
+  document.getElementById('swap').onclick = function () {
+    var tmp = a.value;
+    a.value = b.value;
+    b.value = tmp;
+    compare();
+  };
+  document.getElementById('clear').onclick = function () {
+    a.value = '';
+    b.value = '';
+    result.textContent = '';
+    say('', true);
+    a.focus();
+  };
+  ignoreCase.onchange = compare;
+  ignoreSpace.onchange = compare;
+})();
+</script>

@@ -1,0 +1,240 @@
+<div class="tool">
+  <div class="row">
+    <label for="picker">Color picker</label>
+    <input type="color" id="picker" value="#2f6fde">
+  </div>
+  <div id="swatch" style="height:80px;border:1px solid #888;border-radius:6px;margin:12px 0"></div>
+  <div class="row">
+    <label for="hex" style="min-width:4em">HEX</label>
+    <input type="text" id="hex" placeholder="#2f6fde" style="max-width:320px">
+    <button id="copy-hex">Copy</button>
+  </div>
+  <div class="row">
+    <label for="rgb" style="min-width:4em">RGB</label>
+    <input type="text" id="rgb" placeholder="rgb(47, 111, 222)" style="max-width:320px">
+    <button id="copy-rgb">Copy</button>
+  </div>
+  <div class="row">
+    <label for="hsl" style="min-width:4em">HSL</label>
+    <input type="text" id="hsl" placeholder="hsl(219, 65%, 52%)" style="max-width:320px">
+    <button id="copy-hsl">Copy</button>
+  </div>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to convert colors</h2>
+<p>Type a color into any of the three boxes: a HEX code such as <code>#2f6fde</code>, an RGB value such as <code>rgb(47, 111, 222)</code>, or an HSL value such as <code>hsl(219, 65%, 52%)</code>. The tool reads what you typed, works out the same color in the other two formats, and updates the color picker and the preview box. You can also click the color picker to choose a color by eye. Every change is applied as you type, so you can adjust a value and see the result straight away.</p>
+<p>Each format has a copy button next to it. Press it to place that exact value on your clipboard, ready to paste into a stylesheet, a design tool or a code editor. If a value cannot be read, the status line below the boxes explains the problem and the other boxes keep their last good values, so a small typing mistake will not erase your work.</p>
+
+<h2>HEX, RGB and HSL explained</h2>
+<p>HEX writes a color as six hexadecimal digits. The first pair is red, the second pair is green and the third pair is blue, and each pair runs from 00 (none) to FF (full, which is 255 in decimal). For example, #FF8800 has full red, a medium amount of green and no blue. Converting HEX to RGB means splitting the code into three pairs and turning each pair from base 16 into base 10.</p>
+<p>RGB describes the same color as three numbers from 0 to 255, or as percentages, for red, green and blue light. It matches how screens produce color, which is why it is common in CSS and graphics code. HSL describes a color differently. Hue is the angle on the color wheel, from 0 to 360 degrees, where 0 is red and 120 is green. Saturation is how intense the color is, and lightness is how close it is to white or black. HSL is often easier to adjust by hand, because making a color lighter or darker only means changing one number.</p>
+<p>Short HEX codes such as <code>#f80</code> are expanded to <code>#ff8800</code>. Eight-digit HEX codes and <code>rgba()</code> or <code>hsla()</code> values include an alpha channel, which controls opacity. An alpha of 1 is fully solid and 0 is fully transparent. When the alpha is below 1, the tool shows the 8-digit HEX form, or the rgba and hsla forms, so the transparency is kept.</p>
+
+<h2>Choosing colors for the web</h2>
+<p>A color looks different depending on the color next to it, so the choice of text and background matters as much as the color itself. The Web Content Accessibility Guidelines (WCAG) suggest a contrast ratio of at least 4.5:1 between normal text and its background for level AA conformance. Large text, which is 18 point or 14 point bold and bigger, only needs 3:1. A color that looks pleasant on its own may be too faint to read on a white page.</p>
+<p>To check a pair, pick a light or dark tone for the lightness, then compare the two colors in a contrast checker before you publish. Lightness is often the quickest lever: reducing the HSL lightness of a text color by a few points can raise its contrast without changing its hue. Remember that contrast is only one part of accessibility. Also avoid using color alone to show meaning, because some readers have color vision differences, and add text, icons or underlines where it matters.</p>
+
+<h2>Quick reference: basic web colors</h2>
+<p>CSS and HTML define sixteen basic named colors. The table lists each name with its HEX and RGB values. The wider web safe palette of 216 colors uses steps of 51 in each channel, which means the channel values 00, 33, 66, 99, CC and FF.</p>
+<table>
+  <thead>
+    <tr><th>Name</th><th>HEX</th><th>RGB</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>black</td><td>#000000</td><td>rgb(0, 0, 0)</td></tr>
+    <tr><td>white</td><td>#FFFFFF</td><td>rgb(255, 255, 255)</td></tr>
+    <tr><td>gray</td><td>#808080</td><td>rgb(128, 128, 128)</td></tr>
+    <tr><td>silver</td><td>#C0C0C0</td><td>rgb(192, 192, 192)</td></tr>
+    <tr><td>red</td><td>#FF0000</td><td>rgb(255, 0, 0)</td></tr>
+    <tr><td>maroon</td><td>#800000</td><td>rgb(128, 0, 0)</td></tr>
+    <tr><td>yellow</td><td>#FFFF00</td><td>rgb(255, 255, 0)</td></tr>
+    <tr><td>olive</td><td>#808000</td><td>rgb(128, 128, 0)</td></tr>
+    <tr><td>lime</td><td>#00FF00</td><td>rgb(0, 255, 0)</td></tr>
+    <tr><td>green</td><td>#008000</td><td>rgb(0, 128, 0)</td></tr>
+    <tr><td>aqua</td><td>#00FFFF</td><td>rgb(0, 255, 255)</td></tr>
+    <tr><td>teal</td><td>#008080</td><td>rgb(0, 128, 128)</td></tr>
+    <tr><td>blue</td><td>#0000FF</td><td>rgb(0, 0, 255)</td></tr>
+    <tr><td>navy</td><td>#000080</td><td>rgb(0, 0, 128)</td></tr>
+    <tr><td>fuchsia</td><td>#FF00FF</td><td>rgb(255, 0, 255)</td></tr>
+    <tr><td>purple</td><td>#800080</td><td>rgb(128, 0, 128)</td></tr>
+  </tbody>
+</table>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var picker = $('picker'), swatch = $('swatch'), hexIn = $('hex'), rgbIn = $('rgb'), hslIn = $('hsl'), statusEl = $('status');
+
+  function setStatus(msg, kind) {
+    statusEl.textContent = msg;
+    statusEl.className = kind ? 'status ' + kind : 'status';
+  }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+  function pad(n) { var s = n.toString(16); return s.length < 2 ? '0' + s : s; }
+
+  function parseHex(s) {
+    var t = s.trim().replace(/^#/, '');
+    if (!/^[0-9a-f]+$/i.test(t)) return null;
+    if (t.length === 3 || t.length === 4) t = t.split('').map(function (c) { return c + c; }).join('');
+    if (t.length !== 6 && t.length !== 8) return null;
+    return {
+      r: parseInt(t.substr(0, 2), 16),
+      g: parseInt(t.substr(2, 2), 16),
+      b: parseInt(t.substr(4, 2), 16),
+      a: t.length === 8 ? parseInt(t.substr(6, 2), 16) / 255 : 1
+    };
+  }
+
+  function parseChannel(p) {
+    var m = /^\s*(\d+)(%?)\s*$/.exec(p);
+    if (!m) return null;
+    var n = +m[1];
+    if (m[2]) return n <= 100 ? Math.round(n * 255 / 100) : null;
+    return n <= 255 ? n : null;
+  }
+
+  function parseAlpha(p) {
+    var m = /^\s*(\d*\.?\d+)(%?)\s*$/.exec(p);
+    if (!m) return null;
+    var v = +m[1];
+    if (m[2]) v = v / 100;
+    return v >= 0 && v <= 1 ? v : null;
+  }
+
+  function parseRgb(s) {
+    var m = /^rgba?\((.*)\)$/i.exec(s.trim());
+    if (!m) return null;
+    var parts = m[1].split(',');
+    if (parts.length !== 3 && parts.length !== 4) return null;
+    var r = parseChannel(parts[0]), g = parseChannel(parts[1]), b = parseChannel(parts[2]);
+    if (r === null || g === null || b === null) return null;
+    var a = parts.length === 4 ? parseAlpha(parts[3]) : 1;
+    if (a === null) return null;
+    return { r: r, g: g, b: b, a: a };
+  }
+
+  function hslToRgb(h, s, l) {
+    s /= 100; l /= 100;
+    if (s === 0) { var v = Math.round(l * 255); return { r: v, g: v, b: v }; }
+    var c = (1 - Math.abs(2 * l - 1)) * s;
+    var x = c * (1 - Math.abs((h / 60) % 2 - 1));
+    var m = l - c / 2, r1, g1, b1;
+    if (h < 60) { r1 = c; g1 = x; b1 = 0; }
+    else if (h < 120) { r1 = x; g1 = c; b1 = 0; }
+    else if (h < 180) { r1 = 0; g1 = c; b1 = x; }
+    else if (h < 240) { r1 = 0; g1 = x; b1 = c; }
+    else if (h < 300) { r1 = x; g1 = 0; b1 = c; }
+    else { r1 = c; g1 = 0; b1 = x; }
+    return { r: Math.round((r1 + m) * 255), g: Math.round((g1 + m) * 255), b: Math.round((b1 + m) * 255) };
+  }
+
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b);
+    var h = 0, s = 0, l = (max + min) / 2, d = max - min;
+    if (d !== 0) {
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+    }
+    return { h: Math.round(h) % 360, s: Math.round(s * 100), l: Math.round(l * 100) };
+  }
+
+  function parseHsl(s) {
+    var m = /^hsla?\((.*)\)$/i.exec(s.trim());
+    if (!m) return null;
+    var parts = m[1].split(',');
+    if (parts.length !== 3 && parts.length !== 4) return null;
+    var hm = /^\s*(-?\d+(\.\d+)?)(deg)?\s*$/.exec(parts[0]);
+    var sm = /^\s*(\d+(\.\d+)?)%\s*$/.exec(parts[1]);
+    var lm = /^\s*(\d+(\.\d+)?)%\s*$/.exec(parts[2]);
+    if (!hm || !sm || !lm) return null;
+    var h = ((+hm[1]) % 360 + 360) % 360;
+    var sat = clamp(+sm[1], 0, 100), l = clamp(+lm[1], 0, 100);
+    var a = parts.length === 4 ? parseAlpha(parts[3]) : 1;
+    if (a === null) return null;
+    var c = hslToRgb(h, sat, l);
+    c.a = a;
+    return c;
+  }
+
+  function alphaText(a) { return String(+a.toFixed(2)); }
+
+  function fmtHex(c) {
+    var base = '#' + pad(c.r) + pad(c.g) + pad(c.b);
+    return c.a < 1 ? base + pad(Math.round(c.a * 255)) : base;
+  }
+  function fmtRgb(c) {
+    var vals = c.r + ', ' + c.g + ', ' + c.b;
+    return c.a < 1 ? 'rgba(' + vals + ', ' + alphaText(c.a) + ')' : 'rgb(' + vals + ')';
+  }
+  function fmtHsl(c) {
+    var h = rgbToHsl(c.r, c.g, c.b);
+    var vals = h.h + ', ' + h.s + '%, ' + h.l + '%';
+    return c.a < 1 ? 'hsla(' + vals + ', ' + alphaText(c.a) + ')' : 'hsl(' + vals + ')';
+  }
+
+  // Writes the color into every field except the one the user is typing in.
+  function paint(c, skip) {
+    if (skip !== 'hex') hexIn.value = fmtHex(c);
+    if (skip !== 'rgb') rgbIn.value = fmtRgb(c);
+    if (skip !== 'hsl') hslIn.value = fmtHsl(c);
+    picker.value = '#' + pad(c.r) + pad(c.g) + pad(c.b);
+    swatch.style.background = 'rgba(' + c.r + ', ' + c.g + ', ' + c.b + ', ' + c.a + ')';
+  }
+
+  function bindField(input, name, parser) {
+    input.addEventListener('input', function () {
+      var raw = input.value;
+      if (raw.trim() === '') {
+        setStatus('Type a ' + name + ' color, or pick one with the color picker.', '');
+        return;
+      }
+      var c = parser(raw);
+      if (!c) {
+        setStatus('Could not read that ' + name + ' value. Check the format and try again.', 'err');
+        return;
+      }
+      paint(c, name.toLowerCase());
+      setStatus('Color updated.', 'ok');
+    });
+  }
+
+  bindField(hexIn, 'HEX', parseHex);
+  bindField(rgbIn, 'RGB', parseRgb);
+  bindField(hslIn, 'HSL', parseHsl);
+
+  picker.addEventListener('input', function () {
+    var c = parseHex(picker.value);
+    if (!c) { setStatus('Could not read the picked color.', 'err'); return; }
+    paint(c, '');
+    setStatus('Color updated from the picker.', 'ok');
+  });
+
+  function copyField(input, label) {
+    var text = input.value;
+    if (!text) { setStatus('Nothing to copy yet. Enter a color first.', 'err'); return; }
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      setStatus('Clipboard is not available here. Select the ' + label + ' value and copy it by hand.', 'err');
+      return;
+    }
+    navigator.clipboard.writeText(text).then(function () {
+      setStatus('Copied ' + label + ': ' + text, 'ok');
+    }, function () {
+      setStatus('Copy failed. Select the ' + label + ' value and copy it by hand.', 'err');
+    });
+  }
+
+  $('copy-hex').addEventListener('click', function () { copyField(hexIn, 'HEX'); });
+  $('copy-rgb').addEventListener('click', function () { copyField(rgbIn, 'RGB'); });
+  $('copy-hsl').addEventListener('click', function () { copyField(hslIn, 'HSL'); });
+
+  var start = parseHex('#2f6fde');
+  paint(start, '');
+})();
+</script>

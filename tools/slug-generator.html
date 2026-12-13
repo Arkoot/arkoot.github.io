@@ -1,0 +1,135 @@
+<div class="tool">
+  <label for="in">Titles (one per line)</label>
+  <textarea id="in" placeholder="Type or paste one title per line"></textarea>
+  <div class="row">
+    <label for="sep">Separator</label>
+    <select id="sep">
+      <option value="-">hyphen (-)</option>
+      <option value="_">underscore (_)</option>
+      <option value=".">dot (.)</option>
+    </select>
+    <label><input type="checkbox" id="lower" checked> Lowercase</label>
+    <label><input type="checkbox" id="stop"> Remove stop words</label>
+    <label for="max">Max length</label>
+    <input type="number" id="max" min="0" step="1" value="0">
+  </div>
+  <label for="out">Slugs</label>
+  <textarea id="out" readonly placeholder="Slugs appear here"></textarea>
+  <div class="row"><button id="copy" class="primary">Copy slugs</button></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to create a URL slug</h2>
+<p>Paste or type one title per line into the top box. The slug for each line appears in the output box as you type, so there is no button to press. Choose the separator you want, decide whether to lowercase the result, and choose whether to remove common stop words. Enter a maximum length if the slug must fit a length limit, or leave it at <b>0</b> for no limit. When the output looks right, press <b>Copy slugs</b> to copy every line to your clipboard. Empty lines in the input produce empty lines in the output, so the two boxes always stay aligned. Nothing you type leaves your browser.</p>
+
+<h2>What makes a good slug</h2>
+<p>A good slug tells a reader and a search engine what the page is about before they open it. It should be short and descriptive, usually three to six words. It should use plain letters and numbers, so it is easy to type, copy and share. Lowercase letters are the safest choice because some servers treat upper and lower case paths as different addresses. Hyphens work best as word separators. Stop words such as <i>a</i>, <i>the</i> and <i>of</i> often add length without adding meaning, so removing them is a sensible default for long titles. Keep the words that carry the topic, and check that the slug still reads clearly once the filler is gone.</p>
+
+<h2>Slugs and SEO</h2>
+<p>Search engines read the address of a page as one of many signals about its content. A slug that repeats the main keyword of the page can help people understand a search result at a glance, and a clean address is easier to link to. Avoid stuffing many keywords into one slug, because long strings look spammy and are harder to read in a browser bar or a message. Do not change a slug after a page has been published and linked unless you also set up a redirect from the old address. Accents and symbols are removed by this tool because they can be encoded into long, hard to read addresses. Letters from other alphabets are kept, since they are valid in modern addresses.</p>
+
+<h2>Examples before and after</h2>
+<p>The table shows three titles converted with the default settings, which use hyphens and lowercase, and with stop words removed as well. Notice how the ampersand becomes the word <i>and</i>, the apostrophe is dropped, and the accents on letters are removed.</p>
+<table>
+  <thead>
+    <tr><th>Title</th><th>Default slug</th><th>Stop words removed</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Ten Tips for Better Sleep</td><td>ten-tips-for-better-sleep</td><td>ten-tips-better-sleep</td></tr>
+    <tr><td>Café Crème &amp; Croissants: The Best?</td><td>cafe-creme-and-croissants-the-best</td><td>cafe-creme-croissants-best</td></tr>
+    <tr><td>Don't Miss It!</td><td>dont-miss-it</td><td>dont-miss-it</td></tr>
+  </tbody>
+</table>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in');
+  var out = document.getElementById('out');
+  var sepSelect = document.getElementById('sep');
+  var lowerBox = document.getElementById('lower');
+  var stopBox = document.getElementById('stop');
+  var maxInput = document.getElementById('max');
+  var copyBtn = document.getElementById('copy');
+  var status = document.getElementById('status');
+  var STOP_WORDS = ['a', 'an', 'the', 'of', 'and', 'or', 'to', 'in', 'on', 'for', 'with', 'is', 'are'];
+
+  function setStatus(msg, cls) {
+    status.textContent = msg;
+    status.className = cls ? 'status ' + cls : 'status';
+  }
+
+  function slugLine(line, sep, opts) {
+    var words = line
+      .replace(/&/g, ' and ')
+      .replace(/['’]/g, '')
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter(Boolean);
+    if (opts.lower) {
+      words = words.map(function (w) { return w.toLowerCase(); });
+    }
+    if (opts.stop) {
+      var kept = words.filter(function (w) { return STOP_WORDS.indexOf(w.toLowerCase()) === -1; });
+      if (kept.length) { words = kept; }
+    }
+    if (!words.length) { return ''; }
+    var slug = words.join(sep);
+    if (opts.max > 0 && Array.from(slug).length > opts.max) {
+      var acc = [], len = 0;
+      for (var i = 0; i < words.length; i++) {
+        var add = (acc.length ? sep.length : 0) + Array.from(words[i]).length;
+        if (len + add > opts.max) { break; }
+        acc.push(words[i]);
+        len += add;
+      }
+      // A single word longer than the limit is cut to fit.
+      slug = acc.length ? acc.join(sep) : Array.from(words[0]).slice(0, opts.max).join('');
+    }
+    return slug;
+  }
+
+  function render() {
+    var raw = maxInput.value.trim();
+    var max = raw === '' ? 0 : Number(raw);
+    if (!(max >= 0) || max % 1 !== 0) {
+      out.value = '';
+      setStatus('Max length must be a whole number, 0 or more.', 'err');
+      return;
+    }
+    if (input.value === '') {
+      out.value = '';
+      setStatus('Enter one or more titles to generate slugs.', '');
+      return;
+    }
+    var opts = { lower: lowerBox.checked, stop: stopBox.checked, max: max };
+    var sep = sepSelect.value;
+    var lines = input.value.split('\n').map(function (l) { return l.replace(/\r$/, ''); });
+    out.value = lines.map(function (l) { return slugLine(l, sep, opts); }).join('\n');
+    var count = lines.filter(function (l) { return l.trim() !== ''; }).length;
+    setStatus('Generated ' + count + ' slug' + (count === 1 ? '' : 's') + '.', 'ok');
+  }
+
+  input.addEventListener('input', render);
+  maxInput.addEventListener('input', render);
+  sepSelect.addEventListener('change', render);
+  lowerBox.addEventListener('change', render);
+  stopBox.addEventListener('change', render);
+
+  copyBtn.onclick = function () {
+    if (!out.value) {
+      setStatus('Nothing to copy yet.', 'err');
+      return;
+    }
+    navigator.clipboard.writeText(out.value).then(function () {
+      setStatus('Copied to clipboard.', 'ok');
+    }, function () {
+      setStatus('Copy failed. Select the slugs and copy them manually.', 'err');
+    });
+  };
+
+  render();
+})();
+</script>

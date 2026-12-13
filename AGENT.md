@@ -39,17 +39,18 @@ Prefer an existing fragment as `reference`: `tools/json-formatter.html` (single 
 ### 3. Build (Haiku subagent)
 Spawn ONE subagent with `model: "haiku"`. Its prompt is:
 
-> Read `docs/BUILD_GUIDE.md` and `specs/<slug>.md`, and the reference fragment the spec names. Create `tools/<slug>.html` and add the registry entry to `tools.json` exactly as the guide says. Then run `python build.py` and `python scripts/check_js.py`. Fix any errors they print and re-run until both pass. Do not touch any other file. Report only: PASS or the remaining error text.
+> Read `docs/BUILD_GUIDE.md` and `specs/<slug>.md`, and the reference fragment the spec names. Create `staging/<slug>/<slug>.html` and `staging/<slug>/entry.json` exactly as the guide says. Then run `python scripts/validate_util.py <slug>`. Fix any errors it prints and re-run until it prints PASS. Do not touch any other file. Report only: PASS or the remaining error text.
 
 If it reports an error, send the error back once more (SendMessage to the same agent). After two failed attempts, mark the backlog item `"status": "blocked"` with a `"note"`, commit only `backlog.json`, push and stop.
 
 ### 4. Verify (planner)
-- Run `python build.py` and `python scripts/check_js.py` yourself. Both must pass.
+- Run `python scripts/validate_util.py <slug>` yourself, then `python scripts/promote.py <slug>` (moves the fragment into `tools/`, appends the entry to `tools.json`, marks the backlog item done).
+- Run `python build.py` and `python scripts/check_js.py`. Both must pass.
 - Skim `git diff --stat`: only `tools/<slug>.html`, `tools.json`, `specs/<slug>.md` and `backlog.json` may change.
 - Open the new fragment and skim its `<script>` only for obvious logic errors against the spec. Fix tiny problems directly.
 
 ### 5. Ship (planner)
-1. Set the backlog item to `"status": "done"`.
+1. (`promote.py` already marked the backlog item done.)
 2. `git add -A && git commit -m "Add <name>"` then `git push`.
 3. The GitHub Actions workflow (`.github/workflows/deploy.yml`) checks, builds and deploys to GitHub Pages automatically. Stop. One util per run.
 

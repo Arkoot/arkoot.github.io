@@ -3,3 +3,4 @@ _check/
 public/
 __pycache__/
 *.pyc
+staging/

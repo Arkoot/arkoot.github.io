@@ -1,0 +1,176 @@
+<div class="tool">
+  <div class="row">
+    <label for="value">Number</label>
+    <input type="text" id="value" placeholder="e.g. 1011, FF or 777" autocomplete="off" spellcheck="false" style="max-width:320px">
+  </div>
+  <div class="row">
+    <label for="from">From base</label>
+    <input type="number" id="from" min="2" max="36" value="10" style="max-width:110px">
+    <button type="button" class="base-btn" data-base="2">2</button>
+    <button type="button" class="base-btn" data-base="8">8</button>
+    <button type="button" class="base-btn" data-base="10">10</button>
+    <button type="button" class="base-btn" data-base="16">16</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <h3>Results</h3>
+  <div class="row">
+    <label for="out-2">Binary (2)</label>
+    <input type="text" id="out-2" readonly style="max-width:360px">
+    <button type="button" class="copy" data-target="out-2">Copy</button>
+  </div>
+  <div class="row">
+    <label for="out-8">Octal (8)</label>
+    <input type="text" id="out-8" readonly style="max-width:360px">
+    <button type="button" class="copy" data-target="out-8">Copy</button>
+  </div>
+  <div class="row">
+    <label for="out-10">Decimal (10)</label>
+    <input type="text" id="out-10" readonly style="max-width:360px">
+    <button type="button" class="copy" data-target="out-10">Copy</button>
+  </div>
+  <div class="row">
+    <label for="out-16">Hex (16)</label>
+    <input type="text" id="out-16" readonly style="max-width:360px">
+    <button type="button" class="copy" data-target="out-16">Copy</button>
+  </div>
+  <div class="row">
+    <label for="to-custom">Custom base</label>
+    <input type="number" id="to-custom" min="2" max="36" value="36" style="max-width:110px">
+    <input type="text" id="out-custom" readonly style="max-width:360px">
+    <button type="button" class="copy" data-target="out-custom">Copy</button>
+  </div>
+</div>
+
+<section class="content">
+<h2>How to convert between number bases</h2>
+<ol>
+  <li>Type a number into the <b>Number</b> box. Spaces and underscores are ignored, so <code>1111_0000</code> works the same as <code>11110000</code>.</li>
+  <li>Set the <b>From base</b> to the base the number is written in. Use the quick buttons for 2, 8, 10 or 16, or type any whole number from 2 to 36.</li>
+  <li>Read the results. Binary, octal, decimal and hexadecimal are always shown, and the custom base box lets you pick any other target from 2 to 36.</li>
+  <li>Press <b>Copy</b> next to any result to put it on your clipboard. Results update as you type.</li>
+</ol>
+<p>A prefix overrides the From base. Numbers that start with <code>0x</code>, <code>0b</code> or <code>0o</code> are read as hexadecimal, binary or octal, and a leading <code>-</code> makes the value negative.</p>
+
+<h2>What number bases are</h2>
+<p>A number base, also called a radix, is how many different digits a system uses before it carries over to the next place. Our everyday decimal system is base 10 and uses the digits 0 to 9. In positional notation, each digit is multiplied by the base raised to the power of its position, counting from zero at the right. The number 425 in base 10 means 4 times 100, plus 2 times 10, plus 5. The same idea works for any base, so the value of a digit always depends on where it sits as well as on the digit itself.</p>
+<p>Bases above 10 need extra symbols. The convention used here is to borrow letters, so A stands for 10, B for 11 and so on up to Z for 35. That is why base 36 is the highest base commonly supported: it uses every digit and letter the Latin alphabet offers. Letters are not case sensitive when you type them, and results are shown in uppercase.</p>
+
+<h2>Binary, octal and hexadecimal in computing</h2>
+<p>Computers store data as bits, and each bit holds a 0 or a 1, so base 2 is the natural language of hardware. Binary numbers are long and hard to read, which is why programmers often use base 16. One hexadecimal digit stands for exactly four binary digits, so a byte of eight bits can be written with just two hex digits. Colour codes such as <code>FF8800</code>, memory addresses and checksums all use hex for this reason.</p>
+<p>Octal, base 8, groups binary digits in threes. It appeared in older systems that used word sizes divisible by three, and it still shows up in Unix file permissions such as <code>755</code>. Decimal remains the base people use for quantities, while binary and hex are the base of choice when you need to see the exact bit pattern of a value.</p>
+
+<h2>Worked examples</h2>
+<p><b>Binary to decimal:</b> the binary number 1011 has digits 1, 0, 1 and 1 at positions 3, 2, 1 and 0. Its value is 8 + 0 + 2 + 1, which equals 11. Enter <code>1011</code> with the From base set to 2 and the decimal result shows 11.</p>
+<p><b>Hexadecimal to decimal:</b> the hex number FF has two digits of value 15. Its value is 15 times 16, plus 15, which equals 255. This is the largest value a single byte can hold.</p>
+<p><b>Octal to binary:</b> the octal number 777 equals 7 times 64, plus 7 times 8, plus 7, which is 511. Its binary form is 111111111, nine ones, which matches the nine permission bits of a file that everyone can read, write and run.</p>
+<p><b>Base 36:</b> the value ZZ in base 36 equals 35 times 36, plus 35, which is 1295 in decimal. Setting the custom base to 36 lets you produce short codes like this from any number.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var DIGITS = '0123456789abcdefghijklmnopqrstuvwxyz';
+  var PREFIX = { '0x': 16, '0b': 2, '0o': 8 };
+  var OUTPUTS = ['out-2', 'out-8', 'out-10', 'out-16', 'out-custom'];
+
+  function setStatus(msg, ok) {
+    var s = $('status');
+    s.textContent = msg;
+    s.className = ok === null ? 'status' : (ok ? 'status ok' : 'status err');
+  }
+
+  function clearOutputs() {
+    for (var i = 0; i < OUTPUTS.length; i++) $(OUTPUTS[i]).value = '';
+  }
+
+  function parseBase(text) {
+    var s = String(text).trim();
+    if (s === '') return null;
+    var n = Number(s);
+    if (!isFinite(n) || n % 1 !== 0 || n < 2 || n > 36) return null;
+    return n;
+  }
+
+  // Reads the text digit by digit into a BigInt. Returns {value} or {error}.
+  function parse(text, base) {
+    var s = text.replace(/[\s_]+/g, '').toLowerCase();
+    var neg = false;
+    if (s.charAt(0) === '-') { neg = true; s = s.slice(1); }
+    var pre = s.slice(0, 2);
+    if (PREFIX.hasOwnProperty(pre)) { base = PREFIX[pre]; s = s.slice(2); }
+    if (s.length === 0) return { error: 'Enter at least one digit after the prefix.' };
+    var b = BigInt(base), value = BigInt(0);
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      var d = DIGITS.indexOf(ch);
+      if (d < 0 || d >= base) {
+        return { error: "Invalid digit '" + ch + "' for base " + base + '.' };
+      }
+      value = value * b + BigInt(d);
+    }
+    return { value: neg ? -value : value };
+  }
+
+  function render() {
+    var raw = $('value').value;
+    if (raw.replace(/[\s_]+/g, '') === '') {
+      clearOutputs();
+      setStatus('Type a number to see its conversions.', null);
+      return;
+    }
+    var from = parseBase($('from').value);
+    if (from === null) {
+      clearOutputs();
+      setStatus('The From base must be a whole number from 2 to 36.', false);
+      return;
+    }
+    var result = parse(raw, from);
+    if (result.error) {
+      clearOutputs();
+      setStatus(result.error, false);
+      return;
+    }
+    var v = result.value;
+    $('out-2').value = v.toString(2).toUpperCase();
+    $('out-8').value = v.toString(8).toUpperCase();
+    $('out-10').value = v.toString(10);
+    $('out-16').value = v.toString(16).toUpperCase();
+    var to = parseBase($('to-custom').value);
+    if (to === null) {
+      $('out-custom').value = '';
+      setStatus('Converted. The custom base must be a whole number from 2 to 36.', false);
+      return;
+    }
+    $('out-custom').value = v.toString(to).toUpperCase();
+    setStatus('Converted from base ' + from + ' to ' + to + ' and the other common bases.', true);
+  }
+
+  $('value').addEventListener('input', render);
+  $('from').addEventListener('input', render);
+  $('to-custom').addEventListener('input', render);
+
+  var baseButtons = document.querySelectorAll('.base-btn');
+  for (var i = 0; i < baseButtons.length; i++) {
+    baseButtons[i].onclick = function () {
+      $('from').value = this.getAttribute('data-base');
+      render();
+    };
+  }
+
+  var copyButtons = document.querySelectorAll('.copy');
+  for (var j = 0; j < copyButtons.length; j++) {
+    copyButtons[j].onclick = function () {
+      var text = $(this.getAttribute('data-target')).value;
+      if (!text) { setStatus('Nothing to copy yet.', false); return; }
+      navigator.clipboard.writeText(text).then(function () {
+        setStatus('Copied to the clipboard.', true);
+      }, function () {
+        setStatus('Copy failed. Select the text and copy it by hand.', false);
+      });
+    };
+  }
+
+  render();
+})();
+</script>

@@ -1,0 +1,165 @@
+<div class="tool">
+  <label for="in">Input text</label>
+  <textarea id="in" spellcheck="false" placeholder="Paste text such as Tom &amp; Jerry or 5 &lt; 6"></textarea>
+  <div class="row">
+    <button class="primary" id="enc">Encode</button>
+    <button id="dec">Decode</button>
+    <button id="copy">Copy output</button>
+    <button id="swap">Use output as input</button>
+  </div>
+  <label><input type="checkbox" id="all"> Encode all non-ASCII characters as numeric entities</label>
+  <label for="out">Output</label>
+  <textarea id="out" readonly spellcheck="false"></textarea>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to encode and decode HTML entities</h2>
+<ol>
+  <li>Paste your text into the input box.</li>
+  <li>Click <b>Encode</b> to replace the characters that have a special meaning in HTML with entities, or click <b>Decode</b> to turn entities such as <code>&amp;amp;</code> and <code>&amp;#169;</code> back into the characters they stand for.</li>
+  <li>Tick the numeric option if you want every non-ASCII character, such as an accented letter or a symbol, written as a numeric entity. This is useful when the page or file must stay plain ASCII.</li>
+  <li>Use <b>Copy output</b> to copy the result, or <b>Use output as input</b> to move it back into the input box and run another step.</li>
+</ol>
+<p>Encoding and decoding are the two directions of the same conversion. Encoding is what you do before placing text inside an HTML page, and decoding is what you do when you receive text that already contains entities, for example from a database export or an old web page. The tool shows the result as you go, and the status line tells you whether the last action worked.</p>
+
+<h2>The five characters you must always escape</h2>
+<p>HTML gives five characters a special role. The ampersand <code>&amp;</code> starts an entity, the less-than sign <code>&lt;</code> and greater-than sign <code>&gt;</code> open and close tags, the double quote <code>"</code> ends attribute values, and the single quote <code>'</code> can end attribute values written with single quotes. This tool always converts these five characters, whatever other options you choose. The ampersand becomes <code>&amp;amp;</code>, the less-than sign becomes <code>&amp;lt;</code>, the greater-than sign becomes <code>&amp;gt;</code>, the double quote becomes <code>&amp;quot;</code>, and the single quote becomes <code>&amp;#39;</code>.</p>
+<p>The ampersand is converted first in your mind, but the tool handles each character in a single pass, so an ampersand is never escaped twice. Encoding the text <code>Tom &amp; Jerry</code> gives <code>Tom &amp;amp; Jerry</code>, which the browser displays as <code>Tom &amp; Jerry</code> again.</p>
+
+<h2>Named vs numeric entities</h2>
+<p>A named entity uses a readable name between an ampersand and a semicolon, such as <code>&amp;copy;</code> for the copyright sign or <code>&amp;euro;</code> for the euro sign. A numeric entity uses the Unicode code point of the character, either in decimal such as <code>&amp;#8364;</code> or in hexadecimal such as <code>&amp;#x20AC;</code>. Both forms display the same character in the browser. Named entities are easier to read in source code, while numeric entities work for any character, even those that have no name in the list of common entities.</p>
+<p>When decoding, this tool recognises the common named entities for letters, punctuation, currency and symbols, plus any numeric entity. An entity that is not on the list, such as a rare name from a long reference table, is left exactly as it is, and the status line tells you that some entities were not recognised. Nothing is guessed or removed.</p>
+
+<h2>HTML encoding and security (XSS)</h2>
+<p>Cross-site scripting, usually called XSS, happens when text from a user is placed into a page as markup, so that the browser runs it as code. Escaping the five special characters is the basic defence, because the browser then treats the text as plain text even if it looks like a tag. Encoding is only part of the protection, though. The right escaping depends on where the text goes, and a value placed into a script block or a URL needs its own rules.</p>
+<p>Decoding needs the same care. This tool decodes entities with a single text replacement and never places your text into the page as HTML, so a script written in the input is shown as text and is not run. Still, when you copy decoded output into your own site, treat it as untrusted data and escape it again for the place where it is used. The conversion runs locally in your browser, and nothing you paste is sent to a server.</p>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in');
+  var out = document.getElementById('out');
+  var status = document.getElementById('status');
+  var all = document.getElementById('all');
+
+  var NAMED = {
+    amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
+    copy: '©', reg: '®', trade: '™', euro: '€',
+    pound: '£', yen: '¥', cent: '¢', hellip: '…',
+    mdash: '—', ndash: '–', lsquo: '‘', rsquo: '’',
+    ldquo: '“', rdquo: '”', bull: '•', middot: '·',
+    times: '×', divide: '÷', deg: '°', plusmn: '±',
+    laquo: '«', raquo: '»'
+  };
+  // Accented Latin letters: generate the named entities (eacute, Agrave, ntilde, ...) from the base letter + accent name.
+  (function () {
+    var marks = { acute: '́', grave: '̀', circ: '̂', uml: '̈', tilde: '̃', cedil: '̧', ring: '̊', slash: '' };
+    'aeiouyAEIOUYn N c C'.replace(/ /g, '').split('').forEach(function (ch) {
+      Object.keys(marks).forEach(function (m) {
+        var composed = (ch + marks[m]).normalize('NFC');
+        if (marks[m] && composed.length === 1 && composed !== ch) NAMED[ch + m] = composed;
+      });
+    });
+    NAMED.szlig = 'ß'; NAMED.oslash = 'ø'; NAMED.Oslash = 'Ø'; NAMED.aelig = 'æ'; NAMED.AElig = 'Æ';
+    NAMED.iexcl = '¡'; NAMED.iquest = '¿'; NAMED.sect = '§'; NAMED.para = '¶'; NAMED.larr = '←'; NAMED.rarr = '→';
+  })();
+  var SPECIAL = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+  function say(msg, ok) {
+    status.textContent = msg;
+    status.className = 'status ' + (ok ? 'ok' : 'err');
+  }
+
+  function encodeText(text, numericAll) {
+    var result = '';
+    for (var ch of text) {
+      var cp = ch.codePointAt(0);
+      if (Object.prototype.hasOwnProperty.call(SPECIAL, ch)) {
+        result += SPECIAL[ch];
+      } else if (numericAll && cp > 126) {
+        result += '&#' + cp + ';';
+      } else {
+        result += ch;
+      }
+    }
+    return result;
+  }
+
+  function decodeText(text) {
+    var unknown = 0;
+    var decoded = text.replace(/&(#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);/g, function (m, body) {
+      if (body.charAt(0) === '#') {
+        var isHex = body.charAt(1) === 'x' || body.charAt(1) === 'X';
+        var cp = parseInt(body.slice(isHex ? 2 : 1), isHex ? 16 : 10);
+        if (cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) {
+          unknown++;
+          return m;
+        }
+        return String.fromCodePoint(cp);
+      }
+      if (Object.prototype.hasOwnProperty.call(NAMED, body)) {
+        return NAMED[body];
+      }
+      unknown++;
+      return m;
+    });
+    return { text: decoded, unknown: unknown };
+  }
+
+  document.getElementById('enc').addEventListener('click', function () {
+    if (input.value === '') {
+      out.value = '';
+      say('Paste some text into the input box first.', false);
+      return;
+    }
+    try {
+      out.value = encodeText(input.value, all.checked);
+      say('Encoded.', true);
+    } catch (e) {
+      say('Could not encode this text.', false);
+    }
+  });
+
+  document.getElementById('dec').addEventListener('click', function () {
+    if (input.value === '') {
+      out.value = '';
+      say('Paste some text with entities into the input box first.', false);
+      return;
+    }
+    try {
+      var result = decodeText(input.value);
+      out.value = result.text;
+      if (result.unknown > 0) {
+        say('Decoded. ' + result.unknown + ' entity(ies) were not recognised and were left unchanged.', true);
+      } else {
+        say('Decoded.', true);
+      }
+    } catch (e) {
+      say('Could not decode this text.', false);
+    }
+  });
+
+  document.getElementById('copy').addEventListener('click', function () {
+    if (out.value === '') {
+      say('There is no output to copy yet.', false);
+      return;
+    }
+    navigator.clipboard.writeText(out.value).then(function () {
+      say('Copied to clipboard.', true);
+    }, function () {
+      say('Could not copy. Select the output and copy it manually.', false);
+    });
+  });
+
+  document.getElementById('swap').addEventListener('click', function () {
+    if (out.value === '') {
+      say('There is no output to move yet.', false);
+      return;
+    }
+    input.value = out.value;
+    out.value = '';
+    say('Output moved to the input box.', true);
+  });
+})();
+</script>

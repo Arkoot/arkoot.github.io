@@ -2,9 +2,10 @@
 
 You create ONE util from a spec. Follow this exactly; `build.py` rejects anything that does not match.
 
-## Files you create/edit
-1. `tools/<slug>.html` - a body FRAGMENT (no `<html>`, `<head>`, `<body>`, and **no `<h1>`**; the build adds the title and description).
-2. `tools.json` - append one object to the end of the array.
+## Files you create (STAGING - never edit tools/ or tools.json directly)
+1. `staging/<slug>/<slug>.html` - a body FRAGMENT (no `<html>`, `<head>`, `<body>`, and **no `<h1>`**; the build adds the title and description).
+2. `staging/<slug>/entry.json` - ONE JSON object (shape below), not an array.
+3. Validate with `python scripts/validate_util.py <slug>`. It prints PASS or the errors. Other builders work in parallel, so do not run `build.py` yourself and do not touch other files.
 
 ## Fragment layout (copy the reference fragment named in the spec)
 ```html
@@ -34,7 +35,7 @@ You create ONE util from a spec. Follow this exactly; `build.py` rejects anythin
 - Script must pass `node --check` (when node is available).
 - Fragment has 250+ words of text outside the script, at least one `<h2>`, and no `<h1>`.
 
-## `tools.json` entry shape
+## `entry.json` shape
 ```json
 {
   "slug": "the-slug",
@@ -54,4 +55,4 @@ Use the exact title, description, category and faq from the spec. Valid JSON onl
 - Copy buttons use `navigator.clipboard.writeText(...)`.
 - Output updates live when it is cheap (use `input` events), otherwise via a button.
 - Text is plain and helpful; no hype, no made-up statistics.
-- Run `python build.py` then `python scripts/check_js.py`; both must succeed.
+- `python scripts/validate_util.py <slug>` must print PASS.

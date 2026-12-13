@@ -193,5 +193,115 @@
       {"q": "What do the regex flags g, i, m, s and u do?", "a": "g finds all matches, i ignores case, m makes ^ and $ match at line breaks, s lets . match newlines, and u enables full Unicode support."},
       {"q": "Why does my pattern match nothing?", "a": "Common causes are a missing g flag when expecting several matches, forgetting to escape special characters such as . or ( with a backslash, and anchors ^ and $ without the m flag on multi-line text."}
     ]
+  },
+  {
+    "slug": "text-diff-checker",
+    "name": "Text Diff Checker",
+    "title": "Text Diff Checker - Compare Two Texts Online",
+    "description": "Compare two texts and see added, removed and unchanged lines highlighted side by side. Free online diff checker that runs privately in your browser.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "How does the diff checker compare text?",
+        "a": "It splits both texts into lines and finds the longest common sequence of lines, then marks lines only in the original as removed and lines only in the changed text as added."
+      },
+      {
+        "q": "Can I ignore whitespace or letter case?",
+        "a": "Yes. Tick the options to ignore case, leading and trailing spaces, or all whitespace differences before comparing."
+      },
+      {
+        "q": "Is my text uploaded anywhere?",
+        "a": "No. The comparison runs entirely in your browser, so confidential code and documents never leave your device."
+      }
+    ]
+  },
+  {
+    "slug": "html-encode-decode",
+    "name": "HTML Entity Encode & Decode",
+    "title": "HTML Entity Encoder & Decoder Online",
+    "description": "Encode special characters to HTML entities or decode entities back to text. Handles named and numeric entities. Free and private in your browser.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "Why do I need to encode HTML entities?",
+        "a": "Characters such as <, > and & have special meaning in HTML. Encoding them as &lt;, &gt; and &amp; makes the browser show them as text instead of treating them as markup, which also helps prevent cross-site scripting."
+      },
+      {
+        "q": "What is the difference between named and numeric entities?",
+        "a": "Named entities use a readable name such as &copy;, while numeric entities use the character's Unicode code point such as &#169; or &#xA9;. Both display the same character."
+      },
+      {
+        "q": "Does decoding run any scripts in my text?",
+        "a": "No. Decoding uses a safe text parser and never inserts your text into the page as HTML, so scripts in the input are not executed."
+      }
+    ]
+  },
+  {
+    "slug": "color-converter",
+    "name": "Color Converter (HEX, RGB, HSL)",
+    "title": "HEX to RGB Color Converter (HEX, RGB, HSL)",
+    "description": "Convert colors between HEX, RGB and HSL with a live preview and color picker. Copy CSS values in one click. Free, fast and private in your browser.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "How do I convert HEX to RGB?",
+        "a": "Split the six-digit HEX code into three pairs and convert each from base 16 to decimal. For example #FF8800 becomes rgb(255, 136, 0)."
+      },
+      {
+        "q": "What is the difference between RGB and HSL?",
+        "a": "RGB mixes red, green and blue light, while HSL describes a color by hue (the angle on the color wheel), saturation (intensity) and lightness, which is easier to adjust by hand."
+      },
+      {
+        "q": "Does it support 3-digit HEX and transparency?",
+        "a": "Yes. Short codes such as #f80 are expanded to #ff8800, and 8-digit HEX codes or rgba values include an alpha (opacity) channel."
+      }
+    ]
+  },
+  {
+    "slug": "number-base-converter",
+    "name": "Number Base Converter",
+    "title": "Binary, Decimal & Hex Converter - Number Base Tool",
+    "description": "Convert numbers between binary, octal, decimal, hexadecimal and any base from 2 to 36. Handles very large numbers. Free and private in your browser.",
+    "category": "Converters",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "How do I convert binary to decimal?",
+        "a": "Multiply each binary digit by a power of two based on its position, counting from zero on the right, and add the results. For example 1011 is 8 + 0 + 2 + 1 = 11."
+      },
+      {
+        "q": "What are the digits in hexadecimal?",
+        "a": "Hexadecimal uses the digits 0 to 9 and the letters A to F, where A is 10 and F is 15. One hex digit represents exactly four binary digits."
+      },
+      {
+        "q": "Can it convert very large numbers?",
+        "a": "Yes. It uses arbitrary-precision integers (BigInt), so numbers far beyond the normal 64-bit limit convert without losing digits."
+      }
+    ]
+  },
+  {
+    "slug": "slug-generator",
+    "name": "URL Slug Generator",
+    "title": "URL Slug Generator - Clean SEO-Friendly Slugs",
+    "description": "Turn any title into a clean, SEO-friendly URL slug. Removes accents and symbols, with options for separator and lowercase. Free in your browser.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is a URL slug?",
+        "a": "A slug is the readable last part of a web address that identifies a page, for example the \"my-first-post\" in example.com/blog/my-first-post."
+      },
+      {
+        "q": "Should I use hyphens or underscores in slugs?",
+        "a": "Hyphens are recommended. Search engines treat hyphens as word separators, while underscores can join words together."
+      },
+      {
+        "q": "How long should a slug be?",
+        "a": "Keep it short and descriptive, usually three to six words. Remove filler words such as a, the and of when they add nothing."
+      }
+    ]
   }
 ]
