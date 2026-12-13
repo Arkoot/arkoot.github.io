@@ -743,5 +743,269 @@
         "a": "Not directly. Convert the YAML to JSON with a YAML to JSON converter first, then paste the JSON here."
       }
     ]
+  },
+  {
+    "slug": "percentage-calculator",
+    "name": "Percentage Calculator",
+    "title": "Percentage Calculator - Free Online Tool",
+    "description": "Free online percentage calculator. Find X% of a number, percent change, add or subtract a percentage and more. Runs in your browser, private, no sign-up.",
+    "category": "Calculators",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "How do I calculate a percentage of a number?",
+        "a": "Multiply the number by the percentage and divide by 100. For example, 15% of 200 is 200 times 15 divided by 100, which equals 30."
+      },
+      {
+        "q": "How do I calculate percentage change?",
+        "a": "Subtract the old value from the new value, divide the result by the old value, then multiply by 100. A negative result means a decrease."
+      },
+      {
+        "q": "How do I add VAT or a discount to a price?",
+        "a": "To add 20% VAT to 100, multiply 100 by 1.20 to get 120. To apply a 20% discount, multiply by 0.80 to get 80."
+      }
+    ]
+  },
+  {
+    "slug": "ab-test-significance-calculator",
+    "name": "A/B Test Significance Calculator",
+    "title": "A/B Test Significance Calculator - Free, Private",
+    "description": "Free A/B test significance calculator. Enter visitors and conversions for A and B to get the p-value and confidence interval. Runs privately in your browser.",
+    "category": "Product & Business",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What does statistically significant mean in an A/B test?",
+        "a": "It means the difference between the two versions is unlikely to be random noise at your chosen confidence level. At 95% confidence, a p-value below 0.05 is treated as significant."
+      },
+      {
+        "q": "What confidence level should I use for an A/B test?",
+        "a": "95% is the most common choice. Use 99% when a wrong decision would be costly, and 90% only when you accept more risk of a false winner."
+      },
+      {
+        "q": "Can I stop an A/B test as soon as it becomes significant?",
+        "a": "No. Checking repeatedly and stopping at the first significant result inflates the false-positive rate, so decide your sample size in advance and wait until you reach it."
+      }
+    ]
+  },
+  {
+    "slug": "sample-size-calculator",
+    "name": "A/B Test Sample Size Calculator",
+    "title": "A/B Test Sample Size Calculator: Visitors Needed Per Variant",
+    "description": "Free A/B test sample size calculator. Enter your baseline rate and minimum detectable effect to get visitors and days needed. Private, runs in your browser.",
+    "category": "Product & Business",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is a minimum detectable effect?",
+        "a": "The minimum detectable effect is the smallest difference between control and variant that your test is designed to catch. Smaller effects need many more visitors to detect reliably."
+      },
+      {
+        "q": "What confidence and power should I use for an A/B test?",
+        "a": "Most teams use 95% confidence and 80% power. Higher values give more certainty but require a larger sample."
+      },
+      {
+        "q": "Why is my A/B test sample size so large?",
+        "a": "Required sample size grows with the inverse square of the effect size. Low baseline rates and small lifts need very large samples."
+      }
+    ]
+  },
+  {
+    "slug": "rice-score-calculator",
+    "name": "RICE Prioritization Calculator",
+    "title": "RICE Score Calculator: Rank Features Free Online",
+    "description": "Free RICE score calculator to rank features by Reach, Impact, Confidence and Effort. Runs in your browser, with no sign-up and no uploads.",
+    "category": "Product & Business",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is the RICE score?",
+        "a": "RICE is a prioritization method that scores each feature as Reach times Impact times Confidence, divided by Effort. A higher score suggests more value for the effort."
+      },
+      {
+        "q": "What do the RICE impact levels mean?",
+        "a": "Impact uses fixed values: 3 for massive, 2 for high, 1 for medium, 0.5 for low and 0.25 for minimal. They are judgments, not measured outcomes."
+      },
+      {
+        "q": "Is my feature list uploaded anywhere?",
+        "a": "No. The calculator runs entirely in your browser, so your list stays on your device."
+      }
+    ]
+  },
+  {
+    "slug": "meeting-cost-calculator",
+    "name": "Meeting Cost Calculator",
+    "title": "Meeting Cost Calculator: Free Online Tool",
+    "description": "Calculate what a meeting costs from attendees, hourly rate and duration, with a live timer and annual cost. Free, private and runs in your browser.",
+    "category": "Product & Business",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "How is the cost of a meeting calculated?",
+        "a": "Multiply the number of attendees by their average hourly cost, then multiply by the meeting length in hours. The calculator also shows the cost per minute and the cost per attendee."
+      },
+      {
+        "q": "How is the annual cost of a recurring meeting worked out?",
+        "a": "The calculator multiplies one meeting's cost by 260 for daily meetings on working days, 52 for weekly meetings and 12 for monthly meetings."
+      },
+      {
+        "q": "Does the meeting cost calculator store my data?",
+        "a": "No. All calculations run in your browser, and nothing you enter is stored or uploaded."
+      }
+    ]
+  },
+  {
+    "slug": "user-story-generator",
+    "name": "User Story & Acceptance Criteria Generator",
+    "title": "User Story Template and Acceptance Criteria Generator",
+    "description": "Write user stories with Given-When-Then acceptance criteria. Free, private and in your browser, with Markdown, Jira-style and plain text output.",
+    "category": "Product & Business",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is the standard user story format?",
+        "a": "A user story is written as 'As a [role], I want [goal], so that [benefit]'. The benefit clause is optional but explains why the work matters."
+      },
+      {
+        "q": "What does Given-When-Then mean in acceptance criteria?",
+        "a": "Given describes the starting state, When describes the user action, and Then describes the observable result. Each criterion should test one behavior."
+      },
+      {
+        "q": "Is my story text uploaded anywhere?",
+        "a": "No. The generator runs entirely in your browser, and nothing you type is sent to a server."
+      }
+    ]
+  },
+  {
+    "slug": "roi-calculator",
+    "name": "ROI Calculator",
+    "title": "ROI Calculator - Free ROI, Annualized ROI and Payback",
+    "description": "Free online ROI calculator. Compare two investments by net profit, ROI %, annualized ROI and payback period. Runs in your browser, private.",
+    "category": "Calculators",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is ROI?",
+        "a": "ROI, or return on investment, is the gain or loss on an investment divided by its cost, shown as a percentage. It is calculated as (final value minus cost) divided by cost."
+      },
+      {
+        "q": "What is annualized ROI?",
+        "a": "Annualized ROI converts a total return over several years into an average yearly rate. It uses (1 + ROI) to the power of 1 divided by the number of years, minus 1."
+      },
+      {
+        "q": "How is payback period calculated?",
+        "a": "Payback period is the amount invested divided by the average monthly gain, giving the number of months needed to recover the cost. It assumes the monthly gain stays the same."
+      }
+    ]
+  },
+  {
+    "slug": "markup-margin-calculator",
+    "name": "Markup & Margin Calculator",
+    "title": "Markup & Margin Calculator: Free Online Tool",
+    "description": "Calculate price, profit, margin % and markup % from cost. Free, private and in your browser, with a margin vs markup conversion table.",
+    "category": "Calculators",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is the difference between margin and markup?",
+        "a": "Markup is profit as a percentage of cost, while margin is profit as a percentage of the selling price. For the same sale, markup is always the bigger number."
+      },
+      {
+        "q": "How do I work out the selling price from a margin?",
+        "a": "Divide the cost by one minus the margin. For example, a cost of 40 at a 25% margin gives 40 / 0.75 = 53.33."
+      },
+      {
+        "q": "Why can a margin not be 100% or more?",
+        "a": "At 100% the division by one minus the margin has no answer, and above 100% it gives a negative price. The calculator therefore only accepts margins below 100%."
+      }
+    ]
+  },
+  {
+    "slug": "runway-calculator",
+    "name": "Startup Runway Calculator",
+    "title": "Startup Runway Calculator: Free Cash Runway Estimate",
+    "description": "Estimate how many months of cash your startup has left and when it runs out. Free, private and runs in your browser with no sign-up.",
+    "category": "Product & Business",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is startup runway?",
+        "a": "Startup runway is the number of months a company can keep operating before its cash balance reaches zero. It depends on the cash you have and your net monthly burn."
+      },
+      {
+        "q": "How is net burn calculated?",
+        "a": "Net burn is monthly expenses minus monthly revenue. If revenue equals or exceeds expenses, the company is cash-flow positive and its cash does not shrink."
+      },
+      {
+        "q": "When should a startup start fundraising?",
+        "a": "Many founders start raising while they still have 9 to 12 or more months of runway. Starting early leaves time for a process that often takes longer than expected."
+      }
+    ]
+  },
+  {
+    "slug": "cagr-calculator",
+    "name": "CAGR Calculator",
+    "title": "CAGR Calculator: Compound Annual Growth Rate Online",
+    "description": "Free CAGR calculator. Work out compound annual growth rate, future value and doubling time from your own numbers. Runs in your browser and stays private.",
+    "category": "Calculators",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is the CAGR formula?",
+        "a": "CAGR equals the ending value divided by the beginning value, raised to the power of 1 divided by the number of years, minus 1. The result is a yearly rate, shown as a percentage."
+      },
+      {
+        "q": "Why can't the beginning or ending value be zero or negative?",
+        "a": "CAGR takes a root of the ratio of ending to beginning value, and that is not meaningful when either value is zero or negative. Use a positive value for both."
+      },
+      {
+        "q": "What is the rule of 72?",
+        "a": "The rule of 72 estimates how long it takes to double an amount: divide 72 by the annual growth rate in percent. It is a quick approximation, not an exact figure."
+      }
+    ]
+  },
+  {
+    "slug": "working-days-calculator",
+    "name": "Working Days Calculator",
+    "title": "Business Days Calculator: Count Working Days Free",
+    "description": "Free business days calculator that counts or adds working days, skips weekends and holidays, and runs privately in your browser. No sign-up needed.",
+    "category": "Calculators",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "How do I count business days between two dates?",
+        "a": "Enter the start date and end date in YYYY-MM-DD format, then choose whether to include the end date. Weekends and listed holidays are skipped automatically."
+      },
+      {
+        "q": "Does the calculator skip weekends and holidays?",
+        "a": "Yes. Saturday and Sunday are skipped by default, and you can tick any other weekday as non-working. Holidays you list one per line are skipped when they fall on a working day."
+      },
+      {
+        "q": "Is my data uploaded anywhere?",
+        "a": "No. The calculator runs entirely in your browser, so the dates and holidays you enter are not sent to a server or stored."
+      }
+    ]
+  },
+  {
+    "slug": "age-calculator",
+    "name": "Age Calculator",
+    "title": "Age Calculator: Exact Age, Days and Next Birthday",
+    "description": "Free age calculator that runs in your browser. Exact age in years, months and days, total days and weeks, next birthday and zodiac sign. Private, no sign-up.",
+    "category": "Everyday",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "How is exact age calculated?",
+        "a": "Age is the number of whole years, months and days between the birth date and the age-at date. Days are counted from the most recent monthly anniversary of the birth date."
+      },
+      {
+        "q": "How are 29 February birthdays handled?",
+        "a": "In non-leap years the next birthday is shown on 28 February, and the calculator says so. In leap years it is shown on 29 February."
+      },
+      {
+        "q": "Is my birth date sent anywhere?",
+        "a": "No. All calculations run in your browser, and nothing you enter is uploaded or stored."
+      }
+    ]
   }
 ]

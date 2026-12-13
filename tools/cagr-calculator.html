@@ -1,0 +1,219 @@
+<div class="tool">
+  <div class="row">
+    <label for="mode">Calculate</label>
+    <select id="mode">
+      <option value="cagr">CAGR from beginning and ending values</option>
+      <option value="fv">Future value from beginning value and CAGR</option>
+      <option value="req">Required CAGR to reach a target value</option>
+    </select>
+  </div>
+  <div class="row">
+    <label for="begin" id="lblBegin">Beginning value</label>
+    <input type="text" id="begin" placeholder="e.g. 10000" inputmode="decimal" style="max-width:220px">
+  </div>
+  <div class="row" id="fEnd">
+    <label for="end" id="lblEnd">Ending value</label>
+    <input type="text" id="end" placeholder="e.g. 16105" inputmode="decimal" style="max-width:220px">
+  </div>
+  <div class="row" id="fRate" style="display:none">
+    <label for="rate">CAGR (%)</label>
+    <input type="text" id="rate" placeholder="e.g. 10" inputmode="decimal" style="max-width:220px">
+  </div>
+  <div class="row">
+    <label for="years">Years</label>
+    <input type="text" id="years" placeholder="e.g. 5" inputmode="decimal" style="max-width:220px">
+  </div>
+  <div class="row">
+    <button id="copy">Copy result</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <div class="stats" id="results" style="display:none">
+    <div class="stat"><b id="rCagr">-</b><span>CAGR</span></div>
+    <div class="stat"><b id="rEnd">-</b><span id="rEndLabel">Ending value</span></div>
+    <div class="stat"><b id="rTotal">-</b><span>Total growth</span></div>
+    <div class="stat"><b id="rDouble">-</b><span>Doubling time (rule of 72)</span></div>
+  </div>
+
+  <div id="tableWrap" style="display:none">
+    <h3>Year-by-year growth</h3>
+    <table>
+      <thead><tr><th>Year</th><th>Value</th><th>Growth that year</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <p id="tableNote"></p>
+  </div>
+
+  <p><small>Historical and illustrative only. This is not financial advice.</small></p>
+</div>
+
+<section class="content">
+<h2>How to use the CAGR calculator</h2>
+<ol>
+  <li>Choose what you want to calculate from the first drop-down menu.</li>
+  <li>Enter the numbers for that mode. Fields that are not needed are hidden. Results update as you type.</li>
+  <li>Read the CAGR, the ending or future value, the total growth and the doubling time. The table below shows the value for each year, up to 50 years.</li>
+  <li>Use <b>Copy result</b> to copy a short summary of the current result.</li>
+</ol>
+
+<h2>What CAGR means and how it is worked out</h2>
+<p>CAGR stands for compound annual growth rate. It is the steady yearly rate that would take a starting value to an ending value over a given number of years, assuming growth compounds each year. The formula is CAGR = (ending value / beginning value) ^ (1 / years) - 1. For example, if 10,000 grows to 16,105 over 5 years, the CAGR is about 10 percent a year. The same rate applied to 10,000 for 5 years gives 16,105 again.</p>
+<p>The calculator also works the other way. If you know the beginning value, a CAGR and a number of years, it returns the future value, which is the beginning value multiplied by (1 + CAGR) raised to the number of years. The third mode finds the CAGR needed to get from a starting value to a target, which is the same formula as the first mode with different labels.</p>
+
+<h2>Common uses and examples</h2>
+<p>People use CAGR to compare investments, savings growth, company revenue over several years, user numbers for a product, or the size of a market. Because CAGR smooths out ups and downs, it is useful for comparing two things that grew at different speeds. A company that grew from 2 million to 3 million in revenue over 4 years, for instance, has a CAGR of about 10.7 percent a year, even though its growth was not equal in each year.</p>
+<p>The year-by-year table shows what the steady rate looks like in practice. The growth column shows the percentage change in each year. In a true CAGR, the yearly growth figures are the same only if the rate is applied evenly, so the table is a helpful way to check the result against a sanity limit.</p>
+
+<h2>Tips and pitfalls</h2>
+<p>The beginning and ending values must both be greater than zero. CAGR takes a root of their ratio, and a zero or negative value has no meaningful compound growth rate. If your value fell, the CAGR will be negative, which is correct and shows a decline. Years must be greater than zero. If you enter a fraction of a year, the last row of the table is a partial year.</p>
+<p>The doubling time uses the rule of 72. Divide 72 by the annual growth rate in percent to get an estimate of the years needed to double. At 10 percent a year it gives 7.2 years, while the exact figure is closer to 7.3 years, so treat it as a quick estimate. CAGR is a smoothed average, so it hides the path the value actually took. Check the year-by-year table for a clearer picture of how the growth really unfolded.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var MAX_ROWS = 50;
+
+  function fmt(x, d) {
+    return x.toLocaleString(undefined, { maximumFractionDigits: d === undefined ? 2 : d });
+  }
+  function pct(x) { return fmt(x, 2) + '%'; }
+  function setStatus(msg, cls) {
+    var s = $('status');
+    s.textContent = msg;
+    s.className = 'status' + (cls ? ' ' + cls : '');
+  }
+  function show(id, on) { $(id).style.display = on ? '' : 'none'; }
+
+  function clearOutput() {
+    show('results', false);
+    show('tableWrap', false);
+    $('tbody').innerHTML = '';
+    $('tableNote').textContent = '';
+  }
+
+  function showFields() {
+    var m = $('mode').value;
+    show('fEnd', m !== 'fv');
+    show('fRate', m === 'fv');
+    $('lblBegin').textContent = m === 'req' ? 'Starting value' : 'Beginning value';
+    $('lblEnd').textContent = m === 'req' ? 'Target value' : 'Ending value';
+  }
+
+  function calculate() {
+    var m = $('mode').value;
+    var names = {
+      begin: m === 'req' ? 'Starting value' : 'Beginning value',
+      end: m === 'req' ? 'Target value' : 'Ending value',
+      rate: 'CAGR',
+      years: 'Years'
+    };
+    var need = m === 'fv' ? ['begin', 'rate', 'years'] : ['begin', 'end', 'years'];
+    var v = {}, k, raw;
+
+    for (k = 0; k < need.length; k++) {
+      raw = $(need[k]).value.trim();
+      if (raw === '') {
+        clearOutput();
+        setStatus('Enter the ' + names[need[k]].toLowerCase() + ' to see the result.', '');
+        return;
+      }
+      if (!isFinite(Number(raw))) {
+        clearOutput();
+        setStatus(names[need[k]] + ' must be a number.', 'err');
+        return;
+      }
+      v[need[k]] = Number(raw);
+    }
+
+    if (v.years <= 0) {
+      clearOutput();
+      setStatus('Years must be greater than 0.', 'err');
+      return;
+    }
+    if (v.begin <= 0) {
+      clearOutput();
+      setStatus('Beginning value must be greater than 0. CAGR divides the ending value by the beginning value and takes a root, which does not work for zero or negative numbers.', 'err');
+      return;
+    }
+    if (m !== 'fv' && v.end <= 0) {
+      clearOutput();
+      setStatus('Ending value must be greater than 0, for the same reason: the ratio of ending to beginning value must be positive to take a root.', 'err');
+      return;
+    }
+    if (m === 'fv' && v.rate <= -100) {
+      clearOutput();
+      setStatus('CAGR must be greater than -100%. A rate of -100% or lower would take the value to zero or below.', 'err');
+      return;
+    }
+
+    var r, endVal, total;
+    if (m === 'fv') {
+      r = v.rate / 100;
+      endVal = v.begin * Math.pow(1 + r, v.years);
+    } else {
+      r = Math.pow(v.end / v.begin, 1 / v.years) - 1;
+      endVal = v.end;
+    }
+    total = (endVal / v.begin - 1) * 100;
+
+    if (!isFinite(r) || !isFinite(endVal) || !isFinite(total)) {
+      clearOutput();
+      setStatus('The result is too large to display. Try smaller numbers or fewer years.', 'err');
+      return;
+    }
+
+    $('rCagr').textContent = pct(r * 100);
+    $('rEndLabel').textContent = m === 'fv' ? 'Future value' : (m === 'req' ? 'Target value' : 'Ending value');
+    $('rEnd').textContent = fmt(endVal);
+    $('rTotal').textContent = pct(total);
+    $('rDouble').textContent = r > 0 ? fmt(72 / (r * 100), 2) + ' years' : 'Not applicable (no growth)';
+    show('results', true);
+
+    var rows = Math.min(Math.ceil(v.years - 1e-9), MAX_ROWS);
+    var html = '<tr><td>0</td><td>' + fmt(v.begin) + '</td><td>-</td></tr>';
+    var prev = v.begin, y, t, val;
+    for (y = 1; y <= rows; y++) {
+      t = Math.min(y, v.years);
+      val = v.begin * Math.pow(1 + r, t);
+      html += '<tr><td>' + y + '</td><td>' + fmt(val) + '</td><td>' + pct((val / prev - 1) * 100) + '</td></tr>';
+      prev = val;
+    }
+    $('tbody').innerHTML = html;
+
+    var note = '';
+    if (v.years > MAX_ROWS) note = 'The table shows the first ' + MAX_ROWS + ' years only. The result above covers the full ' + fmt(v.years, 2) + ' years.';
+    else if (Math.abs(v.years - Math.round(v.years)) > 1e-9) note = 'Years is not a whole number, so the last row is a partial year.';
+    $('tableNote').textContent = note;
+    show('tableWrap', true);
+
+    setStatus('Result updated.', 'ok');
+  }
+
+  $('copy').onclick = function () {
+    if ($('results').style.display === 'none') {
+      setStatus('Nothing to copy yet. Enter valid values first.', 'err');
+      return;
+    }
+    var text = 'CAGR: ' + $('rCagr').textContent + '; ' + $('rEndLabel').textContent + ': ' + $('rEnd').textContent +
+      '; Total growth: ' + $('rTotal').textContent + '; Doubling time: ' + $('rDouble').textContent;
+    if (!navigator.clipboard) {
+      setStatus('Copy is not supported in this browser. Select the text and copy it manually.', 'err');
+      return;
+    }
+    navigator.clipboard.writeText(text).then(function () {
+      setStatus('Copied to clipboard.', 'ok');
+    }, function () {
+      setStatus('Copy failed. Select the text and copy it manually.', 'err');
+    });
+  };
+
+  $('mode').addEventListener('change', function () { showFields(); calculate(); });
+  ['begin', 'end', 'rate', 'years'].forEach(function (id) {
+    $(id).addEventListener('input', calculate);
+  });
+
+  showFields();
+  calculate();
+})();
+</script>

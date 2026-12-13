@@ -1,0 +1,141 @@
+<div class="tool">
+  <div class="row">
+    <label>Round results to
+      <select id="dp" style="max-width:180px">
+        <option value="0">0 decimals</option>
+        <option value="2" selected>2 decimals</option>
+        <option value="4">4 decimals</option>
+      </select>
+    </label>
+  </div>
+
+  <h3>1. What is X% of Y?</h3>
+  <div class="row">
+    <label>X (percent) <input type="number" step="any" id="p1a" placeholder="10" style="max-width:150px"></label>
+    <label>Y (value) <input type="number" step="any" id="p1b" placeholder="200" style="max-width:150px"></label>
+  </div>
+  <div class="status" id="r1" role="status" aria-live="polite"></div>
+
+  <h3>2. X is what percent of Y?</h3>
+  <div class="row">
+    <label>X (part) <input type="number" step="any" id="p2a" placeholder="15" style="max-width:150px"></label>
+    <label>Y (whole) <input type="number" step="any" id="p2b" placeholder="60" style="max-width:150px"></label>
+  </div>
+  <div class="status" id="r2" role="status" aria-live="polite"></div>
+
+  <h3>3. Percentage change from A to B</h3>
+  <div class="row">
+    <label>A (starting value) <input type="number" step="any" id="p3a" placeholder="80" style="max-width:150px"></label>
+    <label>B (new value) <input type="number" step="any" id="p3b" placeholder="100" style="max-width:150px"></label>
+  </div>
+  <div class="status" id="r3" role="status" aria-live="polite"></div>
+
+  <h3>4. Add or subtract a percentage</h3>
+  <div class="row">
+    <label>Value <input type="number" step="any" id="p4v" placeholder="100" style="max-width:150px"></label>
+    <label>Percent (e.g. VAT or discount) <input type="number" step="any" id="p4p" placeholder="20" style="max-width:150px"></label>
+  </div>
+  <div class="status" id="r4a" role="status" aria-live="polite"></div>
+  <div class="status" id="r4b" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use this percentage calculator</h2>
+<p>Each of the four calculators works on its own. Type numbers into the boxes and the result appears straight away, with the formula filled in using your numbers so you can check the working. Pick how many decimal places you want from the rounding menu at the top. The menu applies to every calculator on the page.</p>
+<ol>
+  <li><b>X% of Y</b> finds a share of a number, such as a 15% tip on a 40 bill.</li>
+  <li><b>X is what percent of Y</b> tells you what share one number is of another, such as 15 out of 60 is 25%.</li>
+  <li><b>Percentage change from A to B</b> shows how much a value has gone up or down, and says whether it is an increase or a decrease.</li>
+  <li><b>Add or subtract a percentage</b> adds a rate to a value, or takes it away, which suits sales tax, VAT, price rises and discounts.</li>
+</ol>
+
+<h2>What a percentage means</h2>
+<p>The word percent comes from the Latin per centum, meaning per hundred. A percentage is therefore a fraction with a denominator of 100. Twenty percent is 20 out of every 100, or 0.20 as a decimal. To work with a percentage, divide it by 100 first. The rest of the arithmetic follows from that one step. Percentages are useful because they compare quantities of different sizes on one scale. Saying a shop cut prices by 10% means the same thing whether the item cost 5 or 500.</p>
+
+<h2>Common uses and examples</h2>
+<p>Shoppers use percentages to check discounts. A 25% discount on an 80 jacket saves 20, so the sale price is 60. Workers check pay rises the same way. Students work out grades, where 42 correct answers out of 50 is 84%. Small business owners use the add percentage option to add sales tax to a price, and the subtract option to remove it again from a tax-inclusive total. The percentage change option is handy for household budgets, for example to see how much a monthly bill has grown since last year.</p>
+
+<h2>Tips and common pitfalls</h2>
+<p>Keep the two sides of a percentage change in the right order. The change is measured from the starting value, so a rise from 80 to 100 is a 25% increase, but a fall from 100 back to 80 is a 20% decrease. The two movements are not the same size. Adding 20% and then subtracting 20% does not return you to the start: 100 rises to 120 and falls to 96. When you need a percentage of a value that is zero, the answer is undefined, and this tool shows a hint rather than a number. Round only at the end of a calculation, because rounding early can shift the final figure slightly.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+
+  function dp() { return +$('dp').value; }
+
+  // Returns null for an empty box, NaN for something that is not a finite number, otherwise the number.
+  function get(id) {
+    var s = String($(id).value).trim();
+    if (s === '') return null;
+    var n = Number(s);
+    return isFinite(n) ? n : NaN;
+  }
+
+  function fmt(x) {
+    var r = Number(x.toFixed(dp()));
+    if (r === 0) r = 0; // turns -0 into 0
+    return r.toLocaleString('en-US', { minimumFractionDigits: dp(), maximumFractionDigits: dp() });
+  }
+
+  function hint(el, msg) { el.className = 'status'; el.textContent = msg; }
+  function fail(el, msg) { el.className = 'status err'; el.textContent = msg; }
+  function ok(el, html) { el.className = 'status ok'; el.innerHTML = html; }
+
+  function calc1() {
+    var x = get('p1a'), y = get('p1b'), out = $('r1');
+    if (x === null || y === null) return hint(out, 'Enter a percentage and a value to see the result.');
+    if (isNaN(x) || isNaN(y)) return fail(out, 'Please enter valid numbers.');
+    var r = x / 100 * y;
+    if (!isFinite(r)) return fail(out, 'The result is too large to show.');
+    ok(out, '<b>Result: ' + fmt(r) + '</b><br>Formula: ' + x + '% of ' + y + ' = ' + x + ' / 100 * ' + y + ' = ' + fmt(r));
+  }
+
+  function calc2() {
+    var a = get('p2a'), b = get('p2b'), out = $('r2');
+    if (a === null || b === null) return hint(out, 'Enter the part and the whole to see the result.');
+    if (isNaN(a) || isNaN(b)) return fail(out, 'Please enter valid numbers.');
+    if (b === 0) return hint(out, 'The whole cannot be zero, because you cannot divide by zero. Enter a different value.');
+    var r = a / b * 100;
+    if (!isFinite(r)) return fail(out, 'The result is too large to show.');
+    ok(out, '<b>Result: ' + fmt(r) + '%</b><br>Formula: ' + a + ' / ' + b + ' * 100 = ' + fmt(r) + '%');
+  }
+
+  function calc3() {
+    var a = get('p3a'), b = get('p3b'), out = $('r3');
+    if (a === null || b === null) return hint(out, 'Enter the starting and new values to see the change.');
+    if (isNaN(a) || isNaN(b)) return fail(out, 'Please enter valid numbers.');
+    if (a === 0) return hint(out, 'A change from zero cannot be given as a percentage. Enter a starting value other than zero.');
+    var r = (b - a) / Math.abs(a) * 100;
+    if (!isFinite(r)) return fail(out, 'The result is too large to show.');
+    var shown = Number(Math.abs(r).toFixed(dp()));
+    var label = shown === 0 ? 'No change' : (r > 0 ? 'Increase of ' + fmt(Math.abs(r)) + '%' : 'Decrease of ' + fmt(Math.abs(r)) + '%');
+    ok(out, '<b>Result: ' + label + '</b><br>Formula: (' + b + ' - ' + a + ') / |' + a + '| * 100 = ' + fmt(r) + '%');
+  }
+
+  function calc4(sign) {
+    var v = get('p4v'), p = get('p4p'), out = $(sign > 0 ? 'r4a' : 'r4b');
+    var word = sign > 0 ? 'Add' : 'Subtract';
+    if (v === null || p === null) return hint(out, word + ': enter a value and a percentage to see the result.');
+    if (isNaN(v) || isNaN(p)) return fail(out, word + ': please enter valid numbers.');
+    var factor = 1 + sign * p / 100;
+    var r = v * factor;
+    if (!isFinite(r)) return fail(out, word + ': the result is too large to show.');
+    var op = sign > 0 ? '+' : '-';
+    var inner = sign > 0 ? '(1 + ' + p + ' / 100)' : '(1 - ' + p + ' / 100)';
+    var amount = fmt(Math.abs(v * p / 100));
+    ok(out, '<b>' + word + ' ' + p + '%: ' + fmt(r) + '</b><br>Formula: ' + v + ' ' + op + ' ' + p + '% = ' + v + ' * ' + inner + ' = ' + fmt(r) + ' (change of ' + amount + ')');
+  }
+
+  function all() {
+    calc1(); calc2(); calc3(); calc4(1); calc4(-1);
+  }
+
+  var ids = ['p1a', 'p1b', 'p2a', 'p2b', 'p3a', 'p3b', 'p4v', 'p4p'];
+  for (var i = 0; i < ids.length; i++) $(ids[i]).addEventListener('input', all);
+  $('dp').addEventListener('change', all);
+
+  all();
+})();
+</script>

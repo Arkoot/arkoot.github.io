@@ -1,0 +1,163 @@
+<div class="tool">
+  <div class="row">
+    <label for="mode">I know</label>
+    <select id="mode">
+      <option value="markup">Cost and markup % (find price)</option>
+      <option value="margin">Cost and margin % (find price)</option>
+      <option value="pricemargin">Cost and selling price (find margin)</option>
+      <option value="costfrommargin">Selling price and margin % (find cost)</option>
+    </select>
+  </div>
+  <div class="row">
+    <label for="f1" id="l1">Cost</label>
+    <input type="number" id="f1" step="any" placeholder="e.g. 40" style="max-width:180px">
+  </div>
+  <div class="row">
+    <label for="f2" id="l2">Markup %</label>
+    <input type="number" id="f2" step="any" placeholder="e.g. 25" style="max-width:180px">
+  </div>
+  <div class="row">
+    <button class="primary" id="copy">Copy results</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="o-cost">-</b><span>Cost</span></div>
+    <div class="stat"><b id="o-price">-</b><span>Price</span></div>
+    <div class="stat"><b id="o-profit">-</b><span>Profit</span></div>
+    <div class="stat"><b id="o-margin">-</b><span>Margin %</span></div>
+    <div class="stat"><b id="o-markup">-</b><span>Markup %</span></div>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the markup and margin calculator</h2>
+<ol>
+  <li>Choose the pair of numbers you already know from the <b>I know</b> list. The labels under it change to match.</li>
+  <li>Type the two numbers. Results update as you type, and the cost, price, profit, margin % and markup % all appear together.</li>
+  <li>Use <b>Copy results</b> to put a plain-text summary on your clipboard, ready to paste into a spreadsheet or a message.</li>
+</ol>
+
+<h2>Margin vs markup: the most common confusion</h2>
+<p>Markup and margin both describe the same gap between what something costs you and what you sell it for, but they divide by different numbers. <b>Markup</b> is profit as a percentage of cost: <code>(price - cost) / cost</code>. <b>Margin</b> is profit as a percentage of the selling price: <code>(price - cost) / price</code>. Because the price is always bigger than the cost when you make a profit, margin is always a smaller percentage than markup for the same sale. A product that costs 80 and sells for 100 has a 25% markup but only a 20% margin. People often quote one and mean the other, so check which one a number refers to before you set prices.</p>
+
+<h2>Margin and markup conversion table</h2>
+<p>Use this table to convert between the two percentages without the calculator. Markup equals margin divided by one minus margin. Values are rounded to two decimals.</p>
+<table>
+  <thead>
+    <tr><th>Margin %</th><th>Markup %</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>10</td><td>11.11</td></tr>
+    <tr><td>20</td><td>25.00</td></tr>
+    <tr><td>25</td><td>33.33</td></tr>
+    <tr><td>30</td><td>42.86</td></tr>
+    <tr><td>40</td><td>66.67</td></tr>
+    <tr><td>50</td><td>100.00</td></tr>
+    <tr><td>60</td><td>150.00</td></tr>
+    <tr><td>75</td><td>300.00</td></tr>
+    <tr><td>80</td><td>400.00</td></tr>
+    <tr><td>90</td><td>900.00</td></tr>
+  </tbody>
+</table>
+
+<h2>Tips and common pitfalls</h2>
+<p>Margin has a hard limit: it must be below 100%. As a margin approaches 100%, the price needed to reach it grows very fast, and at 100% the division would have no answer, so the calculator rejects values of 100% or more. Negative margins are also useful to see when a sale is below cost. Enter the cost before any discounts or shipping that you cannot recover, and remember that a 50% markup is only a 33.33% margin. All numbers here are currency-neutral, so the same figures work in any currency. Everything runs in your browser, and nothing you type is uploaded or stored.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var LABELS = {
+    markup: ['Cost', 'Markup %'],
+    margin: ['Cost', 'Margin %'],
+    pricemargin: ['Cost', 'Selling price'],
+    costfrommargin: ['Selling price', 'Margin %']
+  };
+  var lastText = '';
+
+  function read(id) {
+    var v = $(id).value.trim();
+    if (v === '') return null;
+    var n = Number(v);
+    return isFinite(n) ? n : NaN;
+  }
+  function fmt(x) { return x === null ? 'n/a' : x.toFixed(2); }
+  function setStats(cost, price, profit, mg, mk) {
+    $('o-cost').textContent = cost === null ? '-' : fmt(cost);
+    $('o-price').textContent = price === null ? '-' : fmt(price);
+    $('o-profit').textContent = profit === null ? '-' : fmt(profit);
+    $('o-margin').textContent = mg === null ? (price === null ? '-' : 'n/a') : fmt(mg);
+    $('o-markup').textContent = mk === null ? (cost === null ? '-' : 'n/a') : fmt(mk);
+  }
+  function status(msg, cls) {
+    var out = $('status');
+    out.textContent = msg;
+    out.className = cls ? 'status ' + cls : 'status';
+  }
+  function reset() {
+    lastText = '';
+    setStats(null, null, null, null, null);
+  }
+  function fail(msg) {
+    reset();
+    status(msg, 'err');
+  }
+
+  function calc() {
+    var mode = $('mode').value;
+    $('l1').textContent = LABELS[mode][0];
+    $('l2').textContent = LABELS[mode][1];
+    var a = read('f1'), b = read('f2');
+    if (a === null || b === null) {
+      reset();
+      status('Enter both numbers to see the results.', '');
+      return;
+    }
+    if (isNaN(a) || isNaN(b)) return fail('Please enter valid numbers in both fields.');
+
+    var cost, price;
+    if (mode === 'markup') {
+      if (a < 0) return fail('Cost cannot be negative.');
+      if (b < 0) return fail('Markup cannot be negative.');
+      cost = a;
+      price = a * (1 + b / 100);
+    } else if (mode === 'margin') {
+      if (a < 0) return fail('Cost cannot be negative.');
+      if (b < 0 || b >= 100) return fail('Margin must be 0% or more and less than 100%.');
+      cost = a;
+      price = a / (1 - b / 100);
+    } else if (mode === 'pricemargin') {
+      if (a < 0) return fail('Cost cannot be negative.');
+      if (b <= 0) return fail('Selling price must be greater than 0.');
+      cost = a;
+      price = b;
+    } else {
+      if (a <= 0) return fail('Selling price must be greater than 0.');
+      if (b < 0 || b >= 100) return fail('Margin must be 0% or more and less than 100%.');
+      price = a;
+      cost = a * (1 - b / 100);
+    }
+
+    var profit = price - cost;
+    var mg = price > 0 ? profit / price * 100 : null;
+    var mk = cost > 0 ? profit / cost * 100 : null;
+    setStats(cost, price, profit, mg, mk);
+    lastText = 'Cost: ' + fmt(cost) + '\nPrice: ' + fmt(price) + '\nProfit: ' + fmt(profit) +
+      '\nMargin: ' + (mg === null ? 'n/a' : fmt(mg) + '%') + '\nMarkup: ' + (mk === null ? 'n/a' : fmt(mk) + '%');
+    status('Calculated.', 'ok');
+  }
+
+  $('mode').onchange = calc;
+  $('f1').oninput = calc;
+  $('f2').oninput = calc;
+  $('copy').onclick = function () {
+    if (!lastText) return status('Nothing to copy yet. Enter valid numbers first.', 'err');
+    if (!navigator.clipboard) return status('Copy is not available here. Select the results and copy them manually.', 'err');
+    navigator.clipboard.writeText(lastText).then(
+      function () { status('Results copied to clipboard.', 'ok'); },
+      function () { status('Copy failed. Select the results and copy them manually.', 'err'); }
+    );
+  };
+  calc();
+})();
+</script>

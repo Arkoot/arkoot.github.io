@@ -1,0 +1,186 @@
+<div class="tool">
+  <label for="role">As a (role)</label>
+  <input type="text" id="role" placeholder="e.g. returning customer">
+  <label for="goal">I want (goal)</label>
+  <input type="text" id="goal" placeholder="e.g. to save my shipping address to my profile">
+  <label for="benefit">So that (benefit)</label>
+  <input type="text" id="benefit" placeholder="e.g. checkout takes less time">
+  <div class="row">
+    <label for="priority">Priority</label>
+    <select id="priority"><option value="">Not set</option><option>Must</option><option>Should</option><option>Could</option><option>Won't</option></select>
+    <label for="estimate">Estimate</label>
+    <input type="text" id="estimate" placeholder="e.g. 3 points">
+  </div>
+
+  <label>Acceptance criteria (Given / When / Then)</label>
+  <div id="ac-list"></div>
+  <div class="row"><button type="button" id="add-ac">Add criterion</button></div>
+
+  <label for="dod">Definition of done (optional, one item per line)</label>
+  <textarea id="dod" spellcheck="false" placeholder="Unit tests pass&#10;Code reviewed by a teammate"></textarea>
+
+  <div class="row">
+    <label for="format">Output format</label>
+    <select id="format"><option value="md">Markdown</option><option value="jira">Jira-style</option><option value="text">Plain text</option></select>
+  </div>
+  <label for="out">Live preview</label>
+  <textarea id="out" readonly spellcheck="false"></textarea>
+  <div class="row">
+    <button class="primary" type="button" id="copy">Copy</button>
+    <button type="button" id="dl">Download</button>
+    <button type="button" id="example" data-sample='{"role":"returning customer","goal":"to save my shipping address to my profile","benefit":"checkout takes less time","priority":"Should","estimate":"3 points","criteria":[{"g":"I am signed in and have a saved address","w":"I open the checkout page","t":"my saved address is filled in"},{"g":"I have no saved address","w":"I open the checkout page","t":"the address form is empty"}],"dod":["Unit tests pass","Code reviewed by a teammate","Feature works on a phone-sized screen"]}'>Load example</button>
+    <button type="button" id="clear">Clear</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the generator</h2>
+<ol>
+  <li>Fill in the three parts of the story: who the user is (<b>As a</b>), what they want to do (<b>I want</b>), and why it matters to them (<b>So that</b>). The benefit is optional, but it is the part that tells the team whether the feature is worth building.</li>
+  <li>Set a priority and an estimate if you use them. Story points, t-shirt sizes or hours all work because the estimate is plain text.</li>
+  <li>Add one or more acceptance criteria. Each criterion has a Given, a When and a Then. Use the <b>Remove</b> button on a row to delete it.</li>
+  <li>Optionally list the definition of done, one item per line. These are checks that apply to every story, such as tests passing or the change being reviewed.</li>
+  <li>Choose Markdown, Jira-style or plain text. The preview updates as you type. Use <b>Copy</b> to paste it into your tracker, or <b>Download</b> to save the text as a file.</li>
+  <li>Use <b>Load example</b> to see a complete story, or <b>Clear</b> to start over. Empty parts are left out of the output.</li>
+</ol>
+
+<h2>What INVEST means for a good story</h2>
+<p>A user story describes a small piece of value from the point of view of the person who receives it. The format <i>As a, I want, so that</i> keeps the focus on the user rather than on the system. A story is only useful for planning if it is ready to work on, and the INVEST checklist is a common way to judge that. A good story is <b>Independent</b> of other stories where possible, <b>Negotiable</b> so the details can be discussed, <b>Valuable</b> to a user or the business, <b>Estimable</b> so the team can size it, <b>Small</b> enough to finish in one iteration, and <b>Testable</b> so that someone can say clearly whether it is done.</p>
+<p>This generator cannot check those qualities for you. It lays out the wording and the criteria in a consistent shape. If the benefit is vague, or the story is too big to estimate, the text will still look tidy, so read it again with the INVEST list in mind.</p>
+
+<h2>Writing clear Given-When-Then criteria</h2>
+<p>Acceptance criteria turn a story into something you can check. Given describes the starting state, When describes the action the user takes, and Then describes the result you can observe. Write each criterion around one behavior. If a criterion needs the word "and" in the Then part to make sense, it is often two criteria.</p>
+<p>Describe what the user sees or what the system returns, not how the code achieves it. "Then the saved address is filled in" can be tested. "Then the database row is updated" is an implementation detail. Use concrete values where you can, such as a number of items, a message or a time limit, so that two people reading the criterion reach the same test result.</p>
+
+<h2>Tips and common pitfalls</h2>
+<p>Keep the role specific. "As a user" is often too broad, and "As a returning customer" or "As an administrator" tells the team who to test with. Avoid writing the solution into the goal. "I want a dropdown" is a design choice, while "I want to choose my delivery date quickly" leaves room for a better answer.</p>
+<p>Use the definition of done for work that applies to every story, not for the specific behavior, which belongs in the criteria. Review the output before you paste it, because the generator fills the gaps with bracketed placeholders such as [role] when a part is missing. Everything runs in your browser, and nothing you type is uploaded, so you can draft stories that mention internal product names or customer details.</p>
+</section>
+
+<script>
+(function () {
+  var out = document.getElementById('out'), status = document.getElementById('status'), list = document.getElementById('ac-list');
+  var FORMATS = {
+    md: { ext: 'md', head: function (t) { return '## ' + t; }, item: function (s) { return '- ' + s; }, check: function (s) { return '- [ ] ' + s; } },
+    jira: { ext: 'txt', head: function (t) { return 'h3. ' + t; }, item: function (s) { return '* ' + s; }, check: function (s) { return '* ' + s; } },
+    text: { ext: 'txt', head: function (t) { return t.toUpperCase(); }, item: function (s) { return '- ' + s; }, check: function (s) { return '- ' + s; } }
+  };
+  function say(msg, ok) { status.textContent = msg; status.className = ok === undefined ? 'status' : 'status ' + (ok ? 'ok' : 'err'); }
+  function val(id) { return document.getElementById(id).value.trim(); }
+  function addRow(g, w, t) {
+    var row = document.createElement('div');
+    row.className = 'row ac-row';
+    var names = ['Given', 'When', 'Then'], values = [g || '', w || '', t || ''];
+    for (var i = 0; i < 3; i++) {
+      var inp = document.createElement('input');
+      inp.type = 'text';
+      inp.placeholder = names[i] + '...';
+      inp.setAttribute('aria-label', 'Criterion ' + names[i]);
+      inp.value = values[i];
+      row.appendChild(inp);
+    }
+    var rm = document.createElement('button');
+    rm.type = 'button';
+    rm.textContent = 'Remove';
+    rm.onclick = function () { row.parentNode.removeChild(row); render(); };
+    row.appendChild(rm);
+    list.appendChild(row);
+  }
+  function readCriteria() {
+    return Array.prototype.map.call(list.querySelectorAll('.ac-row'), function (row) {
+      var i = row.querySelectorAll('input');
+      return { g: i[0].value.trim(), w: i[1].value.trim(), t: i[2].value.trim() };
+    }).filter(function (c) { return c.g || c.w || c.t; });
+  }
+  function criterionText(c) {
+    var parts = [];
+    if (c.g) parts.push('Given ' + c.g);
+    if (c.w) parts.push('when ' + c.w);
+    if (c.t) parts.push('then ' + c.t);
+    var s = parts.join(', ') + '.';
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  function dodLines() {
+    return document.getElementById('dod').value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+  function generate() {
+    var fmt = FORMATS[document.getElementById('format').value] || FORMATS.md;
+    var r = val('role'), g = val('goal'), b = val('benefit'), pr = val('priority'), est = val('estimate');
+    var crit = readCriteria(), dod = dodLines();
+    var sections = [];
+    if (r || g || b) {
+      var s = 'As a ' + (r || '[role]') + ', I want ' + (g || '[goal]');
+      if (b) s += ', so that ' + b;
+      sections.push({ title: 'User Story', lines: [s + '.'] });
+    }
+    if (pr || est) {
+      var meta = [];
+      if (pr) meta.push(fmt.item('Priority: ' + pr));
+      if (est) meta.push(fmt.item('Estimate: ' + est));
+      sections.push({ title: 'Planning', lines: meta });
+    }
+    if (crit.length) {
+      sections.push({ title: 'Acceptance Criteria', lines: crit.map(function (c) { return fmt.item(criterionText(c)); }) });
+    }
+    if (dod.length) {
+      sections.push({ title: 'Definition of Done', lines: dod.map(fmt.check) });
+    }
+    return {
+      text: sections.map(function (sec) { return [fmt.head(sec.title)].concat(sec.lines).join('\n'); }).join('\n\n'),
+      crit: crit, story: !!(r || g || b), ext: fmt.ext
+    };
+  }
+  function render() {
+    var res = generate();
+    out.value = res.text;
+    if (!res.text) { say('Start with the story fields. The preview updates as you type.'); return; }
+    var incomplete = res.crit.some(function (c) { return !c.g || !c.w || !c.t; });
+    if (res.story && (!val('role') || !val('goal'))) {
+      say('Add both "As a" and "I want" to complete the story sentence.', false);
+    } else if (incomplete) {
+      say('Each criterion should have a Given, a When and a Then.', false);
+    } else {
+      say('Story ready. Copy it or download it.', true);
+    }
+  }
+  function setForm(ex) {
+    document.getElementById('role').value = ex.role || '';
+    document.getElementById('goal').value = ex.goal || '';
+    document.getElementById('benefit').value = ex.benefit || '';
+    document.getElementById('priority').value = ex.priority || '';
+    document.getElementById('estimate').value = ex.estimate || '';
+    document.getElementById('dod').value = (ex.dod || []).join('\n');
+    list.innerHTML = '';
+    (ex.criteria || []).forEach(function (c) { addRow(c.g, c.w, c.t); });
+    if (!list.children.length) addRow('', '', '');
+  }
+  document.querySelector('.tool').addEventListener('input', render);
+  document.querySelector('.tool').addEventListener('change', render);
+  document.getElementById('add-ac').onclick = function () { addRow('', '', ''); render(); };
+  document.getElementById('example').onclick = function () {
+    var ex;
+    try { ex = JSON.parse(this.getAttribute('data-sample')); } catch (e) { say('The example data could not be read.', false); return; }
+    setForm(ex);
+    render();
+  };
+  document.getElementById('clear').onclick = function () {
+    setForm({});
+    render();
+  };
+  document.getElementById('copy').onclick = function () {
+    if (!out.value) { say('Nothing to copy yet.', false); return; }
+    navigator.clipboard.writeText(out.value).then(function () { say('Copied to clipboard.', true); }, function () { say('Copy failed. Select the preview text and copy it by hand.', false); });
+  };
+  document.getElementById('dl').onclick = function () {
+    if (!out.value) { say('Nothing to download yet.', false); return; }
+    var ext = FORMATS[document.getElementById('format').value].ext;
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([out.value], { type: 'text/plain' }));
+    a.download = 'user-story.' + ext;
+    a.click();
+  };
+  addRow('', '', '');
+  render();
+})();
+</script>

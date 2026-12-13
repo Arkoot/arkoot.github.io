@@ -1,0 +1,170 @@
+<div class="tool">
+  <div class="row">
+    <label>Attendees <input type="number" id="attendees" min="1" step="1" value="6" style="max-width:120px"></label>
+    <label>Average hourly cost per person <input type="number" id="rate" min="0" step="any" value="60" style="max-width:140px"></label>
+    <label>Currency <select id="currency"><option value="$">$ US dollar</option><option value="€">€ Euro</option><option value="£">£ Pound</option><option value="¥">¥ Yen</option></select></label>
+    <label>Duration (minutes) <input type="number" id="minutes" min="1" step="any" value="30" style="max-width:140px"></label>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="totalCost">--</b><span>Total meeting cost</span></div>
+    <div class="stat"><b id="perMinute">--</b><span>Cost per minute</span></div>
+    <div class="stat"><b id="perAttendee">--</b><span>Cost per attendee</span></div>
+  </div>
+
+  <h3>Live timer</h3>
+  <div class="row">
+    <button class="primary" id="start">Start</button>
+    <button id="stop">Stop</button>
+    <button id="reset">Reset</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="elapsed">00:00:00</b><span>Elapsed time</span></div>
+    <div class="stat"><b id="runningCost">--</b><span>Running cost</span></div>
+  </div>
+
+  <h3>Recurring cost</h3>
+  <div class="row">
+    <label>Frequency <select id="freq"><option value="once">One-off</option><option value="daily">Daily (260 working days a year)</option><option value="weekly">Weekly (52 a year)</option><option value="monthly">Monthly (12 a year)</option></select></label>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="annualCost">--</b><span>Annual cost of this meeting</span></div>
+  </div>
+
+  <div class="row"><button id="copy">Copy summary</button></div>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the meeting cost calculator</h2>
+<ol>
+  <li>Enter how many people attend the meeting, including yourself.</li>
+  <li>Enter the average hourly cost per person. If you know the fully loaded cost, use that. Otherwise, divide an annual salary estimate by the working hours in a year. Pick the currency symbol you want to see.</li>
+  <li>Enter the planned length in minutes. The total cost, cost per minute and cost per attendee update as you type.</li>
+  <li>Choose how often the meeting repeats to see its annual cost. Use the live timer with Start, Stop and Reset to watch the running cost while the meeting is happening.</li>
+</ol>
+
+<h2>Why meetings are expensive</h2>
+<p>Every meeting costs the combined hourly cost of everyone in the room, multiplied by its length. A one-hour meeting with ten people uses ten hours of work, even though it feels like a single hour on the calendar. The cost is easy to miss because it is paid in time rather than on an invoice. Time spent in a meeting is time not spent on the work the meeting was meant to support. People also need a few minutes to get back into their own tasks afterwards, which adds to the real cost.</p>
+
+<h2>Common uses and examples</h2>
+<p>Six people at an average of 60 per hour for a 30-minute status meeting cost 180 in total. That works out to 6 per minute and 30 per attendee. If the same meeting repeats every week, it costs 9,360 a year, because 52 weeks times 180 gives that figure. Use the calculator before you set up recurring meetings such as weekly team syncs, planning sessions or project reviews, since small recurring meetings add up quickly. Managers and project leads can also compare a meeting with a short written update to see which option costs less.</p>
+
+<h2>Tips to cut meeting cost</h2>
+<ul>
+  <li><b>Write an agenda.</b> A clear agenda with a goal for each item helps you decide whether a meeting is needed at all, and keeps the discussion on track.</li>
+  <li><b>Invite fewer people.</b> Invite the people who must make a decision or act on the outcome, and share notes with everyone else afterwards.</li>
+  <li><b>Use shorter default lengths.</b> Book 25 or 50 minutes instead of 30 or 60, so the meeting ends early and people have a break between calls.</li>
+  <li><b>Try a written update first.</b> For status news that needs no discussion, a short message or document costs far less than a live call.</li>
+</ul>
+<p>Pitfall to avoid: the cost figures are estimates. Your real hourly cost depends on salary, benefits and overheads, so treat the result as a way to compare meetings with each other rather than an exact accounting number.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var timer = null, running = false, startedAt = 0, banked = 0;
+
+  function fmt(n) { return Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function setStatus(msg, kind) { var s = $('status'); s.textContent = msg; s.className = kind ? 'status ' + kind : 'status'; }
+
+  function read() {
+    var a = $('attendees').value.trim(), h = $('rate').value.trim(), m = $('minutes').value.trim();
+    if (a === '' || h === '' || m === '') return { state: 'empty' };
+    var attendees = Number(a), rate = Number(h), minutes = Number(m);
+    if (!(attendees >= 1) || Math.floor(attendees) !== attendees || !(rate >= 0) || !(minutes > 0)) return { state: 'error' };
+    return { state: 'ok', attendees: attendees, rate: rate, minutes: minutes };
+  }
+
+  function compute(v) {
+    var hourly = v.attendees * v.rate;
+    return { total: hourly * v.minutes / 60, perMinute: hourly / 60, perAttendee: v.rate * v.minutes / 60 };
+  }
+
+  function annualMultiplier(f) { return { daily: 260, weekly: 52, monthly: 12 }[f] || 0; }
+
+  function elapsed() { return banked + (running ? Date.now() - startedAt : 0); }
+
+  function tick() {
+    var secs = Math.floor(elapsed() / 1000);
+    var h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
+    $('elapsed').textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
+    var v = read();
+    $('runningCost').textContent = v.state === 'ok'
+      ? $('currency').value + fmt(v.attendees * v.rate * (elapsed() / 3600000))
+      : '--';
+  }
+
+  function render() {
+    var v = read(), sym = $('currency').value, mult = annualMultiplier($('freq').value);
+    if (v.state !== 'ok') {
+      ['totalCost', 'perMinute', 'perAttendee', 'annualCost'].forEach(function (id) { $(id).textContent = '--'; });
+      if (v.state === 'empty') setStatus('Enter the number of attendees, the average hourly cost and the duration to see the cost.', '');
+      else setStatus('Attendees must be a whole number of at least 1, the hourly cost cannot be negative, and the duration must be more than 0 minutes.', 'err');
+      tick();
+      return;
+    }
+    setStatus('', '');
+    var c = compute(v);
+    $('totalCost').textContent = sym + fmt(c.total);
+    $('perMinute').textContent = sym + fmt(c.perMinute);
+    $('perAttendee').textContent = sym + fmt(c.perAttendee);
+    $('annualCost').textContent = mult ? sym + fmt(c.total * mult) : 'Not recurring';
+    tick();
+  }
+
+  function start() {
+    if (running) return;
+    running = true;
+    startedAt = Date.now();
+    timer = setInterval(tick, 250);
+    tick();
+    setStatus('Timer running.', 'ok');
+  }
+
+  function stop() {
+    if (!running) return;
+    banked += Date.now() - startedAt;
+    running = false;
+    clearInterval(timer);
+    timer = null;
+    tick();
+    setStatus('Timer stopped.', '');
+  }
+
+  function reset() {
+    running = false;
+    clearInterval(timer);
+    timer = null;
+    banked = 0;
+    startedAt = 0;
+    tick();
+    setStatus('Timer reset.', '');
+  }
+
+  ['attendees', 'rate', 'minutes', 'currency', 'freq'].forEach(function (id) {
+    $(id).addEventListener('input', render);
+    $(id).addEventListener('change', render);
+  });
+  $('start').onclick = start;
+  $('stop').onclick = stop;
+  $('reset').onclick = reset;
+
+  $('copy').onclick = function () {
+    var v = read();
+    if (v.state !== 'ok') { setStatus('Enter valid inputs before copying a summary.', 'err'); return; }
+    var c = compute(v), sym = $('currency').value, mult = annualMultiplier($('freq').value);
+    var text = 'Meeting cost: ' + sym + fmt(c.total) + ' (' + v.attendees + ' attendees, ' + v.minutes +
+      ' minutes, ' + sym + fmt(v.rate) + ' per hour each). Cost per minute: ' + sym + fmt(c.perMinute) +
+      '. Cost per attendee: ' + sym + fmt(c.perAttendee) + '.' +
+      (mult ? ' Annual cost at this frequency: ' + sym + fmt(c.total * mult) + '.' : '');
+    if (!navigator.clipboard || !navigator.clipboard.writeText) { setStatus('Clipboard is not available in this browser.', 'err'); return; }
+    navigator.clipboard.writeText(text).then(
+      function () { setStatus('Summary copied to the clipboard.', 'ok'); },
+      function () { setStatus('Could not copy. Select the figures and copy them manually.', 'err'); }
+    );
+  };
+
+  render();
+})();
+</script>

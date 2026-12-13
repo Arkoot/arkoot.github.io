@@ -1,0 +1,2 @@
+slug: percentage-calculator | name: Percentage Calculator | category: Calculators | keyword: percentage calculator | ref: tools/unix-timestamp-converter.html
+Brief: one page with several small calculators, all live: (1) What is X% of Y; (2) X is what percent of Y; (3) percentage change from A to B (label increase or decrease); (4) add X% to a value and subtract X% from a value (e.g. VAT/discount). Show the formula with the numbers filled in next to each result. Rounding select (0, 2, 4 decimals). Division by zero and empty inputs: friendly hint, no NaN/Infinity shown.

@@ -1,0 +1,129 @@
+<div class="tool">
+  <div class="row">
+    <label for="birth">Birth date<br><input type="date" id="birth"></label>
+    <label for="at">Age at date<br><input type="date" id="at"></label>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div id="results"></div>
+</div>
+
+<section class="content">
+<h2>How to use the age calculator</h2>
+<ol>
+  <li>Enter a <b>birth date</b> with the date picker or by typing it.</li>
+  <li>The <b>age at</b> box starts on today's date. Change it to see how old someone was, or will be, on another day.</li>
+  <li>Read the results. The exact age comes first, followed by totals in months, weeks and days, the weekday of birth, the next birthday and the western zodiac sign.</li>
+</ol>
+
+<h2>How age is calculated</h2>
+<p>The exact age is the number of whole years, months and days between the two dates. The calculator counts the whole months between the birth date and the age-at date, and it subtracts one month when the day of the month has not yet been reached. The remaining days are counted from the most recent monthly anniversary of the birth date. Totals come from the same two dates: total months is the whole-month count, total days is the number of calendar days between the dates, total weeks is total days divided by seven, and approximate hours is total days multiplied by 24. Because every date is treated as UTC midnight, daylight saving changes never add or remove an hour from a day count. Hours are an estimate that ignores the time of day.</p>
+
+<h2>Leap years and 29 February birthdays</h2>
+<p>A year is a leap year when it is divisible by 4, except century years that are not divisible by 400. So 2000 was a leap year and 1900 was not. Leap years have 366 days, and February has 29 days in them. A person born on 29 February only has a calendar birthday on that date every fourth year. In non-leap years the calculator shows the next birthday on 28 February and says so in the status line. Exact age calculations respect leap days too: when the month before the age-at date is February, it is counted with 28 or 29 days depending on the year.</p>
+
+<h2>Common uses and tips</h2>
+<p>People use an age calculator to check eligibility for school, sport or a driving licence, to work out an age on a past or future date for forms, and to count the days until a birthday or anniversary. Setting the age-at box to a future date shows how old someone will be on that day. Official rules sometimes measure age differently, for example by the age reached on a fixed cut-off date, so check the rule that applies to you before relying on the result. The zodiac sign uses the standard western sun-sign date ranges, which can differ by a day between sources. If the birth date is in the future, or the age-at date is before the birth date, the calculator shows an error because no age can be worked out.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var DAY = 86400000;
+  var WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var ZODIAC = [[1, 19, 'Capricorn'], [2, 18, 'Aquarius'], [3, 20, 'Pisces'], [4, 19, 'Aries'], [5, 20, 'Taurus'], [6, 20, 'Gemini'], [7, 22, 'Cancer'], [8, 22, 'Leo'], [9, 22, 'Virgo'], [10, 22, 'Libra'], [11, 21, 'Scorpio'], [12, 21, 'Sagittarius']];
+
+  function utc(y, m, d) { var t = new Date(0); t.setUTCFullYear(y, m, d); return t.getTime(); }
+  function daysInMonth(y, m) { var t = new Date(0); t.setUTCFullYear(y, m + 1, 0); return t.getUTCDate(); }
+  function isLeap(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+  function stat(v, label) { return '<div class="stat"><b>' + v + '</b><span>' + label + '</span></div>'; }
+
+  function parse(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+    if (!m) return null;
+    var y = +m[1], mo = +m[2] - 1, d = +m[3];
+    if (mo < 0 || mo > 11 || d < 1 || d > daysInMonth(y, mo)) return null;
+    return { y: y, m: mo, d: d, t: utc(y, mo, d) };
+  }
+
+  function today() {
+    var n = new Date();
+    return { y: n.getUTCFullYear(), m: n.getUTCMonth(), d: n.getUTCDate() };
+  }
+
+  function birthdayIn(b, y) {
+    if (b.m === 1 && b.d === 29 && !isLeap(y)) return utc(y, 1, 28);
+    return utc(y, b.m, b.d);
+  }
+
+  function zodiac(m, d) {
+    for (var i = 0; i < ZODIAC.length; i++) {
+      if (m < ZODIAC[i][0] || (m === ZODIAC[i][0] && d <= ZODIAC[i][1])) return ZODIAC[i][2];
+    }
+    return 'Capricorn';
+  }
+
+  function calc() {
+    var out = $('status'), res = $('results');
+    var bRaw = $('birth').value, aRaw = $('at').value;
+    res.innerHTML = '';
+    out.className = 'status';
+    if (!bRaw) { out.textContent = 'Enter a birth date to see the age.'; return; }
+    var b = parse(bRaw);
+    if (!b) { out.className = 'status err'; out.textContent = 'The birth date is not a valid date.'; return; }
+    var a = parse(aRaw);
+    if (!a) { out.className = 'status err'; out.textContent = 'Enter a valid age-at date.'; return; }
+    var now = today();
+    if (b.t > utc(now.y, now.m, now.d)) { out.className = 'status err'; out.textContent = 'The birth date is in the future, so no age can be calculated.'; return; }
+    if (a.t < b.t) { out.className = 'status err'; out.textContent = 'The age-at date is before the birth date.'; return; }
+
+    // Exact age: whole months first, then the days since the last monthly anniversary.
+    var tm = (a.y - b.y) * 12 + (a.m - b.m);
+    if (a.d < b.d) tm--;
+    var mi = b.m + tm, ay = b.y + Math.floor(mi / 12), am = mi % 12;
+    var anniv = utc(ay, am, Math.min(b.d, daysInMonth(ay, am)));
+    var remDays = Math.round((a.t - anniv) / DAY);
+    var years = Math.floor(tm / 12), months = tm % 12;
+    var totalDays = Math.round((a.t - b.t) / DAY);
+
+    // Next birthday, measured from the age-at date.
+    var nextY = a.y, nextT = birthdayIn(b, a.y);
+    if (nextT < a.t) { nextY = a.y + 1; nextT = birthdayIn(b, nextY); }
+    var toNext = Math.round((nextT - a.t) / DAY);
+    var turning = nextY - b.y;
+
+    var html = '<div class="stats">' +
+      stat(plural(years, 'year') + ', ' + plural(months, 'month') + ', ' + plural(remDays, 'day'), 'Exact age') +
+      stat(tm, 'Total months') +
+      stat(Math.floor(totalDays / 7), 'Total weeks') +
+      stat(totalDays, 'Total days') +
+      stat(totalDays * 24, 'Approx. hours') +
+      stat(WEEKDAYS[new Date(b.t).getUTCDay()], 'Born on') +
+      stat(zodiac(b.m + 1, b.d), 'Western zodiac') +
+      stat(new Date(nextT).toUTCString().slice(0, 16), 'Next birthday') +
+      stat(toNext === 0 ? 'Today' : plural(toNext, 'day'), 'Until next birthday') +
+      stat(plural(turning, 'year'), 'Age on next birthday') +
+      '</div>';
+    res.innerHTML = html;
+
+    out.className = 'status ok';
+    if (b.m === 1 && b.d === 29) {
+      out.textContent = isLeap(nextY)
+        ? 'Born on 29 February. This birthday falls on 29 February.'
+        : 'Born on 29 February. In non-leap years the birthday is celebrated on 28 February, and that is the date shown here.';
+    } else if (toNext === 0) {
+      out.textContent = 'Happy birthday, the age-at date is the birthday.';
+    } else {
+      out.textContent = 'Age calculated.';
+    }
+  }
+
+  $('at').value = (function () { var t = today(); return t.y + '-' + pad(t.m + 1) + '-' + pad(t.d); })();
+  ['birth', 'at'].forEach(function (id) {
+    $(id).addEventListener('input', calc);
+    $(id).addEventListener('change', calc);
+  });
+  calc();
+})();
+</script>

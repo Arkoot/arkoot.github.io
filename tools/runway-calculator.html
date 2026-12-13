@@ -1,0 +1,178 @@
+<div class="tool">
+  <div class="row">
+    <label>Cash balance <input type="number" id="cash" min="0" step="any" placeholder="e.g. 300000"></label>
+    <label>Monthly expenses <input type="number" id="exp" min="0" step="any" placeholder="e.g. 45000"></label>
+    <label>Monthly revenue <input type="number" id="rev" min="0" step="any" placeholder="0 if none"></label>
+  </div>
+  <div class="row">
+    <label>Expense growth per month (%) <input type="number" id="expg" step="any" placeholder="0"></label>
+    <label>Revenue growth per month (%) <input type="number" id="revg" step="any" placeholder="0"></label>
+    <button class="primary" id="calc">Calculate runway</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="nb">-</b><span>Net burn this month (expenses minus revenue)</span></div>
+    <div class="stat"><b id="runway">-</b><span>Months of runway</span></div>
+    <div class="stat"><b id="cashout">-</b><span>Projected cash-out date</span></div>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div id="tblWrap" style="display:none">
+    <table>
+      <thead>
+        <tr><th>Month</th><th>Revenue</th><th>Expenses</th><th>Net burn</th><th>Cash at end</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</div>
+
+<section class="content">
+<h2>How to use the runway calculator</h2>
+<ol>
+  <li>Enter your current <b>cash balance</b>: the money in your bank accounts today.</li>
+  <li>Enter your <b>monthly expenses</b>, the total you spend each month, including salaries, rent, software and contractors.</li>
+  <li>Enter your <b>monthly revenue</b>. Leave it blank or enter 0 if you have no income yet.</li>
+  <li>Optionally enter an <b>expense growth</b> and a <b>revenue growth</b> rate per month as percentages. Use 0 to keep both flat. A value of 5 means each month is 5% higher than the month before.</li>
+</ol>
+<p>The results update as you type. The table shows the first 24 months, with revenue, expenses, net burn and the cash left at the end of each month.</p>
+
+<h2>What runway means and how it is calculated</h2>
+<p>Runway is the number of months your company can keep operating before its cash balance reaches zero. The calculator works out <b>net burn</b> each month as expenses minus revenue. Gross burn is only your expenses, so a company with high spending and matching income can have a small net burn. Net burn is the figure that actually drains your bank account.</p>
+<p>Each month the net burn is subtracted from the cash balance. The calculator repeats this for up to 120 months, applying your growth rates as it goes, and stops at the first month the balance is zero or below. The cash-out date is today plus that many months. It is a projection, not a guarantee.</p>
+<p>If revenue covers expenses, net burn is zero or negative and the company is cash-flow positive. The calculator then reports that cash does not run out at the current numbers.</p>
+
+<h2>Common uses and examples</h2>
+<p>Founders use the calculator to check how long current funding will last, to compare hiring plans and to see the effect of a cost cut. For example, a company with 300,000 in cash, 45,000 in monthly expenses and 15,000 in monthly revenue has a net burn of 30,000 a month and about 10 months of runway, before any growth is applied. Enter a positive expense growth rate to see how a hiring plan shortens that time. Finance teams also use runway to test different revenue scenarios side by side.</p>
+
+<h2>Tips for planning your fundraising</h2>
+<ul>
+  <li>Start raising while you still have at least 9 to 12 months of runway. Fundraising often takes longer than founders expect, and a short runway weakens your negotiating position.</li>
+  <li>Treat anything under 6 months as urgent and anything under 12 months as a caution. The colors and messages in the results follow those limits.</li>
+  <li>Use the growth rates to test a pessimistic case, such as revenue that grows more slowly than planned or expenses that rise faster.</li>
+  <li>This is a simple projection. It ignores taxes, seasonal swings, one-off costs, loan repayments and changes in payment timing. It is not financial advice, so review your numbers with an accountant or advisor before making decisions.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+
+  function read(id) {
+    var s = $(id).value.trim();
+    if (s === '') return null;
+    var n = Number(s);
+    return isFinite(n) ? n : NaN;
+  }
+  function fmt(n) { return Math.round(n).toLocaleString(); }
+  function setStatus(msg, cls) {
+    var el = $('status');
+    el.textContent = msg;
+    el.className = cls;
+  }
+  function reset() {
+    $('nb').textContent = '-';
+    $('runway').textContent = '-';
+    $('runway').style.color = '';
+    $('cashout').textContent = '-';
+    $('tblWrap').style.display = 'none';
+    $('rows').innerHTML = '';
+  }
+
+  function calc() {
+    reset();
+    var cash = read('cash'), exp = read('exp'), rev = read('rev'), eg = read('expg'), rg = read('revg');
+
+    if (cash === null || exp === null) {
+      setStatus('Enter your cash balance and monthly expenses to see your runway.', 'status');
+      return;
+    }
+    if (rev === null) rev = 0;
+    if (eg === null) eg = 0;
+    if (rg === null) rg = 0;
+    if (isNaN(cash) || isNaN(exp) || isNaN(rev) || isNaN(eg) || isNaN(rg)) {
+      setStatus('Please enter plain numbers only, for example 250000 or 4.5.', 'status err');
+      return;
+    }
+    if (cash < 0 || exp < 0 || rev < 0) {
+      setStatus('Cash, expenses and revenue cannot be negative.', 'status err');
+      return;
+    }
+    if (eg <= -100 || rg <= -100) {
+      setStatus('Monthly growth must be greater than -100%.', 'status err');
+      return;
+    }
+
+    eg = eg / 100;
+    rg = rg / 100;
+    var nb1 = exp - rev;
+    $('nb').textContent = fmt(nb1);
+
+    var today = new Date();
+    var bal = cash, runway = null, rows = [];
+    if (cash <= 0) runway = 0;
+
+    for (var m = 1; m <= 120; m++) {
+      var e = exp * Math.pow(1 + eg, m - 1);
+      var r = rev * Math.pow(1 + rg, m - 1);
+      var nb = e - r;
+      bal -= nb;
+      if (m <= 24) rows.push([m, r, e, nb, bal]);
+      if (runway === null && bal <= 0) runway = m;
+      if (m >= 24 && runway !== null) break;
+    }
+
+    var msg, cls = 'status ok';
+    if (runway === null) {
+      if (nb1 <= 0) {
+        $('runway').textContent = 'Cash-flow positive';
+        msg = 'Cash-flow positive: revenue covers expenses, and cash does not run out within 120 months at these rates.';
+      } else {
+        $('runway').textContent = 'Over 120';
+        msg = 'Cash lasts more than 120 months at these rates.';
+      }
+      $('cashout').textContent = 'None expected';
+    } else {
+      $('runway').textContent = runway;
+      var y = today.getFullYear(), mo = today.getMonth() + runway, dd = today.getDate();
+      var lastDay = new Date(y, mo + 1, 0).getDate();
+      var co = new Date(y, mo, Math.min(dd, lastDay));
+      $('cashout').textContent = co.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+
+      if (runway === 0) {
+        msg = 'No cash left: the balance is zero or below.';
+        cls = 'status err';
+      } else if (runway < 6) {
+        msg = 'Warning: under 6 months of runway. Start fundraising or cut costs now.';
+        cls = 'status err';
+        $('runway').style.color = '#b91c1c';
+      } else if (runway < 12) {
+        msg = 'Caution: under 12 months of runway. Plan your fundraising timeline now.';
+        cls = 'status';
+        $('runway').style.color = '#b45309';
+      } else {
+        msg = 'Runway is ' + runway + ' months at these rates.';
+      }
+    }
+
+    setStatus(msg, cls);
+    if (rows.length) {
+      var tb = $('rows');
+      rows.forEach(function (row) {
+        var tr = document.createElement('tr');
+        for (var i = 0; i < row.length; i++) {
+          var td = document.createElement('td');
+          td.textContent = i === 0 ? row[i] : fmt(row[i]);
+          tr.appendChild(td);
+        }
+        tb.appendChild(tr);
+      });
+      $('tblWrap').style.display = '';
+    }
+  }
+
+  ['cash', 'exp', 'rev', 'expg', 'revg'].forEach(function (id) {
+    $(id).addEventListener('input', calc);
+  });
+  $('calc').onclick = calc;
+  calc();
+})();
+</script>

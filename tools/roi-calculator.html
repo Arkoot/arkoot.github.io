@@ -1,0 +1,174 @@
+<div class="tool">
+  <p><b>For information only, not financial advice.</b> Results are arithmetic on the numbers you enter.</p>
+
+  <h3>Scenario A</h3>
+  <div class="row">
+    <label>Amount invested <input type="number" id="a-cost" min="0" step="any" placeholder="e.g. 5000" style="max-width:160px"></label>
+    <label>Final value <input type="number" id="a-final" min="0" step="any" placeholder="e.g. 6500" style="max-width:160px"></label>
+    <label>Years (optional) <input type="number" id="a-years" min="0" step="any" placeholder="e.g. 3" style="max-width:120px"></label>
+    <label>Monthly gain (optional) <input type="number" id="a-monthly" min="0" step="any" placeholder="e.g. 100" style="max-width:150px"></label>
+  </div>
+
+  <h3>Scenario B (optional, for comparison)</h3>
+  <div class="row">
+    <label>Amount invested <input type="number" id="b-cost" min="0" step="any" placeholder="e.g. 5000" style="max-width:160px"></label>
+    <label>Final value <input type="number" id="b-final" min="0" step="any" placeholder="e.g. 7200" style="max-width:160px"></label>
+    <label>Years (optional) <input type="number" id="b-years" min="0" step="any" placeholder="e.g. 3" style="max-width:120px"></label>
+    <label>Monthly gain (optional) <input type="number" id="b-monthly" min="0" step="any" placeholder="e.g. 80" style="max-width:150px"></label>
+  </div>
+
+  <div class="row">
+    <button class="primary" id="copy">Copy results</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div id="results"></div>
+</div>
+
+<section class="content">
+<h2>How to use the ROI calculator</h2>
+<ol>
+  <li>Enter the <b>amount invested</b>, which is the cost of the investment, and the <b>final value</b>, which is what it is worth at the end, or the total you received back.</li>
+  <li>Optionally enter the number of <b>years</b> the investment was held. When you do, the calculator also shows an annualized ROI, which is the average yearly rate of return.</li>
+  <li>Optionally enter a <b>monthly gain</b>, meaning the amount the investment earns or saves each month. This adds a payback period in months.</li>
+  <li>Fill in Scenario B to compare a second investment side by side. The better option is marked in the table, using annualized ROI when both scenarios have a number of years, and plain ROI otherwise.</li>
+</ol>
+
+<h2>What the ROI calculator measures</h2>
+<p>Return on investment, or ROI, shows how much you gained or lost compared with what you put in. The calculator uses the formula <code>ROI = (final value minus cost) divided by cost</code>, shown as a percentage. A result of 25 percent means the final value is a quarter higher than the amount invested. Net profit is simply the final value minus the cost.</p>
+<p>Annualized ROI spreads a total return across several years so that investments held for different lengths of time can be compared fairly. It uses <code>(1 + ROI) to the power of (1 divided by years), minus 1</code>. A 50 percent total return over two years is roughly a 22 percent yearly return, not 25 percent, because the gains compound.</p>
+<p>Payback period is the number of months needed to recover the amount invested, assuming the monthly gain stays the same. It is calculated as the cost divided by the monthly gain. Payback does not take into account what happens after the cost is recovered, so it is best used as a quick check of how long your money is tied up.</p>
+
+<h2>Common uses and examples</h2>
+<p>Suppose you spend 5,000 on equipment and sell it later for 6,500 after three years. The net profit is 1,500, the ROI is 30 percent, and the annualized ROI is about 9.1 percent per year. Entering a second option in Scenario B, such as a course that costs 5,000 and returns 7,200 over the same three years, shows which one delivers the better yearly rate.</p>
+<p>The calculator also works for losses. If the final value is lower than the amount invested, the net profit and ROI are shown in red as negative numbers. If the final value is zero, the investment is a total loss, so the annualized ROI is shown as not available because the yearly rate cannot be calculated from a total loss.</p>
+
+<h2>Tips and pitfalls</h2>
+<p>Always use the same currency and the same time period for both scenarios, otherwise the comparison is not meaningful. Remember that ROI ignores taxes, fees, inflation and the timing of cash flows, so a high ROI does not guarantee a good outcome after those costs. For regular contributions or dividends, enter the total cash you received in the final value, or compare the figures separately. The amount invested must be greater than zero, and the final value cannot be negative. Keep the results as one input to your decision rather than the whole picture.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return ESC[c]; }); }
+  function num(id) {
+    var raw = $(id).value.trim();
+    if (raw === '') return null;
+    return Number(raw);
+  }
+  function money(n) {
+    var s = Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return (n < 0 ? '-' : '') + s;
+  }
+  function pct(x) { return (x * 100).toFixed(2) + '%'; }
+  function loss(text, negative) {
+    return negative ? '<span class="status err" style="display:inline;padding:0 .3em">' + text + '</span>' : text;
+  }
+
+  function calc(p) {
+    var cost = num(p + '-cost'), fin = num(p + '-final'), years = num(p + '-years'), monthly = num(p + '-monthly');
+    if (cost === null && fin === null) return { empty: true };
+    if (cost === null || fin === null) return { error: 'enter both an amount invested and a final value.' };
+    if (!isFinite(cost) || !isFinite(fin) || (years !== null && !isFinite(years)) || (monthly !== null && !isFinite(monthly))) {
+      return { error: 'enter numbers only.' };
+    }
+    if (cost <= 0) return { error: 'the amount invested must be greater than 0.' };
+    if (fin < 0) return { error: 'the final value cannot be negative.' };
+    if (years !== null && years <= 0) return { error: 'years must be greater than 0, or left empty.' };
+    if (monthly !== null && monthly < 0) return { error: 'the monthly gain cannot be negative.' };
+    var profit = fin - cost, roi = profit / cost, annual = null, annualNote = 'not given';
+    if (years !== null) {
+      if (1 + roi <= 0) { annualNote = 'not available (total loss)'; }
+      else { annual = Math.pow(1 + roi, 1 / years) - 1; }
+    }
+    var payback = null, paybackNote = 'not given';
+    if (monthly !== null) {
+      if (monthly > 0) { payback = cost / monthly; }
+      else { paybackNote = 'not available (no monthly gain)'; }
+    }
+    return { ok: true, cost: cost, fin: fin, profit: profit, roi: roi, annual: annual, annualNote: annualNote, payback: payback, paybackNote: paybackNote };
+  }
+
+  function cells(r) {
+    if (!r || !r.ok) return null;
+    return {
+      cost: money(r.cost),
+      fin: money(r.fin),
+      profit: loss(money(r.profit), r.profit < 0),
+      roi: loss(pct(r.roi), r.roi < 0),
+      annual: r.annual === null ? r.annualNote : loss(pct(r.annual), r.annual < 0),
+      payback: r.payback === null ? r.paybackNote : r.payback.toFixed(1) + ' months'
+    };
+  }
+
+  function render() {
+    var A = calc('a'), B = calc('b'), st = $('status'), res = $('results');
+    var errs = [];
+    if (A.error) errs.push('Scenario A: ' + A.error);
+    if (B.error) errs.push('Scenario B: ' + B.error);
+    if (errs.length) {
+      st.textContent = errs.join(' ');
+      st.className = 'status err';
+    } else if (A.empty && B.empty) {
+      st.textContent = 'Enter an amount invested and a final value to see the results.';
+      st.className = 'status';
+    } else {
+      st.textContent = 'Results updated.';
+      st.className = 'status ok';
+    }
+
+    var ca = cells(A), cb = cells(B), both = !!(A.ok && B.ok), useAnn = both && A.annual !== null && B.annual !== null;
+    var winner = null, metric = useAnn ? 'annualized ROI' : 'ROI';
+    if (both) {
+      var va = useAnn ? A.annual : A.roi, vb = useAnn ? B.annual : B.roi;
+      if (Math.abs(va - vb) < 1e-12) winner = 'Tie';
+      else winner = va > vb ? 'A' : 'B';
+    }
+    function mark(side) {
+      if (!winner || winner === 'Tie') return winner === 'Tie' ? 'Tie' : '';
+      return winner === side ? '<b>Better</b>' : '';
+    }
+    var rows = [
+      ['Amount invested', ca && ca.cost, cb && cb.cost],
+      ['Final value', ca && ca.fin, cb && cb.fin],
+      ['Net profit', ca && ca.profit, cb && cb.profit],
+      ['ROI', ca && ca.roi, cb && cb.roi],
+      ['Annualized ROI', ca && ca.annual, cb && cb.annual],
+      ['Payback period', ca && ca.payback, cb && cb.payback],
+      ['Better (by ' + metric + ')', both ? mark('A') : '', both ? mark('B') : '']
+    ];
+    var html = '<table><thead><tr><th>Measure</th><th>Scenario A</th><th>Scenario B</th></tr></thead><tbody>';
+    var text = [];
+    rows.forEach(function (r) {
+      var a = r[1] === undefined || r[1] === null || r[1] === false ? '-' : r[1];
+      var b = r[2] === undefined || r[2] === null || r[2] === false ? '-' : r[2];
+      html += '<tr><td>' + esc(r[0]) + '</td><td>' + a + '</td><td>' + b + '</td></tr>';
+      text.push(r[0] + ': A = ' + String(a).replace(/<[^>]+>/g, '') + ', B = ' + String(b).replace(/<[^>]+>/g, ''));
+    });
+    html += '</tbody></table>';
+    if (A.empty && B.empty) { html = ''; text = []; }
+    res.innerHTML = html;
+    $('copy').setAttribute('data-text', text.join('\n'));
+  }
+
+  ['a-cost', 'a-final', 'a-years', 'a-monthly', 'b-cost', 'b-final', 'b-years', 'b-monthly'].forEach(function (id) {
+    $(id).addEventListener('input', render);
+  });
+
+  $('copy').onclick = function () {
+    var t = $('copy').getAttribute('data-text') || '';
+    var st = $('status');
+    if (!t) { st.textContent = 'Nothing to copy yet. Enter some numbers first.'; st.className = 'status err'; return; }
+    if (!navigator.clipboard) { st.textContent = 'Clipboard is not available in this browser.'; st.className = 'status err'; return; }
+    navigator.clipboard.writeText(t).then(function () {
+      st.textContent = 'Results copied to the clipboard.';
+      st.className = 'status ok';
+    }, function () {
+      st.textContent = 'Could not copy the results.';
+      st.className = 'status err';
+    });
+  };
+
+  render();
+})();
+</script>

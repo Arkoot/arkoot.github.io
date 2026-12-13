@@ -1,0 +1,227 @@
+<div class="tool">
+  <div class="row">
+    <button class="primary" id="add">Add row</button>
+    <button id="sample" data-sample='[{"name":"Dark mode","reach":500,"impact":"1","confidence":"0.8","effort":1},{"name":"Bulk CSV import","reach":1200,"impact":"2","confidence":"0.8","effort":3},{"name":"SSO login","reach":300,"impact":"3","confidence":"0.5","effort":4},{"name":"Onboarding checklist","reach":2000,"impact":"0.5","confidence":"1","effort":0.5}]'>Load sample</button>
+  </div>
+  <div style="overflow-x:auto">
+    <table>
+      <thead>
+        <tr><th>Feature</th><th>Reach (people per period)</th><th>Impact</th><th>Confidence</th><th>Effort (person-months)</th><th>RICE score</th><th></th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p id="empty">No features yet. Click Add row or Load sample.</p>
+  <label>Ranked by RICE score, highest first</label>
+  <ol id="ranked"></ol>
+  <div class="row"><button id="mdBtn">Copy as Markdown table</button><button id="csvBtn">Copy as CSV</button></div>
+  <label for="out">Last copied output</label>
+  <textarea id="out" readonly spellcheck="false"></textarea>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the RICE calculator</h2>
+<ol>
+  <li>Click <b>Add row</b> to start a feature, or <b>Load sample</b> to see four example features. Loading the sample replaces the current table.</li>
+  <li>Type a feature name, then enter its <b>Reach</b>: the number of people it will affect in one period, such as customers per quarter.</li>
+  <li>Choose an <b>Impact</b> level and a <b>Confidence</b> level, then enter <b>Effort</b> in person-months.</li>
+  <li>Read the score on each row and the ranked list below. Use <b>Copy as Markdown table</b> or <b>Copy as CSV</b> to share the table. Everything runs in your browser, so the list is never uploaded.</li>
+</ol>
+
+<h2>What RICE is and how the score works</h2>
+<p>RICE is a prioritization method developed at Intercom. Each feature gets four estimates. Reach counts the people affected in a set period. Impact measures how much the feature moves your goal for each person, using the levels 3 (massive), 2 (high), 1 (medium), 0.5 (low) and 0.25 (minimal). Confidence is how sure you are about the other estimates, at 100%, 80% or 50%. Effort is the total team time, in person-months.</p>
+<p>The score is Reach &times; Impact &times; Confidence, divided by Effort. A higher score suggests more expected value for less work. A row shows <b>n/a</b> when Reach is blank or negative, or when Effort is blank or zero, because the score cannot be calculated. Those rows are left out of the ranking until you fix them.</p>
+
+<h2>A worked example</h2>
+<p>Suppose one feature reaches 1,200 customers each quarter, has high impact (2), 80% confidence and takes 3 person-months. Its score is 1200 &times; 2 &times; 0.8 / 3, which is 640. A second feature reaches 300 customers, has massive impact (3), 50% confidence and takes 4 person-months. Its score is 300 &times; 3 &times; 0.5 / 4, which is 112.5. The first feature ranks higher, even though the second has a bigger impact per customer, because it reaches far more people and costs less.</p>
+<p>Use the table when you plan a roadmap, when stakeholders disagree about priority, or when you want a written record of why features were ranked the way they were. Keep the same time period for every row, so the Reach numbers can be compared.</p>
+
+<h2>Pitfalls to avoid</h2>
+<ul>
+  <li><b>Confidence gets inflated.</b> People who want a feature often rate their confidence at 100%, which hides real uncertainty. Lower the rating when you have no data to back it up.</li>
+  <li><b>Scores are only relative.</b> A score of 640 has no meaning on its own. It only ranks features that used the same time period and the same units for Reach.</li>
+  <li><b>Effort is often incomplete.</b> Estimates tend to leave out design, quality checks and launch work. Include those before you enter a number.</li>
+  <li><b>Impact levels are judgments.</b> They are not measurements. Treat the ranking as a starting point for discussion rather than a final decision.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+  var tbody = document.getElementById('rows');
+  var ranked = document.getElementById('ranked');
+  var empty = document.getElementById('empty');
+  var status = document.getElementById('status');
+  var out = document.getElementById('out');
+  var IMPACTS = [['3', 'Massive (3)'], ['2', 'High (2)'], ['1', 'Medium (1)'], ['0.5', 'Low (0.5)'], ['0.25', 'Minimal (0.25)']];
+  var CONFIDENCES = [['1', '100%'], ['0.8', '80%'], ['0.5', '50%']];
+  var HEAD = ['Feature', 'Reach', 'Impact', 'Confidence', 'Effort', 'RICE score'];
+  var rows = [];
+
+  function say(msg, ok) { status.textContent = msg; status.className = 'status ' + (ok ? 'ok' : 'err'); }
+
+  function label(list, value) {
+    for (var i = 0; i < list.length; i++) { if (list[i][0] === value) return list[i][1]; }
+    return value;
+  }
+
+  function options(list, value) {
+    return list.map(function (o) {
+      var op = document.createElement('option');
+      op.value = o[0];
+      op.textContent = o[1];
+      op.selected = o[0] === value;
+      return op;
+    });
+  }
+
+  function newRow(init) {
+    init = init || {};
+    return {
+      name: init.name == null ? '' : String(init.name),
+      reach: init.reach == null ? '' : String(init.reach),
+      impact: init.impact == null ? '1' : String(init.impact),
+      confidence: init.confidence == null ? '0.8' : String(init.confidence),
+      effort: init.effort == null ? '' : String(init.effort),
+      score: null,
+      cell: null
+    };
+  }
+
+  function scoreOf(r) {
+    if (r.reach.trim() === '' || r.effort.trim() === '') return null;
+    var reach = Number(r.reach), effort = Number(r.effort);
+    if (!isFinite(reach) || reach < 0 || !isFinite(effort) || effort <= 0) return null;
+    return reach * Number(r.impact) * Number(r.confidence) / effort;
+  }
+
+  function fmt(s) { return s === null ? 'n/a' : String(Math.round(s * 100) / 100); }
+
+  function input(type, value, handler) {
+    var e = document.createElement('input');
+    e.type = type;
+    e.value = value;
+    if (type === 'number') { e.min = '0'; e.step = 'any'; }
+    e.addEventListener('input', handler);
+    return e;
+  }
+
+  function refresh() {
+    var scored = [], bad = 0;
+    rows.forEach(function (r) {
+      r.score = scoreOf(r);
+      if (r.cell) r.cell.textContent = fmt(r.score);
+      if (r.score === null) { bad++; } else { scored.push(r); }
+    });
+    scored.sort(function (a, b) { return b.score - a.score; });
+    ranked.innerHTML = '';
+    scored.forEach(function (r) {
+      var li = document.createElement('li');
+      li.textContent = (r.name.trim() || 'Untitled feature') + ': ' + fmt(r.score);
+      ranked.appendChild(li);
+    });
+    empty.style.display = rows.length ? 'none' : 'block';
+    if (!rows.length) say('', true);
+    else if (bad) say(bad + ' row(s) show n/a. Reach must be 0 or more and Effort must be greater than 0.', false);
+    else say('Scored ' + rows.length + ' feature(s).', true);
+  }
+
+  function render() {
+    tbody.innerHTML = '';
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+      function cellWith(node) {
+        var td = document.createElement('td');
+        td.appendChild(node);
+        tr.appendChild(td);
+      }
+      cellWith(input('text', r.name, function (ev) { r.name = ev.target.value; refresh(); }));
+      cellWith(input('number', r.reach, function (ev) { r.reach = ev.target.value; refresh(); }));
+
+      var imp = document.createElement('select');
+      options(IMPACTS, r.impact).forEach(function (o) { imp.appendChild(o); });
+      imp.addEventListener('change', function () { r.impact = imp.value; refresh(); });
+      cellWith(imp);
+
+      var conf = document.createElement('select');
+      options(CONFIDENCES, r.confidence).forEach(function (o) { conf.appendChild(o); });
+      conf.addEventListener('change', function () { r.confidence = conf.value; refresh(); });
+      cellWith(conf);
+
+      cellWith(input('number', r.effort, function (ev) { r.effort = ev.target.value; refresh(); }));
+
+      r.cell = document.createElement('td');
+      tr.appendChild(r.cell);
+
+      var del = document.createElement('button');
+      del.textContent = 'Remove';
+      del.addEventListener('click', function () {
+        rows.splice(rows.indexOf(r), 1);
+        render();
+      });
+      cellWith(del);
+
+      tbody.appendChild(tr);
+    });
+    refresh();
+  }
+
+  function cellValues(r) {
+    return [
+      r.name.trim() || 'Untitled feature',
+      r.reach,
+      label(IMPACTS, r.impact),
+      label(CONFIDENCES, r.confidence),
+      r.effort,
+      fmt(r.score)
+    ];
+  }
+
+  function toMarkdown() {
+    var lines = ['| ' + HEAD.join(' | ') + ' |', '|' + HEAD.map(function () { return ' --- |'; }).join('')];
+    rows.forEach(function (r) {
+      lines.push('| ' + cellValues(r).map(function (v) {
+        return String(v).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+      }).join(' | ') + ' |');
+    });
+    return lines.join('\n');
+  }
+
+  function toCsv() {
+    function q(v) {
+      v = String(v);
+      return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    }
+    var lines = [HEAD.map(q).join(',')];
+    rows.forEach(function (r) { lines.push(cellValues(r).map(q).join(',')); });
+    return lines.join('\n');
+  }
+
+  function copyText(text, what) {
+    if (!rows.length) { say('Add a feature before copying.', false); return; }
+    out.value = text;
+    if (!navigator.clipboard) { say('Clipboard is not available. Copy the text from the box below.', false); return; }
+    navigator.clipboard.writeText(text).then(
+      function () { say('Copied ' + what + ' to the clipboard.', true); },
+      function () { say('Copy failed. Copy the text from the box below.', false); }
+    );
+  }
+
+  document.getElementById('add').addEventListener('click', function () {
+    rows.push(newRow());
+    render();
+  });
+
+  document.getElementById('sample').addEventListener('click', function () {
+    var data;
+    try { data = JSON.parse(this.getAttribute('data-sample')); } catch (e) { say('Sample data could not be read.', false); return; }
+    rows = data.map(function (s) { return newRow(s); });
+    render();
+  });
+
+  document.getElementById('mdBtn').addEventListener('click', function () { copyText(toMarkdown(), 'Markdown table'); });
+  document.getElementById('csvBtn').addEventListener('click', function () { copyText(toCsv(), 'CSV'); });
+
+  render();
+})();
+</script>

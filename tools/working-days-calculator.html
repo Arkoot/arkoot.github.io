@@ -1,0 +1,186 @@
+<div class="tool">
+  <h3>Count working days between two dates</h3>
+  <div class="row">
+    <label>Start date <input type="text" id="s1" placeholder="YYYY-MM-DD" style="max-width:160px"></label>
+    <label>End date <input type="text" id="e1" placeholder="YYYY-MM-DD" style="max-width:160px"></label>
+    <label><input type="checkbox" id="incEnd" checked> Include end date</label>
+    <button class="primary" id="countBtn">Count working days</button>
+  </div>
+
+  <h3>Add or subtract working days</h3>
+  <div class="row">
+    <label>Start date <input type="text" id="s2" placeholder="YYYY-MM-DD" style="max-width:160px"></label>
+    <label>Working days <input type="number" id="n2" placeholder="e.g. 10 or -5" step="1" style="max-width:150px"></label>
+    <button class="primary" id="addBtn">Calculate date</button>
+  </div>
+
+  <h3>Non-working weekdays</h3>
+  <div class="row">
+    <label><input type="checkbox" id="wk0" checked> Sun</label>
+    <label><input type="checkbox" id="wk1"> Mon</label>
+    <label><input type="checkbox" id="wk2"> Tue</label>
+    <label><input type="checkbox" id="wk3"> Wed</label>
+    <label><input type="checkbox" id="wk4"> Thu</label>
+    <label><input type="checkbox" id="wk5"> Fri</label>
+    <label><input type="checkbox" id="wk6" checked> Sat</label>
+  </div>
+
+  <h3>Holidays (one date per line, YYYY-MM-DD)</h3>
+  <textarea id="hol" rows="5" placeholder="2026-12-25"></textarea>
+
+  <div class="stats">
+    <div class="stat"><b id="stCal">0</b><span>Calendar days</span></div>
+    <div class="stat"><b id="stWeeks">0</b><span>Weeks</span></div>
+    <div class="stat"><b id="stWork">0</b><span>Working days</span></div>
+    <div class="stat"><b id="stWeekend">0</b><span>Weekend days skipped</span></div>
+    <div class="stat"><b id="stHol">0</b><span>Holidays skipped</span></div>
+  </div>
+
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="row"><button id="copyBtn">Copy result</button></div>
+</div>
+
+<section class="content">
+<h2>How to use the working days calculator</h2>
+<ol>
+  <li><b>Count working days:</b> enter a start date and an end date in YYYY-MM-DD format, choose whether the end date is included, and click <b>Count working days</b>.</li>
+  <li><b>Add or subtract working days:</b> enter a start date and a whole number of working days. Use a negative number to go backwards. Click <b>Calculate date</b> to see the resulting date and its weekday.</li>
+  <li><b>Adjust the calendar:</b> tick the weekdays that are non-working days for you. Saturday and Sunday are selected by default. Paste any public or company holidays into the holidays box, one per line.</li>
+</ol>
+<p>All calculations happen in your browser. Nothing you type is uploaded or stored.</p>
+
+<h2>What counts as a working day</h2>
+<p>A working day is any day that is not a non-working weekday and is not listed as a holiday. The calculator checks each calendar day in turn. A weekend day or a listed holiday is skipped, and every other day counts as one working day. When you add working days, the first working day after the start date counts as day one. For example, adding one working day to a Friday gives the following Monday, and adding one working day to a Saturday also gives that Monday.</p>
+<p>Dates are handled as UTC midnight, so daylight saving time changes never shift a result by an hour and cause a wrong day count.</p>
+
+<h2>Common uses and examples</h2>
+<p>Project managers use a business days calculator to estimate delivery dates that exclude weekends. Payroll and finance teams use it to count the working days in a pay period or to find the date when a payment term ends. Legal and admin teams often need to know the deadline after a set number of working days, which the add mode answers directly.</p>
+<p>Here is a worked example. With Saturday and Sunday as non-working days and 25 December 2026 listed as a holiday, starting on Friday 18 December 2026 and adding 5 working days gives Monday 28 December 2026. The working days are Monday 21, Tuesday 22, Wednesday 23 and Thursday 24. Friday 25 is skipped as a holiday, and Monday 28 is the fifth working day. Counting from Monday 14 December to Friday 18 December with the end date included gives 5 working days.</p>
+
+<h2>Tips and pitfalls</h2>
+<p>Check whether your end date should count. If you are measuring how many days a task takes, the end date is usually included. If you are measuring the gap between two events, it is usually excluded. The result line tells you which option was used.</p>
+<p>Holidays are not shared automatically. Regional holidays differ between countries, states and companies, so enter the dates that apply to you. A holiday that falls on a weekend has no extra effect, because that day is already skipped. Dates must be in YYYY-MM-DD format. The calculator accepts ranges of up to 20 years, and up to 100,000 working days when adding or subtracting.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var DAY = 86400000, MAX_DAYS = 100000, MAX_SPAN = 7305;
+  var NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+  var lastResult = '';
+
+  function parseDate(text) {
+    var m = DATE_RE.exec(text);
+    if (!m) return null;
+    var y = +m[1], mo = +m[2], d = +m[3];
+    var t = Date.UTC(y, mo - 1, d);
+    var dt = new Date(t);
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+    return t;
+  }
+  function iso(t) { return new Date(t).toISOString().slice(0, 10); }
+
+  function hint(msg) { var s = $('status'); s.textContent = msg; s.className = 'status'; }
+  function fail(msg) { var s = $('status'); s.textContent = msg; s.className = 'status err'; }
+  function ok(msg) { var s = $('status'); s.textContent = msg; s.className = 'status ok'; lastResult = msg; }
+
+  function setStats(cal, work, wkend, hol) {
+    $('stCal').textContent = cal;
+    $('stWeeks').textContent = (cal / 7).toFixed(2);
+    $('stWork').textContent = work;
+    $('stWeekend').textContent = wkend;
+    $('stHol').textContent = hol;
+  }
+
+  function readWeekend() {
+    var flags = [];
+    for (var i = 0; i < 7; i++) flags.push($('wk' + i).checked);
+    return flags;
+  }
+  function hasWorkday(flags) {
+    for (var i = 0; i < 7; i++) if (!flags[i]) return true;
+    return false;
+  }
+  function readHolidays() {
+    var lines = $('hol').value.split(/\r?\n/), set = {};
+    for (var i = 0; i < lines.length; i++) {
+      var s = lines[i].trim();
+      if (!s) continue;
+      var t = parseDate(s);
+      if (t === null) return { error: 'Holiday on line ' + (i + 1) + ' is not a real date in YYYY-MM-DD format: ' + s };
+      set[iso(t)] = true;
+    }
+    return { set: set };
+  }
+  function kindOf(t, flags, hols) {
+    if (flags[new Date(t).getUTCDay()]) return 'weekend';
+    if (hols[iso(t)]) return 'holiday';
+    return 'work';
+  }
+
+  $('countBtn').onclick = function () {
+    var sRaw = $('s1').value.trim(), eRaw = $('e1').value.trim();
+    if (!sRaw || !eRaw) { hint('Enter a start date and an end date in YYYY-MM-DD format.'); return; }
+    var s = parseDate(sRaw), e = parseDate(eRaw);
+    if (s === null) { fail('The start date is not a real date in YYYY-MM-DD format.'); return; }
+    if (e === null) { fail('The end date is not a real date in YYYY-MM-DD format.'); return; }
+    if (e < s) { fail('The end date must be on or after the start date.'); return; }
+    var spanDays = (e - s) / DAY;
+    if (spanDays > MAX_SPAN) { fail('Please keep the two dates within 20 years of each other.'); return; }
+    var hols = readHolidays();
+    if (hols.error) { fail(hols.error); return; }
+    var flags = readWeekend();
+    if (!hasWorkday(flags)) { fail('Select at least one weekday that is a working day.'); return; }
+    var incEnd = $('incEnd').checked;
+    var total = spanDays + (incEnd ? 1 : 0);
+    var work = 0, wkend = 0, hol = 0;
+    for (var k = 0; k < total; k++) {
+      var kind = kindOf(s + k * DAY, flags, hols.set);
+      if (kind === 'work') work++;
+      else if (kind === 'weekend') wkend++;
+      else hol++;
+    }
+    setStats(total, work, wkend, hol);
+    ok(work + ' working days from ' + sRaw + ' to ' + eRaw + (incEnd ? ' (end date included)' : ' (end date excluded)') + '.');
+  };
+
+  $('addBtn').onclick = function () {
+    var sRaw = $('s2').value.trim(), nRaw = $('n2').value.trim();
+    if (!sRaw || !nRaw) { hint('Enter a start date and a number of working days. Use a negative number to subtract.'); return; }
+    var s = parseDate(sRaw);
+    if (s === null) { fail('The start date is not a real date in YYYY-MM-DD format.'); return; }
+    if (!/^-?\d+$/.test(nRaw)) { fail('The number of working days must be a whole number.'); return; }
+    var n = parseInt(nRaw, 10);
+    if (Math.abs(n) > MAX_DAYS) { fail('The number of working days must be between -100000 and 100000.'); return; }
+    var hols = readHolidays();
+    if (hols.error) { fail(hols.error); return; }
+    var flags = readWeekend();
+    if (!hasWorkday(flags)) { fail('Select at least one weekday that is a working day.'); return; }
+    var step = n < 0 ? -1 : 1, remaining = Math.abs(n), cur = s, wkend = 0, hol = 0;
+    while (remaining > 0) {
+      cur += step * DAY;
+      if (Math.abs(cur - s) > MAX_SPAN * DAY) { fail('The result is more than 20 years away from the start date. Try a smaller number.'); return; }
+      var kind = kindOf(cur, flags, hols.set);
+      if (kind === 'work') remaining--;
+      else if (kind === 'weekend') wkend++;
+      else hol++;
+    }
+    setStats(Math.round(Math.abs(cur - s) / DAY), Math.abs(n), wkend, hol);
+    ok('Result: ' + iso(cur) + ' (' + NAMES[new Date(cur).getUTCDay()] + ').');
+  };
+
+  $('copyBtn').onclick = function () {
+    if (!lastResult) { hint('Calculate a result first, then copy it here.'); return; }
+    if (!navigator.clipboard) { fail('Copying is not available in this browser.'); return; }
+    navigator.clipboard.writeText(lastResult).then(function () {
+      $('status').textContent = 'Copied: ' + lastResult;
+      $('status').className = 'status ok';
+    }, function () {
+      fail('Could not copy to the clipboard.');
+    });
+  };
+
+  hint('Enter dates and click a button to see the result.');
+})();
+</script>
