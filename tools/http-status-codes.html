@@ -1,0 +1,194 @@
+<div class="tool">
+  <div class="row">
+    <input type="text" id="q" placeholder="Search by code or text, for example 404 or redirect" aria-label="Search status codes" style="max-width:420px">
+  </div>
+  <div class="row" role="group" aria-label="Filter by class">
+    <button type="button" class="primary" id="chip-all" aria-pressed="true">All</button>
+    <button type="button" id="chip-1" aria-pressed="false">1xx</button>
+    <button type="button" id="chip-2" aria-pressed="false">2xx</button>
+    <button type="button" id="chip-3" aria-pressed="false">3xx</button>
+    <button type="button" id="chip-4" aria-pressed="false">4xx</button>
+    <button type="button" id="chip-5" aria-pressed="false">5xx</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="count">0</b><span>codes shown</span></div>
+  </div>
+  <div id="empty" class="status err" role="status" aria-live="polite"></div>
+  <div style="overflow-x:auto">
+    <table>
+      <thead>
+        <tr><th>Code</th><th>Name</th><th>Meaning</th><th>When to use</th><th>Copy</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use this reference</h2>
+<ol>
+  <li>Type a number such as <code>404</code> or a word such as <code>redirect</code> or <code>timeout</code> in the search box. The table filters as you type and matches both the code and the text of each row.</li>
+  <li>Use the chips to show only one class of codes. <b>1xx</b> are informational, <b>2xx</b> success, <b>3xx</b> redirection, <b>4xx</b> client errors and <b>5xx</b> server errors. <b>All</b> shows everything again.</li>
+  <li>Click <b>Copy</b> on any row to copy its code and name, for example <code>404 Not Found</code>, ready to paste into a bug report, log or document.</li>
+</ol>
+
+<h2>What the five classes mean</h2>
+<p>Every HTTP status code is three digits, and the first digit tells you the class of the response. The 1xx codes are provisional and say the server has received the request and is still working on it. The 2xx codes mean the request worked. The 3xx codes tell the client to look somewhere else, usually a different URL. The 4xx codes mean the request was wrong or cannot be fulfilled as sent, so the fix usually belongs on the client side. The 5xx codes mean the server failed to handle a valid request, so the fix usually belongs on the server side. Knowing the class alone often tells you who needs to act.</p>
+
+<h2>Which code should I use?</h2>
+<p><b>401 or 403.</b> Use 401 Unauthorized when the request has no valid credentials, such as a missing or expired login token, and the client should authenticate and try again. Use 403 Forbidden when the server knows who the user is but that user is not allowed to access the resource. Some sites return 404 instead of 403 when they do not want to reveal that a resource exists.</p>
+<p><b>301, 302, 307 or 308.</b> All four send the client to a new URL. Use 301 for a permanent move of a page and 302 for a temporary one. Use 307 or 308 when the request method must be kept, for example when a POST must stay a POST. Use 308 for the permanent case and 307 for the temporary case. Browsers may turn a POST into a GET after a 301 or 302, but not after a 307 or 308.</p>
+<p><b>400 or 422.</b> Use 400 Bad Request when the request itself is malformed, such as broken JSON. Use 422 Unprocessable Content when the syntax is fine but a value fails validation, such as an end date before a start date.</p>
+<p><b>404 or 410.</b> Use 404 when nothing is at a URL, which may be temporary or a mistake. Use 410 Gone when content was removed on purpose and will not return, which tells search engines to drop the URL faster.</p>
+<p><b>500 or 503.</b> Use 500 for an unexpected failure in the server. Use 503 Service Unavailable for planned maintenance or overload, and add a Retry-After header when you know roughly when to come back.</p>
+
+<h2>Tips and common pitfalls</h2>
+<p>Status codes are a signal, not a guarantee. Some applications return 200 OK and put the error inside the response body, which makes monitoring harder. The name 401 Unauthorized is misleading, because the code really means the request is not authenticated. The code 418 I'm a Teapot comes from RFC 2324, an April Fools' specification from 1998, so do not use it for real errors. Codes such as 429 Too Many Requests and 503 should be paired with a Retry-After header so clients know when to try again.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var CODES = [
+    {code: 100, name: "Continue", meaning: "The server received the request headers and the client should go ahead and send the body.", whenToUse: "A client sends Expect: 100-continue before uploading a large body."},
+    {code: 101, name: "Switching Protocols", meaning: "The server agrees to switch to the protocol the client asked for in its Upgrade header.", whenToUse: "Switching an HTTP connection to a live, two-way channel such as a chat connection."},
+    {code: 102, name: "Processing", meaning: "The server has the request and is still working on it, so no final response exists yet.", whenToUse: "A long WebDAV operation that may take a while to finish."},
+    {code: 103, name: "Early Hints", meaning: "The server sends some response headers early, such as links to resources to preload, before the final response.", whenToUse: "Helping browsers start loading CSS or scripts sooner."},
+    {code: 200, name: "OK", meaning: "The request succeeded and the response body contains the result.", whenToUse: "A normal successful GET, or a POST or PUT that returns data."},
+    {code: 201, name: "Created", meaning: "The request succeeded and a new resource was created.", whenToUse: "After a POST that creates a record. Include a Location header that points to it."},
+    {code: 202, name: "Accepted", meaning: "The request was accepted for processing, but the processing is not finished.", whenToUse: "An asynchronous job that will complete later."},
+    {code: 203, name: "Non-Authoritative Information", meaning: "The response headers were changed by a proxy or cache, so they may not match the origin server.", whenToUse: "A proxy modifies the response on its way to the client."},
+    {code: 204, name: "No Content", meaning: "The request succeeded and there is intentionally no response body.", whenToUse: "A successful DELETE, or a PUT where the client does not need data back."},
+    {code: 205, name: "Reset Content", meaning: "The request succeeded and the client should reset the view that sent it, for example by clearing a form.", whenToUse: "A form submission where the input should be cleared afterwards."},
+    {code: 206, name: "Partial Content", meaning: "The server is returning only the part of the resource that the client asked for with a Range header.", whenToUse: "Resumable downloads and video or audio streaming."},
+    {code: 300, name: "Multiple Choices", meaning: "The resource has several representations and the client should pick one.", whenToUse: "Rarely used. Only when a resource really has several alternative formats."},
+    {code: 301, name: "Moved Permanently", meaning: "The resource has a new permanent URL, and clients should use that URL from now on.", whenToUse: "A page or domain has moved for good and you want search engines to update their links."},
+    {code: 302, name: "Found", meaning: "The resource is temporarily at another URL, and the original URL is still the right one to use later.", whenToUse: "A short-term redirect, such as sending a user to a temporary page."},
+    {code: 303, name: "See Other", meaning: "The answer to this request can be found at another URL, which the client should fetch with GET.", whenToUse: "After a form POST, to send the user to a confirmation page."},
+    {code: 304, name: "Not Modified", meaning: "The cached copy is still valid, so the server sends no body.", whenToUse: "A conditional request that uses ETag or If-Modified-Since."},
+    {code: 307, name: "Temporary Redirect", meaning: "The resource is temporarily at another URL, and the client must repeat the same method and body.", whenToUse: "A temporary redirect for an API where a POST must stay a POST."},
+    {code: 308, name: "Permanent Redirect", meaning: "The resource has permanently moved, and the client must repeat the same method and body.", whenToUse: "A permanent move for an API or form where the method must be kept."},
+    {code: 400, name: "Bad Request", meaning: "The server cannot process the request because it is malformed or invalid.", whenToUse: "Broken JSON, or required fields are missing from the request."},
+    {code: 401, name: "Unauthorized", meaning: "The request has no valid authentication credentials for the resource.", whenToUse: "The user is not logged in, or the token is missing or expired. Log in and try again."},
+    {code: 402, name: "Payment Required", meaning: "Reserved for future use. Some services use it when a payment or quota is needed.", whenToUse: "An API where paid credits or a subscription are required. Used by few services."},
+    {code: 403, name: "Forbidden", meaning: "The server understood the request and the user is known, but the user is not allowed to access the resource.", whenToUse: "A logged-in user tries to open something their role does not permit."},
+    {code: 404, name: "Not Found", meaning: "No resource exists at this URL.", whenToUse: "A mistyped address, or a page that was deleted without a redirect."},
+    {code: 405, name: "Method Not Allowed", meaning: "The resource exists but does not support the HTTP method that was used.", whenToUse: "A POST sent to an endpoint that only accepts GET. Include an Allow header that lists the valid methods."},
+    {code: 406, name: "Not Acceptable", meaning: "The server cannot produce a response that matches the Accept headers the client sent.", whenToUse: "A client accepts only XML, but the server can only send JSON."},
+    {code: 408, name: "Request Timeout", meaning: "The server gave up waiting for the client to finish sending the request.", whenToUse: "A slow upload or an idle connection that was open too long."},
+    {code: 409, name: "Conflict", meaning: "The request conflicts with the current state of the resource.", whenToUse: "Two people edit the same record, or a username that already exists is registered again."},
+    {code: 410, name: "Gone", meaning: "The resource was removed on purpose and will not come back.", whenToUse: "Content that was permanently deleted. It is a stronger signal than 404."},
+    {code: 411, name: "Length Required", meaning: "The server requires a Content-Length header and the request did not include one.", whenToUse: "A request body without a length, sent to a server that insists on it."},
+    {code: 412, name: "Precondition Failed", meaning: "A condition in the request headers, such as If-Match, was false.", whenToUse: "An update was rejected because the resource changed since the client last read it."},
+    {code: 413, name: "Content Too Large", meaning: "The request body is larger than the server accepts. This code was formerly called Payload Too Large.", whenToUse: "A file upload that is over the server size limit."},
+    {code: 414, name: "URI Too Long", meaning: "The URL is longer than the server is willing to process.", whenToUse: "A GET request with a very long query string."},
+    {code: 415, name: "Unsupported Media Type", meaning: "The server does not accept the Content-Type of the request body.", whenToUse: "Sending XML to an API that only accepts JSON."},
+    {code: 416, name: "Range Not Satisfiable", meaning: "The Range header asks for a part of the resource that does not exist.", whenToUse: "A download resume that asks for bytes beyond the end of the file."},
+    {code: 417, name: "Expectation Failed", meaning: "The server cannot meet the requirements of the Expect request header.", whenToUse: "Rare. An Expect header the server does not support."},
+    {code: 418, name: "I'm a Teapot", meaning: "A joke from RFC 2324, an April Fools' specification for brewing coffee with a teapot. It is not a real error.", whenToUse: "Do not use it for real errors. Some sites use it as an easter egg."},
+    {code: 422, name: "Unprocessable Content", meaning: "The request is well formed, but the values in it fail validation. This code was formerly called Unprocessable Entity.", whenToUse: "Valid JSON where a field value is not allowed, such as an end date before a start date."},
+    {code: 423, name: "Locked", meaning: "The resource is locked and cannot be changed right now.", whenToUse: "A WebDAV file that another user has locked."},
+    {code: 425, name: "Too Early", meaning: "The server will not process a request that might be replayed, because it arrived early in a TLS handshake.", whenToUse: "Rare. Only for requests sent as TLS early data that could be replayed."},
+    {code: 426, name: "Upgrade Required", meaning: "The server refuses the current protocol and the client must switch to the one named in the Upgrade header.", whenToUse: "A server that only accepts HTTPS or a newer protocol version."},
+    {code: 428, name: "Precondition Required", meaning: "The server requires a conditional request so that a lost update cannot happen.", whenToUse: "An update sent without an If-Match header to a server that requires one."},
+    {code: 429, name: "Too Many Requests", meaning: "The client sent too many requests in a given time window.", whenToUse: "Rate limiting. Include a Retry-After header so clients know when to try again."},
+    {code: 431, name: "Request Header Fields Too Large", meaning: "The request headers are too large for the server to process.", whenToUse: "Very large cookies or a huge set of custom headers."},
+    {code: 451, name: "Unavailable For Legal Reasons", meaning: "The resource cannot be provided because of a legal demand.", whenToUse: "Content blocked by a court order or a takedown request."},
+    {code: 500, name: "Internal Server Error", meaning: "The server hit an unexpected condition and could not complete the request.", whenToUse: "A bug or crash on the server. The client usually cannot fix it."},
+    {code: 501, name: "Not Implemented", meaning: "The server does not support the functionality needed to handle the request.", whenToUse: "A server that does not recognize the request method at all."},
+    {code: 502, name: "Bad Gateway", meaning: "A gateway or proxy received an invalid response from the server behind it.", whenToUse: "A reverse proxy cannot get a valid reply from the application."},
+    {code: 503, name: "Service Unavailable", meaning: "The server cannot handle the request right now, usually because of maintenance or overload.", whenToUse: "Planned maintenance or overload. Add Retry-After when you know roughly how long it will last."},
+    {code: 504, name: "Gateway Timeout", meaning: "A gateway or proxy did not get a response from the server behind it in time.", whenToUse: "A slow backend behind a proxy that stops answering."},
+    {code: 505, name: "HTTP Version Not Supported", meaning: "The server does not support the HTTP version used in the request.", whenToUse: "Rare. A client sends an HTTP version the server refuses."},
+    {code: 507, name: "Insufficient Storage", meaning: "The server cannot store the representation needed to complete the request.", whenToUse: "A WebDAV server whose storage quota is full."},
+    {code: 508, name: "Loop Detected", meaning: "The server found an infinite loop while processing the request.", whenToUse: "A WebDAV request that binds a resource to itself."},
+    {code: 511, name: "Network Authentication Required", meaning: "The client must authenticate with the network before it can access the internet.", whenToUse: "A captive portal on public Wi-Fi that asks you to log in first."}
+  ];
+
+  var activeClass = "all";
+  var tbody = $("rows"), count = $("count"), empty = $("empty"), statusLine = $("status");
+
+  function cell(text) {
+    var td = document.createElement("td");
+    td.textContent = text;
+    return td;
+  }
+
+  function setStatus(text, cls) {
+    statusLine.textContent = text;
+    statusLine.className = cls;
+  }
+
+  function copyCode(c) {
+    var text = c.code + " " + c.name;
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      setStatus("Clipboard is not available in this browser.", "status err");
+      return;
+    }
+    navigator.clipboard.writeText(text).then(function () {
+      setStatus('Copied "' + text + '".', "status ok");
+    }, function () {
+      setStatus("Could not copy. Select the text instead.", "status err");
+    });
+  }
+
+  function makeRow(c) {
+    var tr = document.createElement("tr");
+    var codeCell = document.createElement("td");
+    var b = document.createElement("b");
+    b.textContent = String(c.code);
+    codeCell.appendChild(b);
+    tr.appendChild(codeCell);
+    tr.appendChild(cell(c.name));
+    tr.appendChild(cell(c.meaning));
+    tr.appendChild(cell(c.whenToUse));
+    var btnCell = document.createElement("td");
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "Copy";
+    btn.setAttribute("aria-label", "Copy " + c.code + " " + c.name);
+    btn.onclick = function () { copyCode(c); };
+    btnCell.appendChild(btn);
+    tr.appendChild(btnCell);
+    return tr;
+  }
+
+  function matches(c, q) {
+    if (activeClass !== "all" && Math.floor(c.code / 100) !== activeClass) return false;
+    if (!q) return true;
+    if (String(c.code).indexOf(q) !== -1) return true;
+    return (c.name + " " + c.meaning + " " + c.whenToUse).toLowerCase().indexOf(q) !== -1;
+  }
+
+  function render() {
+    var q = $("q").value.trim().toLowerCase();
+    while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+    var shown = 0;
+    CODES.forEach(function (c) {
+      if (!matches(c, q)) return;
+      shown++;
+      tbody.appendChild(makeRow(c));
+    });
+    count.textContent = shown + " of " + CODES.length;
+    empty.textContent = shown === 0 ? 'No status codes match "' + $("q").value.trim() + '".' : "";
+  }
+
+  var chips = [{id: "chip-all", value: "all"}, {id: "chip-1", value: 1}, {id: "chip-2", value: 2}, {id: "chip-3", value: 3}, {id: "chip-4", value: 4}, {id: "chip-5", value: 5}];
+  chips.forEach(function (chip) {
+    $(chip.id).onclick = function () {
+      activeClass = chip.value;
+      chips.forEach(function (other) {
+        var el = $(other.id);
+        var on = other.value === activeClass;
+        el.setAttribute("aria-pressed", on ? "true" : "false");
+        el.className = on ? "primary" : "";
+      });
+      render();
+    };
+  });
+
+  $("q").addEventListener("input", render);
+  render();
+})();
+</script>

@@ -1,0 +1,234 @@
+<div class="tool">
+  <label for="mode">Mode</label>
+  <select id="mode">
+    <option value="json">JSON</option>
+    <option value="js">JavaScript</option>
+    <option value="csv">CSV</option>
+    <option value="sql">SQL</option>
+    <option value="regex">Regex</option>
+  </select>
+  <label for="in">Input</label>
+  <textarea id="in" spellcheck="false" placeholder='He said "hello"&#10;Line two'></textarea>
+  <div class="row">
+    <button class="primary" id="enc">Escape</button>
+    <button id="dec">Unescape</button>
+    <label><input type="checkbox" id="uni"> JavaScript: write non-ASCII as \uXXXX</label>
+  </div>
+  <label for="out">Output</label>
+  <textarea id="out" readonly spellcheck="false"></textarea>
+  <div class="row">
+    <button id="copy">Copy</button>
+    <button id="swap">Swap (output to input)</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the String Escape and Unescape tool</h2>
+<ol>
+  <li>Choose the format you are working with in the <b>Mode</b> list: JSON, JavaScript, CSV, SQL or Regex.</li>
+  <li>Paste your text into the input box. For JavaScript you can tick the option that writes non-ASCII characters as <code>\uXXXX</code> sequences.</li>
+  <li>Click <b>Escape</b> to add the backslashes, quotes or doubled characters that the chosen format needs. Click <b>Unescape</b> to reverse the change.</li>
+  <li>Press <b>Copy</b> to put the result on your clipboard, or <b>Swap</b> to move the output back into the input box so you can run another step on it.</li>
+</ol>
+
+<h2>What escaping means and how each mode works</h2>
+<p>Escaping replaces characters that have a special meaning inside a string with a safe representation, usually a backslash followed by a letter or a code. Unescaping reverses that change. The rules differ between formats, so the tool applies a different transformation for each mode.</p>
+<ul>
+  <li><b>JSON</b> follows the same rules as <code>JSON.stringify</code>. Quotes and backslashes get a backslash in front, and line breaks and tabs become <code>\n</code> and <code>\t</code>. The outer quotes are removed, so the result fits inside an existing JSON string. Unescaping wraps the text in quotes and parses it, and reports an error if the text is not a valid JSON string body.</li>
+  <li><b>JavaScript</b> escapes backslashes, single quotes, double quotes, and the characters <code>\n</code>, <code>\r</code> and <code>\t</code>. Other control characters are written as <code>\uXXXX</code>. Unescaping understands <code>\n</code>, <code>\r</code>, <code>\t</code>, <code>\\</code>, <code>\'</code>, <code>\"</code>, <code>\uXXXX</code>, <code>\u{...}</code> and <code>\xHH</code>. Any other backslash sequence is reported as an error instead of being guessed.</li>
+  <li><b>CSV</b> wraps a value in double quotes only when it contains a comma, a double quote or a line break. Each double quote inside the value is doubled. Unescaping removes the outer quotes and collapses the doubled quotes back to single ones. Values without special characters are left as they are.</li>
+  <li><b>SQL</b> doubles every single quote, which is the standard way to place an apostrophe inside a string literal. Unescaping turns each pair of single quotes back into one.</li>
+  <li><b>Regex</b> puts a backslash in front of each of these characters: <code>. * + ? ^ $ { } ( ) | [ ] \ /</code>. Unescaping removes a backslash that sits in front of one of those characters.</li>
+</ul>
+
+<h2>Common uses and examples</h2>
+<ul>
+  <li>Putting a message with quotes or line breaks into a JSON payload or a JSON test fixture. The text <code>He said "hi"</code> becomes <code>He said \"hi\"</code>.</li>
+  <li>Writing a string literal in JavaScript source code that contains quotes, tabs or line breaks.</li>
+  <li>Preparing a value for a CSV export so that a comma inside a company name does not split the column.</li>
+  <li>Turning a name such as O'Brien into a safe SQL string literal by doubling the apostrophe.</li>
+  <li>Escaping a literal search term before you use it inside a regular expression, for example a price such as $3.50, where the dollar sign and the dot would otherwise be read as regex syntax.</li>
+</ul>
+
+<h2>Tips and pitfalls</h2>
+<ul>
+  <li>Escape a string only once. Escaping text that is already escaped adds a second layer of backslashes, so run Unescape first when the text came from another escaped source.</li>
+  <li>JSON unescaping expects the text that sits between the quotes. If your input already has the outer quotes, remove them first, otherwise the parser will report an error.</li>
+  <li>The JavaScript unescape step handles only the escapes listed above, so other sequences, such as octal escapes, are reported as errors.</li>
+  <li>CSV quoting follows the common RFC 4180 convention. Spreadsheet programs can still treat line breaks inside cells in their own way, so check the file after import.</li>
+  <li>Everything runs in your browser. Nothing you paste is sent to a server, so it is safe to use with private text.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in');
+  var out = document.getElementById('out');
+  var status = document.getElementById('status');
+  var mode = document.getElementById('mode');
+  var uni = document.getElementById('uni');
+  var names = { json: 'JSON', js: 'JavaScript', csv: 'CSV', sql: 'SQL', regex: 'Regex' };
+
+  function say(msg, ok) {
+    status.textContent = msg;
+    status.className = 'status ' + (ok ? 'ok' : 'err');
+  }
+
+  function escapeJson(s) {
+    return JSON.stringify(s).slice(1, -1);
+  }
+
+  function escapeJs(s, nonAscii) {
+    var r = '';
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charAt(i);
+      var code = s.charCodeAt(i);
+      if (c === '\\') r += '\\\\';
+      else if (c === "'") r += "\\'";
+      else if (c === '"') r += '\\"';
+      else if (c === '\n') r += '\\n';
+      else if (c === '\r') r += '\\r';
+      else if (c === '\t') r += '\\t';
+      else if (code < 32 || code === 127 || (nonAscii && code > 127)) r += '\\u' + ('0000' + code.toString(16)).slice(-4);
+      else r += c;
+    }
+    return r;
+  }
+
+  function escapeCsv(s) {
+    if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function escapeSql(s) {
+    return s.replace(/'/g, "''");
+  }
+
+  function escapeRegex(s) {
+    return s.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
+  }
+
+  function unescapeJson(s) {
+    try {
+      return JSON.parse('"' + s + '"');
+    } catch (e) {
+      throw new Error('not a valid JSON string body (' + e.message + ').');
+    }
+  }
+
+  function unescapeJs(s) {
+    var simple = { n: '\n', r: '\r', t: '\t', '\\': '\\', "'": "'", '"': '"' };
+    var out = '';
+    var i = 0;
+    while (i < s.length) {
+      var c = s.charAt(i);
+      if (c !== '\\') { out += c; i++; continue; }
+      var n = s.charAt(i + 1);
+      var hex;
+      if (n === '') throw new Error('the text ends with a lone backslash.');
+      if (Object.prototype.hasOwnProperty.call(simple, n)) { out += simple[n]; i += 2; continue; }
+      if (n === 'u' && s.charAt(i + 2) === '{') {
+        var close = s.indexOf('}', i + 3);
+        hex = close < 0 ? '' : s.slice(i + 3, close);
+        if (!/^[0-9a-fA-F]{1,6}$/.test(hex) || parseInt(hex, 16) > 0x10FFFF) {
+          throw new Error('invalid \\u{...} escape at character ' + (i + 1) + '.');
+        }
+        out += String.fromCodePoint(parseInt(hex, 16));
+        i = close + 1;
+        continue;
+      }
+      if (n === 'u') {
+        hex = s.substr(i + 2, 4);
+        if (!/^[0-9a-fA-F]{4}$/.test(hex)) throw new Error('invalid \\uXXXX escape at character ' + (i + 1) + '.');
+        out += String.fromCharCode(parseInt(hex, 16));
+        i += 6;
+        continue;
+      }
+      if (n === 'x') {
+        hex = s.substr(i + 2, 2);
+        if (!/^[0-9a-fA-F]{2}$/.test(hex)) throw new Error('invalid \\xHH escape at character ' + (i + 1) + '.');
+        out += String.fromCharCode(parseInt(hex, 16));
+        i += 4;
+        continue;
+      }
+      throw new Error('unknown escape \\' + n + ' at character ' + (i + 1) + '.');
+    }
+    return out;
+  }
+
+  function unescapeCsv(s) {
+    if (s.charAt(0) !== '"') return s;
+    if (s.length < 2 || s.charAt(s.length - 1) !== '"') throw new Error('the quoted field has no closing double quote.');
+    var inner = s.slice(1, -1);
+    if (inner.replace(/""/g, '').indexOf('"') !== -1) throw new Error('a double quote inside the field is not doubled.');
+    return inner.replace(/""/g, '"');
+  }
+
+  function unescapeSql(s) {
+    return s.replace(/''/g, "'");
+  }
+
+  function unescapeRegex(s) {
+    return s.replace(/\\([.*+?^${}()|[\]\\\/])/g, '$1');
+  }
+
+  function run(action) {
+    var m = mode.value;
+    var s = input.value;
+    if (s === '') {
+      out.value = '';
+      say('Paste some text into the input box first.', false);
+      return;
+    }
+    try {
+      var result;
+      if (action === 'escape') {
+        if (m === 'json') result = escapeJson(s);
+        else if (m === 'js') result = escapeJs(s, uni.checked);
+        else if (m === 'csv') result = escapeCsv(s);
+        else if (m === 'sql') result = escapeSql(s);
+        else result = escapeRegex(s);
+        out.value = result;
+        say('Escaped as ' + names[m] + '.', true);
+      } else {
+        if (m === 'json') result = unescapeJson(s);
+        else if (m === 'js') result = unescapeJs(s);
+        else if (m === 'csv') result = unescapeCsv(s);
+        else if (m === 'sql') result = unescapeSql(s);
+        else result = unescapeRegex(s);
+        out.value = result;
+        say('Unescaped from ' + names[m] + '.', true);
+      }
+    } catch (e) {
+      out.value = '';
+      say('Could not unescape as ' + names[m] + ': ' + e.message, false);
+    }
+  }
+
+  function syncUni() {
+    uni.disabled = mode.value !== 'js';
+  }
+
+  mode.onchange = syncUni;
+  syncUni();
+
+  document.getElementById('enc').onclick = function () { run('escape'); };
+  document.getElementById('dec').onclick = function () { run('unescape'); };
+
+  document.getElementById('copy').onclick = function () {
+    if (out.value === '') { say('Nothing to copy yet.', false); return; }
+    navigator.clipboard.writeText(out.value).then(
+      function () { say('Copied to clipboard.', true); },
+      function () { say('Copy failed: the browser blocked clipboard access.', false); }
+    );
+  };
+
+  document.getElementById('swap').onclick = function () {
+    if (out.value === '') { say('There is no output to move yet.', false); return; }
+    input.value = out.value;
+    out.value = '';
+    say('Moved the output into the input.', true);
+  };
+})();
+</script>

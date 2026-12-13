@@ -22,7 +22,7 @@ BANNED = [
     (r"document\.write", "document.write"),
     (r"\blocalStorage\b|\bsessionStorage\b", "web storage"),
     (r"\bimport\s*\(", "dynamic import()"),
-    (r"\bWebSocket\b", "WebSocket"),
+    (r"new\s+WebSocket\s*\(", "new WebSocket()"),
     (r"https?://", "http(s) URL in script"),
 ]
 

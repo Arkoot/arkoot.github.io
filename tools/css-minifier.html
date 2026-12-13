@@ -1,0 +1,289 @@
+<div class="tool">
+  <label for="in">Your CSS</label>
+  <textarea id="in" spellcheck="false" placeholder="body { margin: 0; }&#10;.card > h2 { color: #333; }"></textarea>
+  <div class="row">
+    <button class="primary" id="min">Minify</button>
+    <button id="fmt">Beautify</button>
+    <label for="indent">Indent</label>
+    <select id="indent"><option value="2">2 spaces</option><option value="4">4 spaces</option><option value="tab">Tab</option></select>
+    <button id="copy">Copy</button>
+    <button id="clear">Clear</button>
+  </div>
+  <label for="out">Result</label>
+  <textarea id="out" spellcheck="false" readonly></textarea>
+  <div class="stats">
+    <div class="stat"><b id="s-orig">0</b> <span>original bytes</span></div>
+    <div class="stat"><b id="s-new">0</b> <span>new bytes</span></div>
+    <div class="stat"><b id="s-pct">0%</b> <span>saved</span></div>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the CSS minifier and beautifier</h2>
+<ol>
+  <li>Paste your stylesheet into the <b>Your CSS</b> box.</li>
+  <li>Click <b>Minify</b> to remove comments and whitespace the browser does not need, or click <b>Beautify</b> to spread each rule across lines with indentation.</li>
+  <li>When beautifying, pick 2 spaces, 4 spaces or a tab from the <b>Indent</b> menu.</li>
+  <li>Read the stats line to see the original size, the new size and the percent saved.</li>
+  <li>Click <b>Copy</b> to copy the result from the Result box to your clipboard.</li>
+</ol>
+
+<h2>What minifying and beautifying CSS does</h2>
+<p>Minifying makes a stylesheet smaller without changing how the page looks. The tool removes <code>/* */</code> comments, collapses runs of spaces, tabs and line breaks, and removes spaces around the characters <code>{</code>, <code>}</code>, <code>:</code>, <code>;</code>, <code>,</code> and <code>&gt;</code> where they are not needed. It also drops the last semicolon in each block, because the browser does not need it before a closing brace. Strings and the contents of <code>url(...)</code> are copied exactly as written, so a file path or a quoted message keeps every character.</p>
+<p>Beautifying does the opposite. Each declaration is placed on its own line, each rule is indented under its selector, and a blank line separates one rule from the next. Rules inside <code>@media</code> and <code>@supports</code> blocks receive an extra level of indentation, so the structure of a long responsive stylesheet is easy to scan.</p>
+
+<h2>Common uses and examples</h2>
+<ul>
+  <li><b>Smaller production files.</b> Minify a stylesheet before you upload it, so visitors download fewer bytes.</li>
+  <li><b>Reading a compressed stylesheet.</b> Paste a minified file from a vendor or a build tool and beautify it to find the rule you need.</li>
+  <li><b>Tidying hand-written CSS.</b> Beautify a block of quick edits so that the indentation matches the rest of the project before a code review.</li>
+  <li><b>Checking a change.</b> Beautify two versions of a file and compare them line by line in a diff tool.</li>
+</ul>
+
+<h2>Tips and pitfalls</h2>
+<ul>
+  <li><b>Spaces in selectors matter.</b> <code>.nav a</code> means an <code>a</code> inside <code>.nav</code>, so the space is kept. <code>.nav &gt; a</code> means a direct child, so the spaces around the <code>&gt;</code> are removed.</li>
+  <li><b>Calculations keep their spaces.</b> Inside <code>calc(1px + 2px)</code> the spaces around the plus sign are kept, because removing them would make the value invalid.</li>
+  <li><b>All comments are removed.</b> If a stylesheet needs a license comment, keep an unminified copy with the comment, or add the comment back by hand.</li>
+  <li><b>The tool does not validate CSS.</b> A typo in a property name is copied unchanged. The status line only warns when the braces do not balance.</li>
+  <li><b>Compare the sizes with gzip in mind.</b> Most web servers compress stylesheets with gzip or brotli, so the size a visitor downloads is smaller than the byte count shown here.</li>
+</ul>
+<p>Everything runs in your browser. The CSS you paste is never uploaded, so it is safe to use with private or unreleased styles.</p>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in');
+  var output = document.getElementById('out');
+  var indentSel = document.getElementById('indent');
+  var status = document.getElementById('status');
+  var sOrig = document.getElementById('s-orig');
+  var sNew = document.getElementById('s-new');
+  var sPct = document.getElementById('s-pct');
+
+  var NO_AFTER = '{},;>:(}';
+  var NO_BEFORE = '{},;>)}';
+
+  function say(msg, ok) {
+    status.textContent = msg;
+    status.className = 'status ' + (ok ? 'ok' : 'err');
+  }
+
+  function bytes(s) {
+    return new TextEncoder().encode(s).length;
+  }
+
+  function updateStats(orig, result) {
+    var o = bytes(orig), n = bytes(result);
+    sOrig.textContent = o;
+    sNew.textContent = n;
+    sPct.textContent = o ? ((o - n) / o * 100).toFixed(1) + '%' : '0%';
+  }
+
+  function indentString() {
+    var v = indentSel.value;
+    return v === 'tab' ? '\t' : new Array(+v + 1).join(' ');
+  }
+
+  /* Returns the index just after a quoted string that starts at i. */
+  function scanQuoted(src, i) {
+    var q = src.charAt(i), j = i + 1;
+    while (j < src.length) {
+      var c = src.charAt(j);
+      if (c === '\\') { j += 2; continue; }
+      if (c === q) return j + 1;
+      j++;
+    }
+    return src.length;
+  }
+
+  /* Returns the index just after the ')' that closes url( at i, skipping quoted parts. */
+  function scanUrl(src, i) {
+    var j = src.indexOf('(', i) + 1;
+    while (j < src.length) {
+      var c = src.charAt(j);
+      if (c === '"' || c === "'") { j = scanQuoted(src, j); continue; }
+      if (c === ')') return j + 1;
+      j++;
+    }
+    return src.length;
+  }
+
+  /* Splits CSS into tokens: comment, ws, str, url or single characters (ch). */
+  function tokenize(src) {
+    var toks = [], i = 0, n = src.length;
+    while (i < n) {
+      var ch = src.charAt(i), j = i + 1, t = 'ch';
+      if (ch === '/' && src.charAt(i + 1) === '*') {
+        j = src.indexOf('*/', i + 2);
+        j = j < 0 ? n : j + 2;
+        t = 'comment';
+      } else if (/\s/.test(ch)) {
+        while (j < n && /\s/.test(src.charAt(j))) j++;
+        t = 'ws';
+      } else if (ch === '"' || ch === "'") {
+        j = scanQuoted(src, i);
+        t = 'str';
+      } else if ((ch === 'u' || ch === 'U') && /^url\(/i.test(src.substr(i, 4)) && !/[\w\-]/.test(src.charAt(i - 1))) {
+        j = scanUrl(src, i);
+        t = 'url';
+      }
+      toks.push({ t: t, v: t === 'ws' ? ' ' : src.slice(i, j) });
+      i = j;
+    }
+    return toks;
+  }
+
+  function isContainer(header) {
+    return /^@(media|supports|document|-moz-document|layer|container|scope|keyframes|-webkit-keyframes|-moz-keyframes|-o-keyframes)\b/i.test(header);
+  }
+
+  function prefixOf(out) {
+    var k = Math.max(out.lastIndexOf(';'), out.lastIndexOf('{'), out.lastIndexOf('}'));
+    return out.slice(k + 1).trim();
+  }
+
+  function minifyTokens(toks) {
+    var out = '', pend = false, stack = [];
+    function ctx() { return stack.length ? stack[stack.length - 1] : 'sel'; }
+    function put(v) {
+      var c = v.charAt(0), last = out.charAt(out.length - 1);
+      var drop = NO_BEFORE.indexOf(c) >= 0 || (c === ':' && ctx() === 'decl') || NO_AFTER.indexOf(last) >= 0;
+      if (pend && out && !drop) out += ' ';
+      pend = false;
+      out += v;
+    }
+    for (var k = 0; k < toks.length; k++) {
+      var t = toks[k];
+      if (t.t === 'ws') {
+        pend = true;
+      } else if (t.t === 'comment') {
+        /* comments vanish and do not count as a space, so a/**\/b stays one selector */
+      } else if (t.t !== 'ch') {
+        put(t.v);
+      } else if (t.v === '{') {
+        stack.push(isContainer(prefixOf(out)) ? 'sel' : 'decl');
+        put('{');
+      } else if (t.v === '}') {
+        if (out.charAt(out.length - 1) === ';') out = out.slice(0, -1);
+        stack.pop();
+        put('}');
+      } else {
+        put(t.v);
+      }
+    }
+    return out;
+  }
+
+  function beautifyTokens(toks, indentStr) {
+    var lines = [], cur = '', stack = [], depth = 0;
+    function ctx() { return stack.length ? stack[stack.length - 1] : 'sel'; }
+    function pad() { return new Array(depth + 1).join(indentStr); }
+    function gap() {
+      var last = lines.length ? lines[lines.length - 1] : null;
+      if (last !== null && last !== '' && !/\{$/.test(last)) lines.push('');
+    }
+    function fmtStmt(s) {
+      s = s.trim();
+      if (!s || ctx() !== 'decl') return s;
+      var i = s.indexOf(':');
+      if (i < 0) return s;
+      var val = s.slice(i + 1).trim();
+      return s.slice(0, i).trim() + ':' + (val ? ' ' + val : '');
+    }
+    function term(s) {
+      return /\*\/$/.test(s) ? s : s + ';';
+    }
+    function fmtHeader(s) {
+      s = s.trim();
+      return /["']/.test(s) ? s : s.replace(/\s*,\s*/g, ', ');
+    }
+    for (var k = 0; k < toks.length; k++) {
+      var t = toks[k];
+      if (t.t === 'comment') {
+        if (cur.trim()) {
+          cur += ' ' + t.v + ' ';
+        } else {
+          if (ctx() === 'sel') gap();
+          lines.push(pad() + t.v);
+        }
+      } else if (t.t === 'ws') {
+        if (cur && cur.charAt(cur.length - 1) !== ' ') cur += ' ';
+      } else if (t.t !== 'ch') {
+        cur += t.v;
+      } else if (t.v === '{') {
+        var h = fmtHeader(cur);
+        cur = '';
+        gap();
+        lines.push(pad() + h + ' {');
+        stack.push(isContainer(h) ? 'sel' : 'decl');
+        depth++;
+      } else if (t.v === ';') {
+        var d = fmtStmt(cur);
+        cur = '';
+        if (d) lines.push(pad() + term(d));
+      } else if (t.v === '}') {
+        var d2 = fmtStmt(cur);
+        cur = '';
+        if (d2) lines.push(pad() + term(d2));
+        stack.pop();
+        depth = Math.max(0, depth - 1);
+        lines.push(pad() + '}');
+      } else {
+        cur += t.v;
+      }
+    }
+    var tail = fmtStmt(cur);
+    if (tail) lines.push(pad() + term(tail));
+    return lines.join('\n').trim();
+  }
+
+  function balanceError(toks) {
+    var open = 0, extra = 0, i;
+    for (i = 0; i < toks.length; i++) {
+      if (toks[i].t !== 'ch') continue;
+      if (toks[i].v === '{') open++;
+      else if (toks[i].v === '}') { if (open) open--; else extra++; }
+    }
+    if (open) return open + " unclosed '{' - check the braces.";
+    if (extra) return extra + " extra '}' - check the braces.";
+    return '';
+  }
+
+  function run(minify) {
+    var src = input.value;
+    if (!src.trim()) {
+      output.value = '';
+      updateStats('', '');
+      say('Paste some CSS first.', false);
+      return;
+    }
+    var toks = tokenize(src);
+    var result = minify ? minifyTokens(toks) : beautifyTokens(toks, indentString());
+    output.value = result;
+    updateStats(src, result);
+    var bal = balanceError(toks);
+    if (!result) say('Nothing left to output. The CSS may contain only comments.', false);
+    else if (bal) say('Done, but ' + bal, false);
+    else say(minify ? 'Minified.' : 'Beautified.', true);
+  }
+
+  document.getElementById('min').onclick = function () { run(true); };
+  document.getElementById('fmt').onclick = function () { run(false); };
+  document.getElementById('clear').onclick = function () {
+    input.value = '';
+    output.value = '';
+    updateStats('', '');
+    say('', true);
+    input.focus();
+  };
+  document.getElementById('copy').onclick = function () {
+    if (!output.value) { say('Nothing to copy yet. Minify or beautify first.', false); return; }
+    navigator.clipboard.writeText(output.value).then(
+      function () { say('Copied to clipboard.', true); },
+      function () { say('Copy failed. Select the Result text and copy it manually.', false); }
+    );
+  };
+})();
+</script>

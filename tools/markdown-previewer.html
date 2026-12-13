@@ -1,0 +1,308 @@
+<div class="tool">
+  <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:stretch">
+    <div style="flex:1 1 300px;min-width:0">
+      <label for="md">Markdown</label>
+      <textarea id="md" spellcheck="false" style="width:100%;min-height:360px;box-sizing:border-box" placeholder="# Hello&#10;&#10;Type **Markdown** here. The preview updates as you type."></textarea>
+    </div>
+    <div style="flex:1 1 300px;min-width:0">
+      <div style="font-weight:600;margin-bottom:6px">Preview</div>
+      <div id="preview" style="border:1px solid rgba(128,128,128,.5);border-radius:6px;padding:12px;min-height:360px;box-sizing:border-box;overflow-wrap:anywhere"></div>
+    </div>
+  </div>
+  <div class="row">
+    <button class="primary" id="copy-md">Copy Markdown</button>
+    <button id="copy-html">Copy HTML</button>
+    <button id="sample">Load sample</button>
+    <button id="clear">Clear</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the Markdown previewer</h2>
+<ol>
+  <li>Type or paste Markdown into the editor. The preview updates as you type.</li>
+  <li>Click <b>Load sample</b> to see the supported elements in one document.</li>
+  <li>Click <b>Copy Markdown</b> to copy your source text, or <b>Copy HTML</b> to copy the HTML that the preview is built from.</li>
+  <li>Click <b>Clear</b> to empty the editor and start again.</li>
+</ol>
+
+<h2>What the previewer supports</h2>
+<p>This tool reads a practical subset of Markdown, the lightweight syntax many people use for README files, notes and forum posts. It is not a complete implementation of every Markdown dialect. Headings use one to six hash signs. Text can be <strong>bold</strong> with double asterisks, <em>italic</em> with single asterisks or underscores, and struck through with double tildes. Inline code uses single backticks, and fenced code blocks between lines of three backticks appear as preformatted text without syntax highlighting. Blockquotes start with a greater-than sign. Bulleted lists use hyphens, asterisks or plus signs, numbered lists use a number followed by a period, and one level of nesting is supported. Each new line inside a paragraph becomes a line break, and three hyphens on a line by themselves draw a horizontal rule.</p>
+
+<h2>Why the preview is safe</h2>
+<p>Everything you type is treated as plain text first. Every ampersand, angle bracket and quotation mark is escaped before any formatting rule runs, so HTML tags you paste are displayed as text instead of being rendered, and scripts cannot run in the preview. Links become clickable only when they begin with http, https or mailto. Any other link, such as one that starts with a javascript scheme, is shown as the original text. The preview is filled with the generated, escaped output only, so raw input never reaches the page.</p>
+
+<h2>Tips and common pitfalls</h2>
+<ul>
+  <li>Leave a blank line between paragraphs. Without one, neighbouring lines are joined into a single paragraph.</li>
+  <li>Put a space after the hash signs in a heading, such as <code># Title</code>. Without the space the line stays as plain text.</li>
+  <li>Link labels are shown as plain text, so bold or italic markers inside a link label are not applied.</li>
+  <li>Documents are limited to 200,000 characters so the page stays responsive.</li>
+  <li>Check the result in the preview before you copy the HTML, because the HTML output matches exactly what the preview shows.</li>
+</ul>
+<p>Because this previewer runs in your browser, your drafts stay on your device. It is a quick way to check how a README, changelog or note will look before you publish it somewhere else.</p>
+</section>
+
+<script>
+(function () {
+  var MAX_CHARS = 200000;
+  var input = document.getElementById('md');
+  var preview = document.getElementById('preview');
+  var status = document.getElementById('status');
+  var lastHtml = '';
+
+  var SAMPLE = [
+    '# Markdown sample',
+    '',
+    'This paragraph has **bold**, *italic*, _underscore italic_ and ~~struck~~ text.',
+    'A second line in the same paragraph becomes a line break.',
+    '',
+    '## Code',
+    '',
+    'Inline code looks like `npm install` or `const x = 1;`.',
+    '',
+    '```',
+    'function greet(name) {',
+    '  return "Hello, " + name;',
+    '}',
+    '```',
+    '',
+    '## Lists',
+    '',
+    '- First item',
+    '- Second item',
+    '  - Nested item',
+    '  - Another nested item',
+    '- Third item',
+    '',
+    '1. Step one',
+    '2. Step two',
+    '   1. Sub step',
+    '3. Step three',
+    '',
+    '> Blockquotes start with a greater-than sign.',
+    '> They can span several lines.',
+    '',
+    '## Links and safety',
+    '',
+    'Email [the author](mailto:hello@example.com) or read [the guide](docs/guide), which stays plain text.',
+    '',
+    '<scr' + 'ipt>alert("this is shown as text")<\/scr' + 'ipt>',
+    '',
+    '---',
+    '',
+    'Done.'
+  ].join('\n');
+
+  function say(msg, ok) {
+    status.textContent = msg;
+    status.className = 'status ' + (ok ? 'ok' : 'err');
+  }
+
+  // Step 1 of every render: escape all HTML so typed text can never become markup.
+  function escapeHtml(text) {
+    return text.replace(/\u0000/g, '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  var SAFE_URL = /^(https?:\/\/|mailto:)\S+$/i;
+  var ITEM = /^(\s*)([-*+]|\d{1,9}\.)\s+(.*)$/;
+  var HEADING = /^(#{1,6})\s+(.*)$/;
+  var RULE = /^\s{0,3}-{3,}\s*$/;
+  var FENCE_OPEN = /^\s{0,3}```/;
+  var FENCE_CLOSE = /^\s{0,3}```\s*$/;
+  var QUOTE = /^\s{0,3}&gt;/;
+  var BLANK = /^\s*$/;
+
+  function isBlockStart(line) {
+    return FENCE_OPEN.test(line) || HEADING.test(line) || RULE.test(line) ||
+      QUOTE.test(line) || ITEM.test(line);
+  }
+
+  // Inline formatting works on already-escaped text. Code spans and links are
+  // held aside as placeholders so emphasis rules never touch their contents.
+  function inline(text) {
+    var held = [];
+    function hold(html) {
+      held.push(html);
+      return '\u0000' + (held.length - 1) + '\u0000';
+    }
+    function restore(s) {
+      return s.replace(/\u0000(\d+)\u0000/g, function (m, k) { return restore(held[k]); });
+    }
+
+    var s = text.replace(/`([^`]+)`/g, function (m, code) {
+      return hold('<code>' + code + '</code>');
+    });
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, label, url) {
+      if (!SAFE_URL.test(url)) return hold(m);
+      return hold('<a href="' + url + '" rel="noopener noreferrer">' + label + '</a>');
+    });
+    s = s.replace(/\*\*(\S(?:.*?\S)?)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/~~(\S(?:.*?\S)?)~~/g, '<del>$1</del>');
+    s = s.replace(/\*(\S(?:[^*]*?\S)?)\*/g, '<em>$1</em>');
+    s = s.replace(/_(\S(?:[^_]*?\S)?)_/g, function (m, t, off, str) {
+      var before = off > 0 ? str.charAt(off - 1) : '';
+      var after = str.charAt(off + m.length);
+      if (/[A-Za-z0-9]/.test(before) || /[A-Za-z0-9]/.test(after)) return m;
+      return '<em>' + t + '</em>';
+    });
+    return restore(s).replace(/\n/g, '<br>');
+  }
+
+  function parseList(lines, start) {
+    var first = ITEM.exec(lines[start]);
+    var topOl = /\d/.test(first[2]);
+    var startNum = topOl ? parseInt(first[2], 10) : 1;
+    var items = [];
+    var i = start;
+    while (i < lines.length) {
+      var line = lines[i];
+      var m = ITEM.exec(line);
+      if (m) {
+        var ol = /\d/.test(m[2]);
+        var nested = m[1].length >= 2 && items.length > 0;
+        if (!nested) {
+          if (ol !== topOl) break;
+          items.push({ text: m[3], sub: null });
+        } else {
+          var parent = items[items.length - 1];
+          if (!parent.sub) parent.sub = { ol: ol, items: [] };
+          parent.sub.items.push(m[3]);
+        }
+        i++;
+        continue;
+      }
+      if (BLANK.test(line) || isBlockStart(line)) break;
+      // Lazy continuation line: append to the previous item.
+      var last = items[items.length - 1];
+      if (last.sub) {
+        last.sub.items[last.sub.items.length - 1] += ' ' + line.trim();
+      } else {
+        last.text += ' ' + line.trim();
+      }
+      i++;
+    }
+
+    var tag = topOl ? 'ol' : 'ul';
+    var html = '<' + tag + (topOl && startNum > 1 ? ' start="' + startNum + '"' : '') + '>';
+    for (var k = 0; k < items.length; k++) {
+      var it = items[k];
+      html += '<li>' + inline(it.text);
+      if (it.sub) {
+        var subTag = it.sub.ol ? 'ol' : 'ul';
+        html += '<' + subTag + '>';
+        for (var j = 0; j < it.sub.items.length; j++) {
+          html += '<li>' + inline(it.sub.items[j]) + '</li>';
+        }
+        html += '</' + subTag + '>';
+      }
+      html += '</li>';
+    }
+    html += '</' + tag + '>';
+    return { html: html, next: i };
+  }
+
+  function blocks(lines) {
+    var out = [];
+    var i = 0;
+    while (i < lines.length) {
+      var line = lines[i];
+      var m;
+      if (BLANK.test(line)) { i++; continue; }
+
+      if (FENCE_OPEN.test(line)) {
+        var code = [];
+        i++;
+        while (i < lines.length && !FENCE_CLOSE.test(lines[i])) { code.push(lines[i]); i++; }
+        i++; // skip the closing fence, or move past the end
+        out.push('<pre><code>' + code.join('\n') + '</code></pre>');
+        continue;
+      }
+
+      m = HEADING.exec(line);
+      if (m) {
+        out.push('<h' + m[1].length + '>' + inline(m[2]) + '</h' + m[1].length + '>');
+        i++;
+        continue;
+      }
+
+      if (RULE.test(line)) { out.push('<hr>'); i++; continue; }
+
+      if (QUOTE.test(line)) {
+        var inner = [];
+        while (i < lines.length && QUOTE.test(lines[i])) {
+          inner.push(lines[i].replace(/^\s{0,3}&gt; ?/, ''));
+          i++;
+        }
+        out.push('<blockquote>' + blocks(inner) + '</blockquote>');
+        continue;
+      }
+
+      if (ITEM.test(line)) {
+        var list = parseList(lines, i);
+        out.push(list.html);
+        i = list.next;
+        continue;
+      }
+
+      var para = [line];
+      i++;
+      while (i < lines.length && !BLANK.test(lines[i]) && !isBlockStart(lines[i])) {
+        para.push(lines[i]);
+        i++;
+      }
+      out.push('<p>' + inline(para.join('\n')) + '</p>');
+    }
+    return out.join('\n');
+  }
+
+  function render(markdown) {
+    var text = markdown.replace(/\r\n?/g, '\n').replace(/\t/g, '    ');
+    return blocks(escapeHtml(text).split('\n'));
+  }
+
+  function update() {
+    var md = input.value;
+    if (md.length > MAX_CHARS) {
+      lastHtml = '';
+      preview.innerHTML = '';
+      say('Text is too long. The limit is 200,000 characters.', false);
+      return;
+    }
+    try {
+      lastHtml = render(md);
+      preview.innerHTML = lastHtml;
+      say(md.trim() ? 'Preview updated.' : 'Type or paste Markdown to see the preview here.', true);
+    } catch (err) {
+      lastHtml = '';
+      preview.innerHTML = '';
+      say('The text could not be rendered.', false);
+    }
+  }
+
+  function copy(text, doneMsg) {
+    if (!text) { say('Nothing to copy yet.', false); return; }
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      say('Clipboard access is not available here. Select the text and copy it manually.', false);
+      return;
+    }
+    navigator.clipboard.writeText(text).then(
+      function () { say(doneMsg, true); },
+      function () { say('Copy failed. Select the text and copy it manually.', false); }
+    );
+  }
+
+  input.addEventListener('input', update);
+  document.getElementById('copy-md').onclick = function () { copy(input.value, 'Markdown copied to clipboard.'); };
+  document.getElementById('copy-html').onclick = function () { copy(lastHtml, 'HTML copied to clipboard.'); };
+  document.getElementById('sample').onclick = function () { input.value = SAMPLE; update(); input.focus(); };
+  document.getElementById('clear').onclick = function () { input.value = ''; update(); input.focus(); };
+  update();
+})();
+</script>

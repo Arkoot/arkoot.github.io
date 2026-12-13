@@ -303,5 +303,181 @@
         "a": "Keep it short and descriptive, usually three to six words. Remove filler words such as a, the and of when they add nothing."
       }
     ]
+  },
+  {
+    "slug": "yaml-json-converter",
+    "name": "YAML to JSON Converter",
+    "title": "YAML to JSON Converter: Free Online Tool",
+    "description": "Convert YAML to JSON and JSON to YAML in your browser. Free, private and no sign-up. Your data is never uploaded.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "Does this converter support YAML anchors and aliases?",
+        "a": "No. Anchors (&name), aliases (*name) and tags (!tag) are not supported, and the converter stops with an error that names the line where it found one."
+      },
+      {
+        "q": "Is my YAML or JSON sent to a server?",
+        "a": "No. The parser and the serializer are JavaScript that runs in your browser tab, so the text you paste is never uploaded."
+      },
+      {
+        "q": "Why are some strings quoted in the YAML output?",
+        "a": "A string is quoted only when a plain value would be read as something else, such as a number, true, false, null, a date, or an empty string."
+      }
+    ]
+  },
+  {
+    "slug": "markdown-previewer",
+    "name": "Markdown Previewer",
+    "title": "Markdown Preview Online - Free Live Markdown Previewer",
+    "description": "Free online Markdown previewer that renders headings, lists, code and links as you type. Runs in your browser, nothing is uploaded or stored.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What Markdown syntax does this previewer support?",
+        "a": "It supports headings, bold, italic, strikethrough, inline and fenced code, blockquotes, one level of nested lists, links and horizontal rules. Each new line inside a paragraph becomes a line break."
+      },
+      {
+        "q": "Is my Markdown uploaded anywhere?",
+        "a": "No. The conversion runs entirely in your browser, and your text is not sent to a server or saved."
+      },
+      {
+        "q": "Why does a link show as plain text?",
+        "a": "For safety, only http, https and mailto links become clickable. Other links, such as javascript links or relative file paths, are shown as plain text."
+      }
+    ]
+  },
+  {
+    "slug": "cron-expression-explainer",
+    "name": "Cron Expression Explainer",
+    "title": "Cron Expression Explainer - Plain English & Next Runs",
+    "description": "Cron expression explainer, free and private: paste a 5-field cron expression for a plain-English reading and its next 5 run times, in your browser.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What do the five cron fields mean?",
+        "a": "The fields are minute, hour, day of month, month and day of week, in that order. Each one accepts a star, a number, a range, a step or a comma-separated list."
+      },
+      {
+        "q": "Why does my cron job run on days I did not expect?",
+        "a": "When both day of month and day of week are restricted, standard cron runs the job if either field matches. Setting one of the two fields to a star makes the other field decide the day."
+      },
+      {
+        "q": "Are the next run times shown in my time zone?",
+        "a": "Yes, the next runs are calculated in your browser's local time zone. A server that runs the job may use a different time zone, so check its settings."
+      }
+    ]
+  },
+  {
+    "slug": "string-escape-unescape",
+    "name": "String Escape & Unescape",
+    "title": "JSON String Escape and Unescape Online Tool",
+    "description": "Escape and unescape strings for JSON, JavaScript, CSV, SQL and regex right in your browser. Free, private and no sign-up needed.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is the difference between JSON escape and JavaScript escape?",
+        "a": "JSON escaping follows the JSON string rules, so the result can sit inside a JSON document. JavaScript escaping also escapes single quotes and can write non-ASCII characters as \\uXXXX sequences."
+      },
+      {
+        "q": "When does a CSV field need double quotes?",
+        "a": "A CSV field needs double quotes when it contains a comma, a double quote or a line break. Any double quote inside the value is doubled."
+      },
+      {
+        "q": "Does this tool send my text to a server?",
+        "a": "No. Escaping and unescaping run entirely in your browser, and nothing you paste is uploaded."
+      }
+    ]
+  },
+  {
+    "slug": "css-minifier",
+    "name": "CSS Minifier & Beautifier",
+    "title": "CSS Minifier Online: Minify and Beautify CSS Free",
+    "description": "Free css minifier online. Strip comments and whitespace, or beautify CSS with your choice of indent. Runs in your browser; nothing is uploaded.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "Does minifying CSS change how a page looks?",
+        "a": "A correct minifier keeps the rules and values the same, so the page renders the same. This tool removes comments and whitespace that the browser ignores, and copies strings and url() contents unchanged."
+      },
+      {
+        "q": "Is my CSS uploaded anywhere?",
+        "a": "No. The minifier and beautifier run entirely in your browser, so the CSS you paste never leaves your computer."
+      },
+      {
+        "q": "What is the difference between minifying and beautifying?",
+        "a": "Minifying removes everything the browser does not need to make the file smaller. Beautifying adds line breaks and indentation so people can read the file more easily."
+      }
+    ]
+  },
+  {
+    "slug": "json-to-typescript",
+    "name": "JSON to TypeScript Interface",
+    "title": "JSON to TypeScript Interface Generator (Free)",
+    "description": "Paste JSON and generate TypeScript interfaces or types instantly. Free and private: everything runs in your browser.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "How do I convert JSON to TypeScript?",
+        "a": "Paste your JSON into the box and the TypeScript interfaces appear below as you type. Pick interface or type, then copy the result into your project."
+      },
+      {
+        "q": "How are arrays of objects handled?",
+        "a": "The shapes of all items are merged into one type. Keys that are missing from some items are marked optional with a question mark."
+      },
+      {
+        "q": "Is my JSON uploaded anywhere?",
+        "a": "No. The conversion runs entirely in your browser, so the JSON never leaves your computer."
+      }
+    ]
+  },
+  {
+    "slug": "http-status-codes",
+    "name": "HTTP Status Codes Reference",
+    "title": "HTTP Status Codes Reference: Searchable List",
+    "description": "Searchable HTTP status codes reference with meanings and when to use each one. Filter 1xx to 5xx and copy any code. Free, private, runs in your browser.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "What is the difference between 401 and 403?",
+        "a": "401 Unauthorized means the request has no valid credentials, so logging in or sending a valid token may fix it. 403 Forbidden means the server knows who you are but you are not allowed to access the resource."
+      },
+      {
+        "q": "What is the difference between a 301 and a 302 redirect?",
+        "a": "A 301 is a permanent redirect, so clients and search engines should switch to the new URL. A 302 is temporary, so the original URL remains the right one to use later."
+      },
+      {
+        "q": "Does this status code tool send my data anywhere?",
+        "a": "No. The list is built into the page and the search, filter and copy features all run in your browser, so nothing is uploaded."
+      }
+    ]
+  },
+  {
+    "slug": "sql-formatter",
+    "name": "SQL Formatter",
+    "title": "SQL Formatter Online: Beautify & Minify SQL",
+    "description": "Free online SQL formatter to beautify or minify queries. Keeps strings and comments exact, uppercases keywords, and runs privately in your browser.",
+    "category": "Developer",
+    "added": "2026-12-13",
+    "faq": [
+      {
+        "q": "Does the SQL formatter change my query results?",
+        "a": "No. It only changes whitespace, line breaks and, when the option is ticked, the case of SQL keywords. String literals, quoted identifiers and comments are left exactly as written."
+      },
+      {
+        "q": "What is the difference between beautify and minify?",
+        "a": "Beautify puts each clause, join, condition and select column on its own indented line so the query is easy to read. Minify removes comments and collapses the query onto a single line."
+      },
+      {
+        "q": "Is my SQL sent to a server?",
+        "a": "No. The formatter runs entirely in your browser, and nothing you paste is uploaded."
+      }
+    ]
   }
 ]

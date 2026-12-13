@@ -1,0 +1,234 @@
+<div class="tool">
+  <label for="in">Paste your JSON</label>
+  <textarea id="in" spellcheck="false" placeholder='{"id": 1, "name": "Ada", "tags": ["admin", "beta"]}'></textarea>
+  <div class="row">
+    <label for="root">Root name</label>
+    <input type="text" id="root" value="Root" size="12">
+    <label for="mode">Output</label>
+    <select id="mode"><option value="interface">interface</option><option value="type">type</option></select>
+    <label><input type="checkbox" id="exp"> export</label>
+    <label><input type="checkbox" id="opt"> all optional</label>
+    <label><input type="checkbox" id="ro"> readonly</label>
+  </div>
+  <div class="row">
+    <button class="primary" id="gen">Generate</button>
+    <button id="sample">Load sample</button>
+    <button id="copy">Copy</button>
+    <button id="clear">Clear</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <label for="out">TypeScript output</label>
+  <textarea id="out" spellcheck="false" readonly placeholder="TypeScript types appear here."></textarea>
+</div>
+
+<section class="content">
+<h2>How to use the JSON to TypeScript converter</h2>
+<ol>
+  <li>Paste a JSON sample into the top box. The output updates as you type, or click <b>Generate</b>.</li>
+  <li>Set the <b>Root name</b> to the name you want for the top-level type. It defaults to <code>Root</code>.</li>
+  <li>Choose <b>interface</b> or <b>type</b> as the declaration style.</li>
+  <li>Tick <b>export</b> if the types will be imported elsewhere, <b>all optional</b> if every property may be missing, or <b>readonly</b> if the data should not be changed.</li>
+  <li>Click <b>Copy</b> to put the TypeScript on your clipboard, or <b>Load sample</b> to see an example first.</li>
+</ol>
+
+<h2>What the converter does</h2>
+<p>JSON has no type names, so this tool infers them from the values in your sample. Strings become <code>string</code>, all numbers become <code>number</code>, booleans become <code>boolean</code>, and <code>null</code> stays <code>null</code>. Each nested object becomes its own named type. The name comes from the key in PascalCase, so an object under <code>address</code> becomes <code>Address</code>.</p>
+<p>When a key holds an array of objects, the tool reads every item and merges their shapes into one type. A key that appears in only some items is marked optional with a question mark. An array of mixed primitives becomes a union array such as <code>(string | number)[]</code>, and an empty array becomes <code>unknown[]</code> because there is nothing to learn from it. Keys that are not valid identifiers, such as <code>user-id</code>, are wrapped in quotes so the output still compiles.</p>
+
+<h2>Common uses and examples</h2>
+<p>Developers often paste an API response to get a starting point for the types that a front end or Node.js service needs. A typical case is a list endpoint that returns <code>{"users": [...]}</code>. The converter produces a <code>Root</code> interface with a <code>users</code> property typed as <code>User[]</code>, and a separate <code>User</code> interface describing each item. You can then rename the types and tighten them by hand.</p>
+<p>The same approach works for configuration files, webhook payloads and log records. Paste one representative example, generate the types, and keep them next to the code that reads the data.</p>
+
+<h2>Tips and pitfalls</h2>
+<ul>
+  <li>The types are inferred from the sample you paste, so a field that is absent from the sample will not appear. Use a sample that includes every field you expect, or check the API documentation.</li>
+  <li>TypeScript cannot tell an integer from a float in JSON, so every number is typed as <code>number</code>.</li>
+  <li>Dates arrive as strings in JSON. The output uses <code>string</code>, and you can change it to <code>Date</code> in your code if you convert the value after parsing.</li>
+  <li>Use <b>all optional</b> when you are only partly sure what the data contains, then remove the question marks as you confirm each field.</li>
+</ul>
+<p>Everything runs in your browser. The JSON you paste is never uploaded, so it is safe to use with private API responses and internal data.</p>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in');
+  var out = document.getElementById('out');
+  var status = document.getElementById('status');
+  var rootInput = document.getElementById('root');
+  var modeSel = document.getElementById('mode');
+  var expChk = document.getElementById('exp');
+  var optChk = document.getElementById('opt');
+  var roChk = document.getElementById('ro');
+  var SAMPLE = '{"id": 1, "name": "Ada Lovelace", "email": "ada@example.com", "isActive": true, "address": {"street": "12 Main St", "zip": "02139"}, "tags": ["admin", "beta"], "scores": [9, 7.5], "mixed": [1, "two", null], "lastLogin": null, "users": [{"id": 2, "name": "Lin", "nickname": "L"}, {"id": 3, "name": "Sam"}], "user-id": 10, "empty": []}';
+  var IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+
+  function say(msg, kind) {
+    status.textContent = msg;
+    status.className = kind ? 'status ' + kind : 'status';
+  }
+
+  function describeError(e, text) {
+    var msg = String(e && e.message ? e.message : e);
+    if (/line \d+ column \d+/i.test(msg)) return msg.replace(/ in JSON at position \d+/i, '');
+    var m = /position (\d+)/i.exec(msg);
+    if (!m) return msg;
+    var before = text.slice(0, +m[1]).split('\n');
+    return msg.replace(/ in JSON at position \d+.*$/i, '') + ' (line ' + before.length + ', column ' + (before[before.length - 1].length + 1) + ')';
+  }
+
+  function keyText(k) {
+    return IDENT.test(k) ? k : JSON.stringify(k);
+  }
+
+  function pascal(s) {
+    var parts = String(s).replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(/[^A-Za-z0-9]+/).filter(Boolean);
+    var name = parts.map(function (p) { return p.charAt(0).toUpperCase() + p.slice(1); }).join('');
+    if (!name) name = 'Item';
+    if (/^[0-9]/.test(name)) name = 'T' + name;
+    return name;
+  }
+
+  function singular(w) {
+    if (/ies$/i.test(w) && w.length > 3) return w.slice(0, -3) + 'y';
+    if (/(ss|us|is)$/i.test(w)) return w;
+    if (/(ss|x|ch|sh)es$/i.test(w)) return w.slice(0, -2);
+    if (/s$/i.test(w) && w.length > 1) return w.slice(0, -1);
+    return w;
+  }
+
+  function elementHint(h) {
+    var s = singular(h);
+    return s === h ? h + 'Item' : s;
+  }
+
+  function generate(data, opts) {
+    var used = new Set();
+    var entries = [];
+
+    function unique(base) {
+      var n = base, i = 2;
+      while (used.has(n)) { n = base + i; i++; }
+      used.add(n);
+      return n;
+    }
+
+    function objectType(objs, hint) {
+      var name = unique(pascal(hint));
+      var entry = { name: name, alias: null, props: [] };
+      entries.push(entry);
+      var keys = [];
+      var groups = new Map();
+      objs.forEach(function (o) {
+        Object.keys(o).forEach(function (k) {
+          if (!groups.has(k)) { groups.set(k, []); keys.push(k); }
+          groups.get(k).push(o[k]);
+        });
+      });
+      entry.props = keys.map(function (k) {
+        var vals = groups.get(k);
+        var optional = opts.optional || vals.length < objs.length;
+        return '  ' + (opts.readonly ? 'readonly ' : '') + keyText(k) + (optional ? '?' : '') + ': ' + valueType(vals, k) + ';';
+      });
+      return name;
+    }
+
+    function valueType(values, hint) {
+      var hasStr = false, hasNum = false, hasBool = false, hasNull = false, hasArr = false;
+      var objs = [], elems = [];
+      values.forEach(function (v) {
+        if (v === null) hasNull = true;
+        else if (Array.isArray(v)) { hasArr = true; v.forEach(function (x) { elems.push(x); }); }
+        else if (typeof v === 'object') objs.push(v);
+        else if (typeof v === 'string') hasStr = true;
+        else if (typeof v === 'number') hasNum = true;
+        else if (typeof v === 'boolean') hasBool = true;
+      });
+      var parts = [];
+      if (hasStr) parts.push('string');
+      if (hasNum) parts.push('number');
+      if (hasBool) parts.push('boolean');
+      if (objs.length) parts.push(objectType(objs, hint));
+      if (hasArr) {
+        if (!elems.length) {
+          parts.push('unknown[]');
+        } else {
+          var et = valueType(elems, elementHint(hint));
+          parts.push((et.indexOf(' | ') >= 0 ? '(' + et + ')' : et) + '[]');
+        }
+      }
+      if (hasNull) parts.push('null');
+      return parts.join(' | ');
+    }
+
+    var rootName = opts.rootName;
+    if (data !== null && typeof data === 'object' && !Array.isArray(data)) {
+      objectType([data], rootName);
+    } else {
+      var aliasName = unique(pascal(rootName));
+      var t = valueType([data], rootName);
+      entries.unshift({ name: aliasName, alias: t, props: [] });
+    }
+
+    var exp = opts.exported ? 'export ' : '';
+    var code = entries.map(function (e) {
+      if (e.alias !== null) return exp + 'type ' + e.name + ' = ' + e.alias + ';';
+      var body = e.props.length ? '\n' + e.props.join('\n') + '\n' : '';
+      if (opts.mode === 'type') return exp + 'type ' + e.name + ' = {' + body + '};';
+      return exp + 'interface ' + e.name + ' {' + body + '}';
+    }).join('\n\n');
+    return { code: code, count: entries.length };
+  }
+
+  function run() {
+    var text = input.value;
+    if (!text.trim()) {
+      out.value = '';
+      say('Paste some JSON above to get TypeScript types.', '');
+      return;
+    }
+    var data;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      out.value = '';
+      say('Invalid JSON: ' + describeError(e, text), 'err');
+      return;
+    }
+    var opts = {
+      rootName: (rootInput.value || '').trim() || 'Root',
+      mode: modeSel.value,
+      exported: expChk.checked,
+      optional: optChk.checked,
+      readonly: roChk.checked
+    };
+    var result = generate(data, opts);
+    out.value = result.code;
+    say('Generated ' + result.count + ' type' + (result.count === 1 ? '' : 's') + '.', 'ok');
+  }
+
+  input.addEventListener('input', run);
+  rootInput.addEventListener('input', run);
+  modeSel.addEventListener('change', run);
+  expChk.addEventListener('change', run);
+  optChk.addEventListener('change', run);
+  roChk.addEventListener('change', run);
+  document.getElementById('gen').onclick = run;
+  document.getElementById('sample').onclick = function () {
+    input.value = SAMPLE;
+    run();
+  };
+  document.getElementById('clear').onclick = function () {
+    input.value = '';
+    out.value = '';
+    say('', '');
+    input.focus();
+  };
+  document.getElementById('copy').onclick = function () {
+    if (!out.value) { say('Nothing to copy yet.', 'err'); return; }
+    navigator.clipboard.writeText(out.value).then(
+      function () { say('Copied to clipboard.', 'ok'); },
+      function () { say('Could not access the clipboard. Select the output and copy it by hand.', 'err'); }
+    );
+  };
+})();
+</script>

@@ -1,0 +1,327 @@
+<div class="tool">
+  <div class="row">
+    <label for="expr">Cron expression</label>
+    <input type="text" id="expr" placeholder="0 9 * * 1-5" spellcheck="false" autocomplete="off" style="max-width:300px;font-family:monospace">
+    <select id="preset" aria-label="Choose a preset schedule">
+      <option value="">Presets...</option>
+      <option value="* * * * *">Every minute</option>
+      <option value="*/5 * * * *">Every 5 minutes</option>
+      <option value="*/15 * * * *">Every 15 minutes</option>
+      <option value="0 * * * *">Hourly (minute 0)</option>
+      <option value="0 */2 * * *">Every 2 hours</option>
+      <option value="0 0 * * *">Daily at midnight</option>
+      <option value="0 9 * * *">Daily at 09:00</option>
+      <option value="0 9 * * 1-5">Weekdays at 09:00</option>
+      <option value="0 10 * * 0,6">Weekends at 10:00</option>
+      <option value="30 8 * * MON">Mondays at 08:30</option>
+      <option value="0 0 1 * *">First of every month at midnight</option>
+      <option value="0 0 1 JAN,APR,JUL,OCT *">First day of each quarter at midnight</option>
+      <option value="@yearly">Yearly (@yearly)</option>
+    </select>
+  </div>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+
+  <h3>Plain-English meaning</h3>
+  <p id="explain" style="font-size:1.1em"></p>
+  <p><small>Standard cron OR rule: if both day of month and day of week are restricted, the job runs when either one matches.</small></p>
+
+  <h3>Next 5 run times</h3>
+  <ol id="runs"></ol>
+  <p><small id="zone"></small></p>
+
+  <h3>The five fields</h3>
+  <table>
+    <thead>
+      <tr><th>Position</th><th>Field</th><th>Allowed values</th><th>Special characters</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td>Minute</td><td>0-59</td><td>* , - /</td></tr>
+      <tr><td>2</td><td>Hour</td><td>0-23</td><td>* , - /</td></tr>
+      <tr><td>3</td><td>Day of month</td><td>1-31</td><td>* , - /</td></tr>
+      <tr><td>4</td><td>Month</td><td>1-12 or JAN-DEC</td><td>* , - /</td></tr>
+      <tr><td>5</td><td>Day of week</td><td>0-7 or SUN-SAT (0 and 7 are Sunday)</td><td>* , - /</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<section class="content">
+<h2>How to use this cron expression explainer</h2>
+<ol>
+  <li>Type or paste a five-field cron expression into the box, for example <code>0 9 * * 1-5</code>. You can also choose a schedule from the presets menu.</li>
+  <li>Read the plain-English meaning underneath. It updates as you type. If a field is wrong, the status line names that field and explains the problem, for example a value outside its range or an unknown day name.</li>
+  <li>Check the <b>Next 5 run times</b> list. It is calculated from the current moment in your browser's local time zone and shows each run with its weekday and date.</li>
+  <li>Everything runs in your browser. Nothing you type is sent anywhere.</li>
+</ol>
+
+<h2>What a cron expression means</h2>
+<p>A standard cron expression has five fields separated by spaces, in this order: minute, hour, day of month, month and day of week. Each field accepts a single number, a star meaning every allowed value, a step such as <code>*/15</code>, a range such as <code>1-5</code>, a range with a step such as <code>9-17/2</code>, and a comma-separated list such as <code>0,30</code>. Months can be written as JAN to DEC and days as SUN to SAT. Day of week 0 and 7 both mean Sunday.</p>
+<p>Five shortcuts are also supported: <code>@hourly</code>, <code>@daily</code>, <code>@weekly</code>, <code>@monthly</code> and <code>@yearly</code>. Each one is the same as a fixed five-field expression, and the explainer shows which one it stands for.</p>
+<p>When both day of month and day of week are restricted, standard cron uses OR logic: the job runs when the day matches either field. For example, <code>0 0 1 * 1</code> runs at midnight on the first day of every month and also on every Monday. If either of those two fields begins with a star, the two fields are combined with AND instead, so the other field decides which days run.</p>
+
+<h2>Common cron examples</h2>
+<ul>
+  <li><code>*/5 * * * *</code> runs every five minutes.</li>
+  <li><code>0 */2 * * *</code> runs at the top of every second hour.</li>
+  <li><code>0 9 * * 1-5</code> runs at 09:00 from Monday through Friday.</li>
+  <li><code>30 8 * * MON</code> runs at 08:30 every Monday.</li>
+  <li><code>0 0 1 JAN,APR,JUL,OCT *</code> runs at midnight on the first day of each quarter.</li>
+</ul>
+<p>Reading an expression field by field is the easiest way to check it. Start with the minute and hour, then add the day rules, and then compare the run times in the list with what you intended.</p>
+
+<h2>Tips and common pitfalls</h2>
+<ul>
+  <li>Standard cron has no seconds field, so the smallest interval is one minute.</li>
+  <li>The run times on this page use your browser's time zone. A server that runs the job may use UTC or another zone, so check its settings before you rely on a time.</li>
+  <li>Daylight saving time changes can skip or repeat a run. The exact behaviour depends on the scheduler that runs the job.</li>
+  <li>Extensions from other systems, such as @reboot, seconds fields, question marks and L, are not supported here.</li>
+  <li>The next-run search looks up to four years ahead. A schedule that never matches, such as February 30, shows a message instead of times.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  var MONTH_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  var DAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MACROS = { '@hourly': '0 * * * *', '@daily': '0 0 * * *', '@weekly': '0 0 * * 0', '@monthly': '0 0 1 * *', '@yearly': '0 0 1 1 *' };
+  var FIELDS = [
+    { key: 'min', title: 'Minute', min: 0, max: 59, span: 60 },
+    { key: 'hr', title: 'Hour', min: 0, max: 23, span: 24 },
+    { key: 'dom', title: 'Day of month', min: 1, max: 31, span: 31 },
+    { key: 'mon', title: 'Month', min: 1, max: 12, span: 12, names: MONTHS, nameBase: 1 },
+    { key: 'dow', title: 'Day of week', min: 0, max: 7, span: 7, names: DAYS, nameBase: 0 }
+  ];
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function hhmm(h, m) { return pad(h) + ':' + pad(m); }
+  function fail(f, part, msg) { throw new Error(f.title + ' field ("' + part + '"): ' + msg + '.'); }
+  function notNumber(f) { return 'is not a number' + (f.names ? ' or a name such as ' + f.names[0] : ''); }
+
+  function valueOf(tok, f) {
+    var i;
+    if (/^\d+$/.test(tok)) return parseInt(tok, 10);
+    if (f.names) { i = f.names.indexOf(tok.toUpperCase()); if (i >= 0) return i + f.nameBase; }
+    return NaN;
+  }
+
+  function parseField(text, f) {
+    var set = {}, parts = text.split(','), p, part, seg, base, step, lo, hi, ab, v, vals = [], k;
+    for (p = 0; p < parts.length; p++) {
+      part = parts[p];
+      if (part === '') fail(f, text, 'empty list item');
+      seg = part.split('/');
+      if (seg.length > 2) fail(f, part, 'too many "/" characters');
+      step = 1;
+      if (seg.length === 2) {
+        if (!/^\d+$/.test(seg[1]) || parseInt(seg[1], 10) < 1) fail(f, part, 'step must be a whole number of 1 or more');
+        step = parseInt(seg[1], 10);
+      }
+      base = seg[0];
+      if (base === '*') {
+        lo = f.min; hi = f.max;
+      } else if (base.indexOf('-') >= 0) {
+        ab = base.split('-');
+        if (ab.length !== 2) fail(f, part, 'a range must look like start-end');
+        lo = valueOf(ab[0], f); hi = valueOf(ab[1], f);
+        if (isNaN(lo)) fail(f, ab[0], notNumber(f));
+        if (isNaN(hi)) fail(f, ab[1], notNumber(f));
+        if (lo > hi) fail(f, part, 'range start is greater than range end');
+      } else {
+        lo = valueOf(base, f);
+        if (isNaN(lo)) fail(f, base, notNumber(f));
+        hi = seg.length === 2 ? f.max : lo;
+      }
+      if (lo < f.min || lo > f.max) fail(f, part, 'value ' + lo + ' is out of range ' + f.min + '-' + f.max);
+      if (hi < f.min || hi > f.max) fail(f, part, 'value ' + hi + ' is out of range ' + f.min + '-' + f.max);
+      for (v = lo; v <= hi; v += step) set[v] = true;
+    }
+    if (f.key === 'dow' && set[7]) { set[0] = true; delete set[7]; }
+    for (k = f.min; k <= f.max; k++) if (set[k]) vals.push(k);
+    return { vals: vals, set: set, star: text.charAt(0) === '*', all: vals.length === f.span };
+  }
+
+  function parseExpression(raw) {
+    var s = raw.trim().replace(/\s+/g, ' '), macro = null, tok, res = {}, i;
+    if (s.charAt(0) === '@') {
+      macro = s.toLowerCase();
+      if (!MACROS[macro]) throw new Error('Unknown shortcut "' + s + '". Use @hourly, @daily, @weekly, @monthly or @yearly.');
+      s = MACROS[macro];
+    }
+    tok = s.split(' ');
+    if (tok.length !== 5) throw new Error('Expected 5 fields (minute hour day-of-month month day-of-week) but found ' + tok.length + '.');
+    for (i = 0; i < 5; i++) res[FIELDS[i].key] = parseField(tok[i], FIELDS[i]);
+    res.macro = macro;
+    return res;
+  }
+
+  function ordinal(n) {
+    var s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  }
+  function listJoin(parts) {
+    if (parts.length < 2) return parts.join('');
+    return parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
+  }
+  function joinNames(vals, fn) {
+    var parts = [], i = 0, j, k;
+    while (i < vals.length) {
+      j = i;
+      while (j + 1 < vals.length && vals[j + 1] === vals[j] + 1) j++;
+      if (j - i >= 2) parts.push(fn(vals[i]) + ' through ' + fn(vals[j]));
+      else for (k = i; k <= j; k++) parts.push(fn(vals[k]));
+      i = j + 1;
+    }
+    return listJoin(parts);
+  }
+  function progression(vals) {
+    var d, i;
+    if (vals.length < 2) return 0;
+    d = vals[1] - vals[0];
+    for (i = 2; i < vals.length; i++) if (vals[i] - vals[i - 1] !== d) return 0;
+    return d;
+  }
+  function everyWord(d, unit) { return d === 1 ? 'every ' + unit : 'every ' + d + ' ' + unit + 's'; }
+  function stepText(vals, max, unit, label) {
+    var d = progression(vals), a = vals[0], b = vals[vals.length - 1];
+    if (!d) return null;
+    if (b + d > max) return everyWord(d, unit) + (a > 0 ? ' starting at ' + label(a) : '');
+    return everyWord(d, unit) + ' from ' + label(a) + ' through ' + label(b);
+  }
+
+  function timeClause(res) {
+    var mi = res.min, hr = res.hr, mv = mi.vals, hv = hr.vals, md, hs, st, minPart, hrPart;
+    var minLabel = function (v) { return 'minute ' + v; };
+    var hourLabel = function (v) { return hhmm(v, 0); };
+    if (hr.all) {
+      if (mi.all) return { text: 'every minute', daily: false };
+      if (mv.length === 1) return { text: 'at minute ' + mv[0] + ' past every hour', daily: false };
+      st = stepText(mv, 59, 'minute', minLabel);
+      if (st) return { text: st, daily: false };
+      return { text: 'at minutes ' + listJoin(mv.map(String)) + ' past every hour', daily: false };
+    }
+    if (mi.all) {
+      if (hv.length === 1) return { text: 'every minute from ' + hhmm(hv[0], 0) + ' through ' + hhmm(hv[0], 59), daily: false };
+      return { text: 'every minute during hours ' + listJoin(hv.map(String)), daily: false };
+    }
+    if (mv.length === 1 && hv.length === 1) return { text: 'at ' + hhmm(hv[0], mv[0]), daily: true };
+    if (mv.length === 1 && hv.length <= 6) {
+      return { text: 'at ' + listJoin(hv.map(function (h) { return hhmm(h, mv[0]); })), daily: true };
+    }
+    md = progression(mv);
+    if (md && hv.length === 1 && mv[0] === 0 && mv[mv.length - 1] + md > 59) {
+      return { text: everyWord(md, 'minute') + ' from ' + hhmm(hv[0], 0) + ' through ' + hhmm(hv[0], 59), daily: false };
+    }
+    minPart = mv.length === 1 ? 'minute ' + mv[0] : 'minutes ' + listJoin(mv.map(String));
+    hs = progression(hv) ? stepText(hv, 23, 'hour', hourLabel) : null;
+    if (hs) hrPart = hs;
+    else if (hv.length === 1) hrPart = 'hour ' + hv[0];
+    else hrPart = 'hours ' + listJoin(hv.map(String));
+    return { text: 'at ' + minPart + ' past ' + hrPart, daily: false };
+  }
+
+  function dayClause(res) {
+    var dom = res.dom, dow = res.dow, dT, wT, parts;
+    dT = dom.all ? '' : 'the ' + joinNames(dom.vals, ordinal) + ' of the month';
+    wT = dow.all ? '' : joinNames(dow.vals, function (v) { return DAY_LONG[v]; });
+    if (!dom.star && !dow.star) {
+      return 'on ' + (dT || 'every day of the month') + ' OR on ' + (wT || 'every day of the week') + ' (either day rule matches)';
+    }
+    parts = [];
+    if (wT) parts.push(wT);
+    if (dT) parts.push(dT);
+    return parts.length ? 'on ' + parts.join(' and ') : '';
+  }
+
+  function describe(res) {
+    var t = timeClause(res), dayC = dayClause(res), monC, s;
+    monC = res.mon.all ? '' : 'in ' + joinNames(res.mon.vals, function (v) { return MONTH_LONG[v - 1]; });
+    s = t.text;
+    if (dayC) s += ' ' + dayC;
+    if (monC) s += ' ' + monC;
+    if (t.daily && !dayC && !monC) s += ' every day';
+    s = s.charAt(0).toUpperCase() + s.slice(1);
+    if (res.macro) s = 'Shortcut ' + res.macro + ' means ' + MACROS[res.macro] + '. ' + s + '.';
+    return s;
+  }
+
+  function dayOk(res, d) {
+    var domOk = !!res.dom.set[d.getDate()], dowOk = !!res.dow.set[d.getDay()];
+    if (!res.dom.star && !res.dow.star) return domOk || dowOk;
+    return domOk && dowOk;
+  }
+
+  function nextRuns(res, count) {
+    var now = new Date(), out = [], limit, d;
+    d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes() + 1, 0, 0);
+    limit = new Date(now.getFullYear() + 4, now.getMonth(), now.getDate()).getTime();
+    while (d.getTime() < limit && out.length < count) {
+      if (!res.mon.set[d.getMonth() + 1]) {
+        d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+      } else if (!dayOk(res, d)) {
+        d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+      } else if (!res.hr.set[d.getHours()]) {
+        d = new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours() + 1, 0, 0, 0);
+      } else if (!res.min.set[d.getMinutes()]) {
+        d = new Date(d.getTime() + 60000);
+      } else {
+        out.push(d);
+        d = new Date(d.getTime() + 60000);
+      }
+    }
+    return out;
+  }
+
+  function fmtRun(d) {
+    try {
+      return d.toLocaleString(undefined, { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    } catch (e) {
+      return d.toString();
+    }
+  }
+
+  function update() {
+    var raw = $('expr').value, st = $('status'), ex = $('explain'), list = $('runs'), res, runs, tz = '';
+    list.textContent = '';
+    if (!raw.trim()) {
+      st.className = 'status';
+      st.textContent = 'Type a cron expression such as 0 9 * * 1-5, or pick a preset.';
+      ex.textContent = '';
+      return;
+    }
+    try {
+      res = parseExpression(raw);
+    } catch (e) {
+      st.className = 'status err';
+      st.textContent = e.message;
+      ex.textContent = '';
+      return;
+    }
+    st.className = 'status ok';
+    st.textContent = 'Valid expression.';
+    ex.textContent = describe(res);
+    runs = nextRuns(res, 5);
+    if (!runs.length) {
+      var li = document.createElement('li');
+      li.textContent = 'No matching time in the next 4 years. The day and month fields may describe a date that never occurs, such as February 30.';
+      list.appendChild(li);
+    }
+    runs.forEach(function (d) {
+      var item = document.createElement('li');
+      item.textContent = fmtRun(d);
+      list.appendChild(item);
+    });
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { tz = ''; }
+    $('zone').textContent = 'Times use your local time zone' + (tz ? ' (' + tz + ')' : '') + '.';
+  }
+
+  $('expr').addEventListener('input', update);
+  $('preset').addEventListener('change', function () {
+    if (this.value) $('expr').value = this.value;
+    update();
+  });
+  $('expr').value = '0 9 * * 1-5';
+  update();
+})();
+</script>

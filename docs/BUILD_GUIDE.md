@@ -56,3 +56,14 @@ Use the exact title, description, category and faq from the spec. Valid JSON onl
 - Output updates live when it is cheap (use `input` events), otherwise via a button.
 - Text is plain and helpful; no hype, no made-up statistics.
 - `python scripts/validate_util.py <slug>` must print PASS.
+
+## When the brief is short
+Some briefs give only slug, name, category, target keyword, a one-line hint and a few logic notes. Then YOU write the SEO fields, following these limits (`validate_util.py` enforces them):
+- `title`: at most 60 characters, contains the target keyword, reads naturally.
+- `description`: 70-160 characters, says what it does and that it is free/private/in-browser.
+- `faq`: 3 questions people really search for, answers of 1-2 plain sentences.
+- Fragment prose: 4 `<h2>` sections (how to use, what it is / how it works, common uses or examples, tips or pitfalls), 250+ words total, accurate and specific.
+Be accurate. If you are unsure about a technical fact, leave it out rather than guess.
+
+## Pitfall: never write a literal `</script>` inside your JavaScript
+HTML ends the script block at the first `</script>` it sees, even inside a string. Write `'<\/script>'` or `'<scr' + 'ipt>'` instead, and the same for `<script>` in sample text. (A previous builder broke a whole util this way.)

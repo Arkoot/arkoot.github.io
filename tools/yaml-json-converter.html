@@ -1,0 +1,528 @@
+<div class="tool">
+  <label for="in">YAML or JSON input</label>
+  <textarea id="in" spellcheck="false" placeholder="name: Ada&#10;tags:&#10;  - math&#10;  - art"></textarea>
+  <div class="row">
+    <button class="primary" id="toJson">YAML to JSON</button>
+    <button id="toYaml">JSON to YAML</button>
+  </div>
+  <label for="out">Output</label>
+  <textarea id="out" readonly spellcheck="false"></textarea>
+  <div class="row"><button id="copy">Copy output</button></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the YAML to JSON converter</h2>
+<ol>
+  <li>Paste YAML into the input box, or paste JSON if you want to go the other way.</li>
+  <li>Click <b>YAML to JSON</b> to parse the YAML and print formatted JSON with 2-space indentation.</li>
+  <li>Click <b>JSON to YAML</b> to turn JSON into block-style YAML, also indented by 2 spaces.</li>
+  <li>Click <b>Copy output</b> to copy the result. The status line under the buttons confirms the conversion or names the line that caused an error.</li>
+</ol>
+
+<h2>What this converter understands</h2>
+<p>The parser handles the everyday subset of YAML that configuration files, CI pipelines and data files use. It supports indentation-based mappings, block lists written with <code>- item</code>, and lists of mappings. Scalars can be quoted strings, unquoted strings, integers, floats, <code>true</code> and <code>false</code>, and <code>null</code> or <code>~</code>. Comments that start with <code>#</code> are ignored. Flow collections such as <code>[a, b]</code> and <code>{a: 1}</code> work, and block scalars written with <code>|</code> (literal) or <code>&gt;</code> (folded) keep or fold their line breaks as the YAML rules describe.</p>
+
+<h2>Anchors, aliases and tags are not supported</h2>
+<p>This converter does not support YAML anchors (<code>&amp;name</code>), aliases (<code>*name</code>) or tags (<code>!tag</code>). When one appears, the converter stops and shows an error with the line number instead of guessing what you meant. Remove them, or write the repeated values out in full, and convert again. Multi-document files that contain a second <code>---</code> line and YAML directives are not supported either.</p>
+
+<h2>Common uses</h2>
+<p>Developers often convert Kubernetes manifests, Docker Compose files and CI workflow files to JSON so they can inspect the structure or pass it to a tool that only reads JSON. The reverse direction is useful too: a JSON API response or a JSON settings file can be rewritten as YAML when a person needs to read and edit it by hand. Running a file through the converter is also a quick way to check that it parses before you commit it.</p>
+
+<h2>Tips and pitfalls</h2>
+<ul>
+  <li>YAML depends on indentation. Use spaces, never tabs. The converter reports a tab that is used for indentation.</li>
+  <li>Dates such as <code>2026-12-13</code> stay as text in the JSON output. This converter does not apply YAML timestamp rules.</li>
+  <li>Plain values such as <code>yes</code> or <code>on</code> are not converted to booleans. Only <code>true</code>, <code>false</code>, <code>null</code>, <code>~</code> and plain numbers have a special meaning here.</li>
+  <li>When JSON to YAML quotes a value, that is intentional. Other YAML parsers may read an unquoted <code>yes</code> or a date as a boolean or a timestamp, so the converter quotes those strings to keep them as text.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in');
+  var out = document.getElementById('out');
+  var status = document.getElementById('status');
+  var EMPTY = {};
+  var ESC = { '0': '\u0000', a: '\u0007', b: '\b', t: '\t', n: '\n', v: '\u000b', f: '\f', r: '\r', e: '\u001b', ' ': ' ', '"': '"', '/': '/', '\\': '\\' };
+  var UNSUPPORTED = 'Anchors (&name), aliases (*name) and tags (!tag) are not supported by this converter';
+
+  function say(msg, ok) {
+    status.textContent = msg;
+    status.className = 'status ' + (ok ? 'ok' : 'err');
+  }
+
+  function fail(msg, line) {
+    var err = new Error(msg);
+    err.line = line;
+    throw err;
+  }
+
+  function checkUnsupported(text, line) {
+    var c = text.charAt(0);
+    if (c === '&' || c === '*' || c === '!') {
+      fail(UNSUPPORTED + '. Remove them or write the value out in full', line);
+    }
+  }
+
+  function leadingSpaces(s) {
+    var n = 0;
+    while (n < s.length && s.charAt(n) === ' ') n++;
+    return n;
+  }
+
+  // Removes a # comment that is outside quotes and is not glued to a word.
+  function stripComment(s) {
+    var res = '', quote = '', prev = '', i, c;
+    for (i = 0; i < s.length; i++) {
+      c = s.charAt(i);
+      if (quote) {
+        res += c;
+        if (quote === '"' && c === '\\') { res += s.charAt(i + 1); i++; }
+        else if (c === quote) {
+          if (quote === "'" && s.charAt(i + 1) === "'") { res += "'"; i++; }
+          else quote = '';
+        }
+      } else {
+        if (c === '#' && (i === 0 || /\s/.test(s.charAt(i - 1)))) break;
+        if ((c === '"' || c === "'") && (prev === '' || ':-[{,'.indexOf(prev) >= 0)) quote = c;
+        res += c;
+      }
+      if (!/\s/.test(c)) prev = c;
+    }
+    return res.replace(/\s+$/, '');
+  }
+
+  function buildLines(src) {
+    var raws = src.replace(/\r\n?/g, '\n').split('\n'), lines = [], i, raw, ind, body;
+    for (i = 0; i < raws.length; i++) {
+      raw = raws[i];
+      ind = leadingSpaces(raw);
+      body = stripComment(raw.slice(ind));
+      if (body !== '' && raw.charAt(ind) === '\t') fail('Tab characters cannot be used for indentation', i + 1);
+      lines.push({ no: i + 1, raw: raw, ind: ind, text: body });
+    }
+    return lines;
+  }
+
+  function isSeq(t) { return t === '-' || t.slice(0, 2) === '- '; }
+
+  function isDocMarker(l) { return l.ind === 0 && (l.text === '---' || l.text === '...'); }
+
+  // Reads a quoted scalar that starts at index start. Returns the value and the index after the closing quote.
+  function parseQuoted(s, start, no) {
+    var q = s.charAt(start), i = start + 1, out = '', c, e, len, hex, code;
+    while (i < s.length) {
+      c = s.charAt(i);
+      if (q === "'") {
+        if (c === "'") {
+          if (s.charAt(i + 1) === "'") { out += "'"; i += 2; continue; }
+          return { value: out, end: i + 1 };
+        }
+        out += c; i++; continue;
+      }
+      if (c === '"') return { value: out, end: i + 1 };
+      if (c === '\\') {
+        e = s.charAt(i + 1);
+        if (e === 'x' || e === 'u' || e === 'U') {
+          len = e === 'x' ? 2 : (e === 'u' ? 4 : 8);
+          hex = s.substr(i + 2, len);
+          if (hex.length !== len || !/^[0-9a-fA-F]+$/.test(hex)) fail('Invalid \\' + e + ' escape in a quoted string', no);
+          code = parseInt(hex, 16);
+          if (code > 0x10ffff) fail('Escape code is outside the Unicode range', no);
+          out += String.fromCodePoint(code);
+          i += 2 + len; continue;
+        }
+        if (!Object.prototype.hasOwnProperty.call(ESC, e)) fail('Unknown escape "\\' + e + '" in a quoted string', no);
+        out += ESC[e]; i += 2; continue;
+      }
+      out += c; i++;
+    }
+    fail('Unterminated quoted string. Quoted strings must fit on one line', no);
+  }
+
+  // Splits "key: rest" (key may be quoted). Returns null when the text is not a mapping entry.
+  function splitKey(text, no) {
+    var c = text.charAt(0), i, q, k;
+    if (c === '"' || c === "'") {
+      q = parseQuoted(text, 0, no);
+      k = q.end;
+      while (text.charAt(k) === ' ') k++;
+      if (text.charAt(k) !== ':' || (k + 1 < text.length && text.charAt(k + 1) !== ' ')) return null;
+      return { key: q.value, rest: text.slice(k + 1).replace(/^ +/, ''), quoted: true };
+    }
+    if (c === '[' || c === '{') return null;
+    for (i = 0; i < text.length; i++) {
+      if (text.charAt(i) === ':' && (i + 1 === text.length || text.charAt(i + 1) === ' ')) {
+        k = text.slice(0, i).replace(/\s+$/, '');
+        if (k === '') return null;
+        return { key: k, rest: text.slice(i + 1).replace(/^ +/, ''), quoted: false };
+      }
+    }
+    return null;
+  }
+
+  function plainScalar(t, no) {
+    if (t === '' || t === '~' || /^(null|Null|NULL)$/.test(t)) return null;
+    if (/^(true|True|TRUE)$/.test(t)) return true;
+    if (/^(false|False|FALSE)$/.test(t)) return false;
+    if (/^[-+]?[0-9]+$/.test(t)) return Number(t);
+    if (/^0x[0-9a-fA-F]+$/.test(t)) return parseInt(t.slice(2), 16);
+    if (/^[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?$/.test(t)) return Number(t);
+    if (t.indexOf(': ') >= 0) fail('A plain value cannot contain ": ". Quote the value or check the layout', no);
+    return t;
+  }
+
+  // Same quote rule as stripComment, used to tell whether a flow collection is closed yet.
+  function flowComplete(s) {
+    var depth = 0, quote = '', prev = '', i, c;
+    for (i = 0; i < s.length; i++) {
+      c = s.charAt(i);
+      if (quote) {
+        if (quote === '"' && c === '\\') i++;
+        else if (c === quote) quote = '';
+      } else if ((c === '"' || c === "'") && (prev === '' || ':-[{,'.indexOf(prev) >= 0)) {
+        quote = c;
+      } else if (c === '[' || c === '{') depth++;
+      else if (c === ']' || c === '}') depth--;
+      if (!/\s/.test(c)) prev = c;
+    }
+    return quote === '' && depth <= 0;
+  }
+
+  function parseFlow(s, no) {
+    var i = 0;
+    function ws() { while (i < s.length && /\s/.test(s.charAt(i))) i++; }
+    function scalar(isKey) {
+      var c, start, r, t;
+      ws();
+      c = s.charAt(i);
+      if (c === '"' || c === "'") { r = parseQuoted(s, i, no); i = r.end; return r.value; }
+      checkUnsupported(c, no);
+      start = i;
+      while (i < s.length) {
+        c = s.charAt(i);
+        if (c === ',' || c === '[' || c === ']' || c === '{' || c === '}') break;
+        if (c === ':' && (i + 1 >= s.length || /[\s,\[\]{}]/.test(s.charAt(i + 1)))) break;
+        i++;
+      }
+      t = s.slice(start, i).trim();
+      if (t === '') fail('Empty item in a flow collection, or a missing "]" or "}"', no);
+      return isKey ? t : plainScalar(t, no);
+    }
+    function node() {
+      var c, arr, obj, k, v;
+      ws();
+      c = s.charAt(i);
+      if (c === '[') {
+        i++; arr = [];
+        for (;;) {
+          ws();
+          if (s.charAt(i) === ']') { i++; return arr; }
+          arr.push(node());
+          ws();
+          if (s.charAt(i) === ',') i++;
+          else if (s.charAt(i) === ']') { i++; return arr; }
+          else fail('Expected "," or "]" in a flow list', no);
+        }
+      }
+      if (c === '{') {
+        i++; obj = {};
+        for (;;) {
+          ws();
+          if (s.charAt(i) === '}') { i++; return obj; }
+          k = scalar(true);
+          ws();
+          v = null;
+          if (s.charAt(i) === ':') {
+            i++; ws();
+            if (s.charAt(i) !== ',' && s.charAt(i) !== '}') v = node();
+          }
+          Object.defineProperty(obj, k, { value: v, enumerable: true, writable: true, configurable: true });
+          ws();
+          if (s.charAt(i) === ',') i++;
+          else if (s.charAt(i) === '}') { i++; return obj; }
+          else fail('Expected "," or "}" in a flow mapping', no);
+        }
+      }
+      return scalar(false);
+    }
+    var result = node();
+    ws();
+    if (i < s.length) fail('Unexpected text after the flow collection', no);
+    return result;
+  }
+
+  function parseYaml(src) {
+    var lines = buildLines(src), pos = 0, cur, value, rest;
+
+    function peek() {
+      while (pos < lines.length && lines[pos].text === '') pos++;
+      return pos < lines.length ? lines[pos] : null;
+    }
+
+    function readBlockScalar(style, mods, owner, head) {
+      var chomp = mods.indexOf('-') >= 0 ? '-' : (mods.indexOf('+') >= 0 ? '+' : ''),
+        digit = /[1-9]/.exec(mods), base = owner < 0 ? 0 : owner, blockInd = -1,
+        i, raw, collected = [], n, trailing = 0, body, s, k;
+      if (digit) {
+        blockInd = base + Number(digit[0]);
+      } else {
+        for (i = pos; i < lines.length; i++) {
+          if (lines[i].raw.trim() !== '') {
+            if (leadingSpaces(lines[i].raw) > owner) blockInd = leadingSpaces(lines[i].raw);
+            break;
+          }
+        }
+      }
+      if (blockInd >= 0) {
+        for (i = pos; i < lines.length; i++) {
+          raw = lines[i].raw;
+          if (raw.trim() === '') { collected.push(''); continue; }
+          if (leadingSpaces(raw) < blockInd) break;
+          collected.push(raw.slice(blockInd));
+        }
+        pos = i;
+      }
+      n = collected.length;
+      while (n > 0 && collected[n - 1] === '') { n--; trailing++; }
+      body = collected.slice(0, n);
+      if (body.length === 0) return chomp === '+' ? new Array(trailing + 1).join('\n') : '';
+      if (style === '|') {
+        s = body.join('\n');
+      } else {
+        s = body[0];
+        for (k = 1; k < body.length; k++) {
+          if (body[k] === '') s += '\n';
+          else if (body[k - 1] === '') s += body[k];
+          else if (body[k].charAt(0) === ' ' || body[k - 1].charAt(0) === ' ') s += '\n' + body[k];
+          else s += ' ' + body[k];
+        }
+      }
+      if (chomp === '-') return s;
+      if (chomp === '+') return s + '\n' + new Array(trailing + 1).join('\n');
+      return s + '\n';
+    }
+
+    function parseValue(text, owner, line) {
+      var m = /^([|>])([0-9+\-]{0,2})$/.exec(text), c = text.charAt(0), full, nl, q;
+      if (m) return readBlockScalar(m[1], m[2], owner, line);
+      if (c === '[' || c === '{') {
+        full = text;
+        while (!flowComplete(full)) {
+          nl = peek();
+          if (!nl) fail('Unclosed "[" or "{" in a flow collection that starts on this line', line.no);
+          full += ' ' + nl.text;
+          pos++;
+        }
+        return parseFlow(full, line.no);
+      }
+      checkUnsupported(text, line.no);
+      if (c === '"' || c === "'") {
+        q = parseQuoted(text, 0, line.no);
+        if (q.end !== text.length) fail('Unexpected text after a quoted string', line.no);
+        return q.value;
+      }
+      full = text;
+      for (;;) {
+        nl = peek();
+        if (!nl || nl.ind <= owner || isSeq(nl.text) || splitKey(nl.text, nl.no)) break;
+        full += ' ' + nl.text;
+        pos++;
+      }
+      return plainScalar(full, line.no);
+    }
+
+    function parseMap(ind) {
+      var obj = {}, c, kv, value, nx;
+      for (;;) {
+        c = peek();
+        if (!c || c.ind < ind || isDocMarker(c)) break;
+        if (c.ind > ind) fail('Bad indentation: this line is indented more than the line above it', c.no);
+        if (isSeq(c.text)) break;
+        kv = splitKey(c.text, c.no);
+        if (!kv) fail('Expected a "key: value" pair on this line', c.no);
+        if (!kv.quoted) checkUnsupported(kv.key, c.no);
+        if (Object.prototype.hasOwnProperty.call(obj, kv.key)) fail('Duplicate key "' + kv.key + '"', c.no);
+        pos++;
+        if (kv.rest === '') {
+          nx = peek();
+          if (nx && nx.ind > ind) value = parseBlock(nx.ind, ind);
+          else if (nx && nx.ind === ind && isSeq(nx.text)) value = parseSeq(ind);
+          else value = null;
+        } else {
+          value = parseValue(kv.rest, ind, c);
+        }
+        Object.defineProperty(obj, kv.key, { value: value, enumerable: true, writable: true, configurable: true });
+      }
+      return obj;
+    }
+
+    function parseSeq(ind) {
+      var arr = [], c, rest, sp, nx;
+      for (;;) {
+        c = peek();
+        if (!c || c.ind < ind || isDocMarker(c)) break;
+        if (c.ind > ind) fail('Bad indentation: this line is indented more than the list item above it', c.no);
+        if (!isSeq(c.text)) break;
+        rest = c.text.slice(1);
+        sp = rest.length - rest.replace(/^ +/, '').length;
+        rest = rest.replace(/^ +/, '');
+        if (rest === '') {
+          pos++;
+          nx = peek();
+          arr.push(nx && nx.ind > ind ? parseBlock(nx.ind, ind) : null);
+        } else if (isSeq(rest) || splitKey(rest, c.no)) {
+          // Treat the text after "- " as a line of its own, indented past the dash.
+          c.ind = ind + 1 + sp;
+          c.text = rest;
+          arr.push(parseBlock(c.ind, ind));
+        } else {
+          pos++;
+          arr.push(parseValue(rest, ind, c));
+        }
+      }
+      return arr;
+    }
+
+    function parseBlock(ind, owner) {
+      var c = peek();
+      if (isSeq(c.text)) return parseSeq(ind);
+      if (splitKey(c.text, c.no)) return parseMap(ind);
+      pos++;
+      return parseValue(c.text, owner === undefined ? -1 : owner, c);
+    }
+
+    cur = peek();
+    if (!cur) return EMPTY;
+    if (cur.ind === 0 && cur.text === '---') {
+      pos++;
+      cur = peek();
+      if (!cur) return EMPTY;
+    }
+    if (cur.text.charAt(0) === '%') fail('YAML directives (lines that start with %) are not supported', cur.no);
+    value = parseBlock(cur.ind, -1);
+    rest = peek();
+    if (rest && rest.ind === 0 && rest.text === '...') { pos++; rest = peek(); }
+    if (rest) {
+      fail(rest.text === '---' ? 'Multiple YAML documents are not supported' : 'Unexpected content. Check the indentation of this line', rest.no);
+    }
+    return value;
+  }
+
+  // ---------- JSON to YAML ----------
+
+  function needsQuotes(s) {
+    if (s === '') return true;
+    if (/^\s|\s$/.test(s)) return true;
+    if (/[\x00-\x1f\x7f]/.test(s)) return true;
+    if (/^[-?:,\[\]{}#&*!|>'"%@`]/.test(s)) return true;
+    if (/:(\s|$)|\s#/.test(s)) return true;
+    if (/^(true|false|yes|no|on|off|null|~)$/i.test(s)) return true;
+    if (/^[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?$/.test(s)) return true;
+    if (/^0x[0-9a-f]+$/i.test(s)) return true;
+    if (/^\.(inf|nan)$/i.test(s)) return true;
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return true;
+    return false;
+  }
+
+  function quoteText(s) { return needsQuotes(s) ? JSON.stringify(s) : s; }
+
+  function isEmptyContainer(v) {
+    return Array.isArray(v) ? v.length === 0 : Object.keys(v).length === 0;
+  }
+
+  function isBlockContainer(v) {
+    return v !== null && typeof v === 'object' && !isEmptyContainer(v);
+  }
+
+  function inlineText(v) {
+    if (Array.isArray(v)) return '[]';
+    if (v !== null && typeof v === 'object') return '{}';
+    if (v === null) return 'null';
+    if (typeof v === 'boolean') return v ? 'true' : 'false';
+    if (typeof v === 'number') return String(v);
+    return quoteText(v);
+  }
+
+  function toYamlLines(v, ind) {
+    var pad = new Array(ind + 1).join(' '), lines = [], i, k, item, sub, keys, j;
+    if (Array.isArray(v)) {
+      for (i = 0; i < v.length; i++) {
+        item = v[i];
+        if (isBlockContainer(item)) {
+          sub = toYamlLines(item, ind + 2);
+          lines.push(pad + '- ' + sub[0].slice(ind + 2));
+          for (j = 1; j < sub.length; j++) lines.push(sub[j]);
+        } else {
+          lines.push(pad + '- ' + inlineText(item));
+        }
+      }
+    } else {
+      keys = Object.keys(v);
+      for (i = 0; i < keys.length; i++) {
+        k = keys[i];
+        item = v[k];
+        if (isBlockContainer(item)) {
+          lines.push(pad + quoteText(k) + ':');
+          sub = toYamlLines(item, ind + 2);
+          for (j = 0; j < sub.length; j++) lines.push(sub[j]);
+        } else {
+          lines.push(pad + quoteText(k) + ': ' + inlineText(item));
+        }
+      }
+    }
+    return lines;
+  }
+
+  function toYaml(v) {
+    return isBlockContainer(v) ? toYamlLines(v, 0).join('\n') : inlineText(v);
+  }
+
+  // ---------- buttons ----------
+
+  document.getElementById('toJson').onclick = function () {
+    var src = input.value, data;
+    if (!src.trim()) { out.value = ''; say('Paste some YAML into the input box first.', false); return; }
+    try {
+      data = parseYaml(src);
+      if (data === EMPTY) { out.value = ''; say('No YAML content found. Only comments or document markers were pasted.', false); return; }
+      out.value = JSON.stringify(data, null, 2);
+      say('Converted YAML to JSON.', true);
+    } catch (err) {
+      out.value = '';
+      if (err.line) say('YAML error on line ' + err.line + ': ' + err.message + '.', false);
+      else say('Could not convert: ' + err.message, false);
+    }
+  };
+
+  document.getElementById('toYaml').onclick = function () {
+    var src = input.value, data, m, where = '';
+    if (!src.trim()) { out.value = ''; say('Paste some JSON into the input box first.', false); return; }
+    try {
+      data = JSON.parse(src);
+    } catch (err) {
+      out.value = '';
+      m = /position (\d+)/.exec(err.message);
+      if (m) where = ' on line ' + src.slice(0, Number(m[1])).split('\n').length;
+      say('Input is not valid JSON' + where + ': ' + err.message, false);
+      return;
+    }
+    out.value = toYaml(data);
+    say('Converted JSON to YAML.', true);
+  };
+
+  document.getElementById('copy').onclick = function () {
+    if (!out.value) { say('Nothing to copy yet. Convert something first.', false); return; }
+    try {
+      navigator.clipboard.writeText(out.value).then(function () {
+        say('Copied to clipboard.', true);
+      }, function () {
+        say('Copy failed. Select the output and copy it by hand.', false);
+      });
+    } catch (err) {
+      say('Copy is not available in this browser. Select the output and copy it by hand.', false);
+    }
+  };
+})();
+</script>

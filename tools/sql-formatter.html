@@ -1,0 +1,420 @@
+<div class="tool">
+  <label for="in">Your SQL</label>
+  <textarea id="in" spellcheck="false" placeholder="select id, name from users u inner join orders o on o.user_id = u.id where u.active = 1 and u.name like 'A%' order by name"></textarea>
+  <div class="row">
+    <button class="primary" id="fmt">Beautify</button>
+    <button id="min">Minify</button>
+    <label for="indent">Indent</label>
+    <select id="indent"><option value="2">2 spaces</option><option value="4">4 spaces</option><option value="tab">Tab</option></select>
+    <label><input type="checkbox" id="upper" checked> Uppercase keywords</label>
+  </div>
+  <label for="out">Result</label>
+  <textarea id="out" spellcheck="false" readonly></textarea>
+  <div class="row">
+    <button id="copy">Copy result</button>
+    <button id="clear">Clear</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the SQL formatter</h2>
+<ol>
+  <li>Paste a SQL query, or a script with several statements, into the input box. The result appears as you type.</li>
+  <li>Pick an indent of 2 spaces, 4 spaces or a tab. The indent only affects beautified output.</li>
+  <li>Leave <b>Uppercase keywords</b> ticked to show words such as SELECT, FROM and WHERE in capitals. Untick it to keep keywords exactly as you typed them.</li>
+  <li>Click <b>Beautify</b> to lay the query out over several lines, or <b>Minify</b> to squeeze it onto a single line.</li>
+  <li>Click <b>Copy result</b> to put the output on your clipboard.</li>
+</ol>
+
+<h2>What the formatter does</h2>
+<p>The formatter splits your SQL into tokens before it changes anything. It recognises single-quoted string literals, including doubled quotes such as <code>'it''s'</code>, double-quoted and backtick-quoted identifiers, <code>--</code> line comments and <code>/* */</code> block comments. The text inside those pieces is copied exactly as written. The formatter only changes spacing and line breaks between tokens, and it only changes the case of recognised SQL keywords.</p>
+<p>In beautify mode, major clauses such as SELECT, FROM, WHERE, GROUP BY, ORDER BY, HAVING and LIMIT start a new line. Every JOIN variant starts a new line too, and its ON condition sits on an indented line beneath it. AND and OR conditions are indented under their clause. Each column in a SELECT list gets its own line. Each subquery is indented one level deeper than the query that contains it, so nested queries are easy to follow.</p>
+
+<h2>Common uses and examples</h2>
+<p>Developers often paste a long query from a log file or an ORM debug output into the formatter so they can read the joins and filters before reviewing them. Analysts use it to tidy queries shared in chat or email. Minify is useful when a query must fit on one line, for example in a configuration value or in a test fixture that expects a single line.</p>
+<p>For instance, this query:</p>
+<pre><code>select id, name from users u inner join orders o on o.user_id = u.id where u.active = 1 and o.total &gt; 10</code></pre>
+<p>becomes this when beautified with uppercase keywords:</p>
+<pre><code>SELECT
+  id,
+  name
+FROM users u
+INNER JOIN orders o
+  ON o.user_id = u.id
+WHERE u.active = 1
+  AND o.total &gt; 10</code></pre>
+
+<h2>Tips and pitfalls</h2>
+<ul>
+  <li><b>The formatter does not validate SQL.</b> It rearranges the text, but it does not run the query or check that tables and columns exist.</li>
+  <li><b>Minify removes comments.</b> If a comment holds a note or a hint your database needs, keep the beautified version instead.</li>
+  <li><b>Dialect-specific syntax</b> such as vendor procedural blocks or unusual operators may not break onto lines the way you expect. Read the output before you run it against a real database.</li>
+  <li><b>Keyword uppercasing covers common SQL keywords only.</b> Less common words keep their original case, and identifiers are never changed.</li>
+  <li><b>Your query stays on your device.</b> Formatting runs in the page itself, so queries that contain customer data are not uploaded.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('in');
+  var output = document.getElementById('out');
+  var status = document.getElementById('status');
+  var indentSel = document.getElementById('indent');
+  var upperBox = document.getElementById('upper');
+  var mode = 'beautify';
+
+  var KW = {};
+  ('SELECT FROM WHERE GROUP BY ORDER HAVING LIMIT OFFSET JOIN INNER LEFT RIGHT FULL OUTER CROSS NATURAL ON AND OR NOT IN IS NULL LIKE ILIKE BETWEEN AS DISTINCT UNION ALL INTERSECT EXCEPT INSERT INTO VALUES UPDATE SET DELETE CREATE ALTER DROP TABLE VIEW INDEX COLUMN ADD CASE WHEN THEN ELSE END EXISTS ASC DESC WITH RETURNING TRUE FALSE USING PRIMARY FOREIGN KEY REFERENCES DEFAULT UNIQUE CONSTRAINT CHECK ESCAPE COLLATE CAST OVER PARTITION IF FETCH NEXT ROWS ONLY TOP')
+    .split(' ').forEach(function (k) { KW[k] = true; });
+  var MAJOR = {};
+  ('FROM WHERE HAVING LIMIT OFFSET RETURNING UPDATE INSERT DELETE CREATE ALTER DROP EXCEPT INTERSECT UNION FETCH')
+    .split(' ').forEach(function (k) { MAJOR[k] = true; });
+  var JOIN_MODS = { INNER: 1, LEFT: 1, RIGHT: 1, FULL: 1, CROSS: 1, NATURAL: 1 };
+  var TABLE_WORDS = { INTO: 1, TABLE: 1, JOIN: 1, FROM: 1, UPDATE: 1, VIEW: 1, INDEX: 1 };
+  var PHRASES = [
+    ['UNION', 'ALL'], ['GROUP', 'BY'], ['ORDER', 'BY'], ['INSERT', 'INTO'], ['DELETE', 'FROM'],
+    ['CREATE', 'TABLE'], ['ALTER', 'TABLE'], ['DROP', 'TABLE'], ['CREATE', 'VIEW'], ['CREATE', 'INDEX']
+  ];
+  var TWO_CHAR = ['<=', '>=', '<>', '!=', '||', '::', '->', '=>', ':=', '<<', '>>'];
+  var WORD_RE = /[A-Za-z_@#$\u0080-￿][A-Za-z0-9_@#$\u0080-￿]*/y;
+  var NUM_RE = /(\d+(\.\d+)?|\.\d+)([eE][+-]?\d+)?/y;
+  var UNCLOSED = 'A string or block comment is not closed. The rest of the text was kept as written.';
+
+  function tokenize(src) {
+    var toks = [], unclosed = false, i = 0, n = src.length, nl = false;
+    var c, d, e, j, m, close;
+    function add(type, v) { toks.push({ t: type, v: v, nl: nl }); nl = false; }
+    function take(re) { re.lastIndex = i; var r = re.exec(src); return r ? r[0] : ''; }
+    while (i < n) {
+      c = src.charAt(i);
+      d = src.charAt(i + 1);
+      if (/\s/.test(c)) { if (c === '\n') nl = true; i++; continue; }
+      if (c === '-' && d === '-') {
+        e = src.indexOf('\n', i);
+        if (e < 0) e = n;
+        m = src.slice(i, e);
+        if (m.charAt(m.length - 1) === '\r') m = m.slice(0, -1);
+        add('lc', m);
+        i = e;
+        continue;
+      }
+      if (c === '/' && d === '*') {
+        e = src.indexOf('*/', i + 2);
+        if (e < 0) { e = n; unclosed = true; } else { e += 2; }
+        add('bc', src.slice(i, e));
+        i = e;
+        continue;
+      }
+      if (c === "'" || c === '"' || c === '`') {
+        j = i + 1;
+        for (;;) {
+          if (j >= n) { unclosed = true; break; }
+          if (src.charAt(j) === c) {
+            if (src.charAt(j + 1) === c) { j += 2; continue; }
+            j++;
+            break;
+          }
+          j++;
+        }
+        add(c === "'" ? 'str' : 'qid', src.slice(i, j));
+        i = j;
+        continue;
+      }
+      if (/[A-Za-z_@#$\u0080-￿]/.test(c)) {
+        m = take(WORD_RE);
+        add('word', m);
+        i += m.length;
+        continue;
+      }
+      if (/\d/.test(c) || (c === '.' && /\d/.test(d))) {
+        m = take(NUM_RE);
+        add('num', m);
+        i += m.length;
+        continue;
+      }
+      if ('(),;.[]'.indexOf(c) >= 0) { add('punct', c); i++; continue; }
+      m = src.substr(i, 2);
+      if (TWO_CHAR.indexOf(m) >= 0) { add('op', m); i += 2; continue; }
+      add('op', c);
+      i++;
+    }
+    return { toks: toks, unclosed: unclosed };
+  }
+
+  function upWord(t) { return t && t.t === 'word' ? t.v.toUpperCase() : ''; }
+  function isKw(t) { return !!t && t.t === 'word' && KW.hasOwnProperty(t.v.toUpperCase()); }
+  function kwText(t, up) { return up && isKw(t) ? t.v.toUpperCase() : t.v; }
+  function nextSig(toks, i) {
+    for (var k = i + 1; k < toks.length; k++) {
+      if (toks[k].t !== 'lc' && toks[k].t !== 'bc') return toks[k];
+    }
+    return null;
+  }
+  function isOperand(p) {
+    if (!p) return false;
+    if (p.t === 'word') return !isKw(p) || /^(NULL|TRUE|FALSE)$/.test(p.v.toUpperCase());
+    if (p.t === 'punct') return p.v === ')' || p.v === ']';
+    return p.t === 'num' || p.t === 'str' || p.t === 'qid';
+  }
+  function markUnary(t, p) {
+    if ((t.v === '-' || t.v === '+') && !isOperand(p)) t.unary = true;
+  }
+  function spaceBetween(p, p2, c) {
+    if (!p) return false;
+    if (c.t === 'punct' && (c.v === ',' || c.v === ';' || c.v === ')' || c.v === ']' || c.v === '.')) return false;
+    if (p.t === 'punct' && (p.v === '(' || p.v === '[' || p.v === '.')) return false;
+    if (p.unary) return false;
+    if ((c.t === 'op' && c.v === '::') || (p.t === 'op' && p.v === '::')) return false;
+    if (c.t === 'punct' && (c.v === '(' || c.v === '[')) {
+      if (p.t === 'word' && !isKw(p) && !(p2 && p2.t === 'word' && TABLE_WORDS.hasOwnProperty(p2.v.toUpperCase()))) return false;
+      return true;
+    }
+    if (c.t === 'str' && p.t === 'word' && p.v.length === 1 && 'NEXB'.indexOf(p.v.toUpperCase()) >= 0) return false;
+    return true;
+  }
+  function joinLen(toks, i) {
+    var w = upWord(toks[i]), k = i + 1;
+    if (w === 'JOIN') return 1;
+    if (!JOIN_MODS.hasOwnProperty(w)) return 0;
+    if ((w === 'LEFT' || w === 'RIGHT') && toks[k] && toks[k].t === 'punct' && toks[k].v === '(') return 0;
+    if (upWord(toks[k]) === 'OUTER') k++;
+    return upWord(toks[k]) === 'JOIN' ? k - i + 1 : 0;
+  }
+  function phraseLen(toks, i) {
+    for (var p = 0; p < PHRASES.length; p++) {
+      var words = PHRASES[p], ok = true;
+      for (var k = 0; k < words.length; k++) {
+        if (upWord(toks[i + k]) !== words[k]) { ok = false; break; }
+      }
+      if (ok) return words.length;
+    }
+    return 0;
+  }
+
+  function beautify(src, unit, up) {
+    var lexed = tokenize(src);
+    var toks = lexed.toks, n = toks.length;
+    var out = [], line = '', has = false, prev = null, prev2 = null;
+    var level = 0, lineLevel = 0, defPending = false, extraClose = false;
+    var stack = [makeFrame(false, 0, false, false)];
+    var i, t, U, f, nx, blk, defs, closed, len;
+
+    function makeFrame(block, base, defs, inline) {
+      return { block: block, inline: inline, base: base, defs: defs, sel: false, set: false, vals: false, onOn: false, between: 0, cases: [] };
+    }
+    function fr() { return stack[stack.length - 1]; }
+    function pad(l) { var s = ''; for (var k = 0; k < l; k++) s += unit; return s; }
+    function newline(l) {
+      if (has) out.push(line);
+      line = pad(l);
+      lineLevel = l;
+      has = false;
+      prev = null;
+      prev2 = null;
+    }
+    function put(text, tok) {
+      if (has && spaceBetween(prev, prev2, tok)) line += ' ';
+      line += text;
+      has = true;
+      prev2 = prev;
+      prev = tok;
+    }
+    function comment(tok) {
+      if (tok.nl && has) newline(lineLevel);
+      else if (has) line += ' ';
+      line += tok.v;
+      has = true;
+      if (tok.t === 'lc') newline(lineLevel);
+    }
+    function clause(fm) {
+      fm.sel = false;
+      fm.set = false;
+      fm.vals = false;
+      fm.onOn = false;
+      if (!fm.inline) newline(level);
+    }
+    function emitRun(j, count) {
+      for (var k = 0; k < count; k++) put(kwText(toks[j + k], up), toks[j + k]);
+    }
+
+    for (i = 0; i < n; i++) {
+      t = toks[i];
+      if (t.t === 'lc' || t.t === 'bc') { comment(t); continue; }
+      f = fr();
+      U = upWord(t);
+
+      if (t.t === 'punct' && t.v === '(') {
+        nx = nextSig(toks, i);
+        defs = defPending;
+        blk = defs || !!(nx && nx.t === 'word' && (upWord(nx) === 'SELECT' || upWord(nx) === 'WITH'));
+        defPending = false;
+        put('(', t);
+        stack.push(makeFrame(blk, level, defs, !blk));
+        if (blk) { level += 1; newline(level); }
+        continue;
+      }
+      if (t.t === 'punct' && t.v === ')') {
+        if (stack.length > 1) {
+          closed = stack.pop();
+          if (closed.block) { level = closed.base; newline(level); }
+        } else {
+          extraClose = true;
+        }
+        put(')', t);
+        continue;
+      }
+      if (t.t === 'punct' && t.v === ',') {
+        put(',', t);
+        if (f.sel || f.set || f.vals) newline(level + 1);
+        else if (f.defs) newline(level);
+        continue;
+      }
+      if (t.t === 'punct' && t.v === ';') {
+        put(';', t);
+        stack = [makeFrame(false, 0, false, false)];
+        level = 0;
+        defPending = false;
+        newline(0);
+        continue;
+      }
+      if (t.t === 'op') markUnary(t, prev);
+      if (t.t !== 'word') { put(t.v, t); continue; }
+
+      if ((U === 'DELETE' || U === 'UPDATE') && (upWord(prev) === 'ON' || upWord(prev) === 'FOR')) {
+        put(kwText(t, up), t);
+        continue;
+      }
+      len = joinLen(toks, i);
+      if (len) { clause(f); emitRun(i, len); i += len - 1; continue; }
+      len = phraseLen(toks, i);
+      if (len) {
+        if (U === 'CREATE' && upWord(toks[i + 1]) === 'TABLE') defPending = true;
+        clause(f);
+        emitRun(i, len);
+        i += len - 1;
+        continue;
+      }
+      if (U === 'SELECT') {
+        defPending = false;
+        clause(f);
+        put(kwText(t, up), t);
+        if (toks[i + 1] && toks[i + 1].t === 'word' && /^(DISTINCT|ALL)$/.test(upWord(toks[i + 1]))) {
+          i += 1;
+          put(kwText(toks[i], up), toks[i]);
+        }
+        if (!f.inline) { newline(level + 1); f.sel = true; }
+        continue;
+      }
+      if (U === 'SET' || U === 'VALUES') {
+        clause(f);
+        put(kwText(t, up), t);
+        if (!f.inline) {
+          newline(level + 1);
+          if (U === 'SET') f.set = true; else f.vals = true;
+        }
+        continue;
+      }
+      if (U === 'WITH' && !prev) { clause(f); put(kwText(t, up), t); continue; }
+      if (U === 'ON') {
+        nx = nextSig(toks, i);
+        if (nx && nx.t === 'word' && /^(DELETE|UPDATE|DUPLICATE)$/.test(upWord(nx))) {
+          put(kwText(t, up), t);
+          continue;
+        }
+        if (!f.inline) newline(level + 1);
+        put(kwText(t, up), t);
+        f.onOn = !f.inline;
+        continue;
+      }
+      if (MAJOR.hasOwnProperty(U)) { clause(f); put(kwText(t, up), t); continue; }
+      if (U === 'AND' || U === 'OR') {
+        if (U === 'AND' && f.between > 0) {
+          f.between -= 1;
+        } else if (!f.inline) {
+          if (f.cases.length) newline(f.cases[f.cases.length - 1] + 2);
+          else newline(level + (f.onOn ? 2 : 1));
+        }
+        put(kwText(t, up), t);
+        continue;
+      }
+      if (U === 'BETWEEN') { f.between += 1; put(kwText(t, up), t); continue; }
+      if (U === 'CASE') {
+        put(kwText(t, up), t);
+        if (!f.inline) f.cases.push(level);
+        continue;
+      }
+      if ((U === 'WHEN' || U === 'ELSE') && f.cases.length && !f.inline) {
+        newline(f.cases[f.cases.length - 1] + 1);
+        put(kwText(t, up), t);
+        continue;
+      }
+      if (U === 'END' && f.cases.length && !f.inline) {
+        newline(f.cases.pop());
+        put(kwText(t, up), t);
+        continue;
+      }
+      put(kwText(t, up), t);
+    }
+
+    if (has) out.push(line);
+    var warn = '';
+    if (lexed.unclosed) warn = UNCLOSED;
+    else if (extraClose || stack.length > 1) warn = 'Parentheses are not balanced. Check the brackets in your query.';
+    return { text: out.join('\n'), warn: warn };
+  }
+
+  function minify(src, up) {
+    var lexed = tokenize(src), toks = lexed.toks;
+    var text = '', prev = null, prev2 = null, i, t;
+    for (i = 0; i < toks.length; i++) {
+      t = toks[i];
+      if (t.t === 'lc' || t.t === 'bc') continue;
+      if (t.t === 'op') markUnary(t, prev);
+      if (prev && spaceBetween(prev, prev2, t)) text += ' ';
+      text += kwText(t, up);
+      prev2 = prev;
+      prev = t;
+    }
+    return { text: text, warn: lexed.unclosed ? UNCLOSED : '' };
+  }
+
+  function say(msg, ok) {
+    status.textContent = msg;
+    status.className = 'status ' + (ok ? 'ok' : 'err');
+  }
+  function run() {
+    var src = input.value;
+    if (!src.trim()) {
+      output.value = '';
+      say('Paste a SQL query above to get started.', true);
+      return;
+    }
+    var up = upperBox.checked;
+    var unit = indentSel.value === 'tab' ? '\t' : (indentSel.value === '4' ? '    ' : '  ');
+    var res = mode === 'minify' ? minify(src, up) : beautify(src, unit, up);
+    output.value = res.text;
+    if (res.warn) say(res.warn, false);
+    else say((mode === 'minify' ? 'Minified' : 'Formatted') + ': ' + src.length + ' characters in, ' + res.text.length + ' out.', true);
+  }
+
+  document.getElementById('fmt').onclick = function () { mode = 'beautify'; run(); };
+  document.getElementById('min').onclick = function () { mode = 'minify'; run(); };
+  input.addEventListener('input', run);
+  indentSel.addEventListener('change', run);
+  upperBox.addEventListener('change', run);
+  document.getElementById('copy').onclick = function () {
+    if (!output.value) { say('Nothing to copy yet.', false); return; }
+    navigator.clipboard.writeText(output.value).then(
+      function () { say('Copied to clipboard.', true); },
+      function () { say('Copy failed. Select the result and copy it by hand.', false); }
+    );
+  };
+  document.getElementById('clear').onclick = function () {
+    input.value = '';
+    output.value = '';
+    say('', true);
+    input.focus();
+  };
+})();
+</script>
