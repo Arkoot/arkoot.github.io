@@ -65,8 +65,11 @@ SITE = os.environ.get("SITE_URL", "http://localhost:8000/").strip()
 if not SITE.endswith("/"):
     SITE += "/"
 NAME = config["site_name"]
-ADS_CLIENT = (config.get("adsense_client") or "").strip()
-AD_SLOTS = config.get("adsense_slots") or {}
+ADS_CLIENT = (os.environ.get("ADSENSE_CLIENT") or config.get("adsense_client") or "").strip()
+AD_SLOTS = dict(config.get("adsense_slots") or {})
+for _pos in ("side", "bottom"):  # env overrides let us preview the ad layout without touching config.json
+    if os.environ.get("ADSENSE_SLOT_" + _pos.upper()):
+        AD_SLOTS[_pos] = os.environ["ADSENSE_SLOT_" + _pos.upper()]
 TODAY = date.today().isoformat()
 
 
@@ -121,9 +124,20 @@ for f in sorted(os.listdir(os.path.join(ROOT, "tools"))):
     if f.endswith(".html") and f[:-5] not in seen:
         fail(f"tools/{f}: has no entry in tools.json")
 
+for s in config.get("popular", []):
+    if s not in seen:
+        fail(f"config.json popular: unknown slug '{s}'")
+
 if errors:
     print("BUILD FAILED:\n  - " + "\n  - ".join(errors), file=sys.stderr)
     sys.exit(1)
+
+# Order: curated popularity list first (most searched tools), then everything else newest first, then by name.
+RANK = {s: i for i, s in enumerate(config.get("popular", []))}
+tools.sort(key=lambda t: t["name"])
+tools.sort(key=lambda t: t["added"], reverse=True)
+tools.sort(key=lambda t: RANK.get(t["slug"], 10 ** 6))
+ICONS = config.get("category_icons", {})
 
 
 # ---------------------------------------------------------------- layout
@@ -136,24 +150,45 @@ def ads_head():
     )
 
 
+HAS_RAIL = bool(ADS_CLIENT and (AD_SLOTS.get("side") or "").strip())
+ADS_ON = bool(ADS_CLIENT and any((v or "").strip() for v in AD_SLOTS.values()))
+
+
 def ad_slot(position):
+    """At most two ads per page, tool pages only: 'side' (desktop rail) and 'bottom' (below the FAQ).
+    Ads are off until config.json has adsense_client and slot ids."""
+    assert position in ("side", "bottom"), position
     slot_id = (AD_SLOTS.get(position) or "").strip()
     if not (ADS_CLIENT and slot_id):
-        return ""  # with only a client id, Google Auto ads places ads itself
-    return (
-        f'<div class="ad-slot" data-pos="{position}"><ins class="adsbygoogle" style="display:block" '
-        f'data-ad-client="{esc(ADS_CLIENT)}" data-ad-slot="{esc(slot_id)}" data-ad-format="auto" '
-        'data-full-width-responsive="true"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div>'
-    )
+        return ""
+    push = "(adsbygoogle=window.adsbygoogle||[]).push({});"
+    if position == "side":  # only load the rail ad when the rail is actually visible
+        push = "if(matchMedia('(min-width:1160px)').matches){" + push + "}"
+    if position == "side":  # one fixed medium rectangle (300x250): small and unobtrusive
+        ins = (
+            f'<ins class="adsbygoogle" style="display:inline-block;width:300px;height:250px" '
+            f'data-ad-client="{esc(ADS_CLIENT)}" data-ad-slot="{esc(slot_id)}"></ins>'
+        )
+    else:  # a short, wide banner under the FAQ (never taller than ~120px)
+        ins = (
+            f'<ins class="adsbygoogle" style="display:block" data-ad-client="{esc(ADS_CLIENT)}" '
+            f'data-ad-slot="{esc(slot_id)}" data-ad-format="horizontal" data-full-width-responsive="false"></ins>'
+        )
+    return f'<div class="ad-slot ad-{position}">{ins}<script>{push}</script></div>'
 
 
-def page(*, path, title, description, body, jsonld=(), og_type="website"):
+def page(*, path, title, description, body, jsonld=(), og_type="website", kind="page", slug=""):
     canonical = url(path)
     full_title = title if title == NAME else f"{title} | {NAME}"
     ld = "\n".join(
         f'<script type="application/ld+json">{json.dumps(obj, ensure_ascii=False)}</script>' for obj in jsonld
     )
-    ads_on = ' class="ads-on"' if (ADS_CLIENT and any(AD_SLOTS.values())) else ""
+    classes = ["pg-" + kind]
+    if kind == "tool" and ADS_ON:
+        classes.append("ads-on")
+        if HAS_RAIL:
+            classes.append("has-rail")
+    slug_attr = f' data-slug="{esc(slug)}"' if slug else ""
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -172,13 +207,15 @@ def page(*, path, title, description, body, jsonld=(), og_type="website"):
 <meta name="theme-color" content="#2f6fde">
 <link rel="icon" href="{url('assets/favicon.svg')}" type="image/svg+xml">
 <link rel="stylesheet" href="{url('assets/style.css')}">
-{ads_head()}
+<script>try{{var t=localStorage.getItem('utl.theme');if(t)document.documentElement.setAttribute('data-theme',t)}}catch(e){{}}</script>
+{ads_head() if kind == "tool" and ADS_ON else ""}
 {ld}
 </head>
-<body{ads_on}>
+<body class="{' '.join(classes)}"{slug_attr}>
 <header class="site-header"><div class="wrap">
-  <a class="logo" href="{url()}">{esc(NAME)}</a>
-  <nav><a href="{url()}#all-tools">All tools</a><a href="{url('about/')}">About</a></nav>
+  <a class="logo" href="{url()}"><span class="logo-mark" aria-hidden="true">&#9889;</span><span>{esc(NAME)}</span></a>
+  <form class="hsearch" role="search" action="{url()}" method="get"><input type="search" name="q" placeholder="Search tools" aria-label="Search tools" autocomplete="off"></form>
+  <nav><a href="{url()}#all-tools">All tools</a><a href="{url('about/')}">About</a><button type="button" id="theme" class="icon-btn" aria-label="Switch light or dark theme" title="Switch light or dark theme">&#9680;</button></nav>
 </div></header>
 <main class="wrap">
 {body}
@@ -187,6 +224,7 @@ def page(*, path, title, description, body, jsonld=(), og_type="website"):
   <a href="{url()}">Home</a><a href="{url('about/')}">About</a><a href="{url('privacy/')}">Privacy</a>
   <p>&copy; {date.today().year} {esc(NAME)}. All tools run in your browser &mdash; your data never leaves your device.</p>
 </div></footer>
+<script src="{url('assets/app.js')}" defer></script>
 </body>
 </html>
 """
@@ -205,9 +243,14 @@ for t in tools:
 
 
 def card(t):
+    icon = ICONS.get(t["category"], "\U0001F6E0")
     return (
+        f'<div class="card-wrap" data-slug="{esc(t["slug"])}">'
         f'<a class="card" href="{url("tools/" + t["slug"] + "/")}">'
-        f'<strong>{esc(t["name"])}</strong><span>{esc(t["description"])}</span></a>'
+        f'<span class="ico" aria-hidden="true">{icon}</span>'
+        f'<span class="card-body"><strong>{esc(t["name"])}</strong><span class="desc">{esc(t["description"])}</span></span></a>'
+        f'<button type="button" class="fav" data-slug="{esc(t["slug"])}" aria-pressed="false" '
+        f'aria-label="Save {esc(t["name"])} to favorites" title="Save to favorites">&#9734;</button></div>'
     )
 
 
@@ -221,11 +264,13 @@ for t in tools:
     related += [x for x in sorted(tools, key=lambda x: x["added"], reverse=True) if x is not t and x not in related]
     related = related[:6]
     faq_html = "".join(f"<dt>{esc(q['q'])}</dt><dd>{esc(q['a'])}</dd>" for q in t["faq"])
+    rail = f'<aside class="rail" aria-label="Advertisement">{ad_slot("side")}</aside>' if HAS_RAIL else ""
     body = f"""
 <nav class="crumbs" aria-label="Breadcrumb"><a href="{url()}">Home</a> &rsaquo; <a href="{url()}#cat-{cslug(t['category'])}">{esc(t['category'])}</a> &rsaquo; {esc(t['name'])}</nav>
-<h1>{esc(t['name'])}</h1>
+<div class="tool-layout{' has-rail' if HAS_RAIL else ''}">
+<div class="tool-main">
+<div class="title-row"><h1>{esc(t['name'])}</h1></div>
 <p class="lede">{esc(t['description'])}</p>
-{ad_slot('top')}
 <article>
 {t['_fragment']}
 <section class="content">
@@ -238,6 +283,9 @@ for t in tools:
 <h2>Related tools</h2>
 <div class="grid related">{''.join(card(r) for r in related)}</div>
 </section>
+</div>
+{rail}
+</div>
 """
     jsonld = [
         {
@@ -271,42 +319,72 @@ for t in tools:
     ]
     write(
         path + "index.html",
-        page(path=path, title=t.get("title") or t["name"], description=t["description"], body=body, jsonld=jsonld),
+        page(path=path, title=t.get("title") or t["name"], description=t["description"], body=body, jsonld=jsonld,
+             kind="tool", slug=slug),
     )
     sitemap.append((url(path), t.get("updated") or t["added"]))
 
 # Home page
+total_tools = len(tools)
+chips = [f'<button type="button" class="chip on" data-cat="all" aria-pressed="true">All<small>{total_tools}</small></button>']
 sections = []
 for cat in config["categories"]:
-    items = sorted(by_cat.get(cat, []), key=lambda x: x["name"])
+    items = by_cat.get(cat, [])  # already in popularity order
     if items:
-        sections.append(
-            f'<h2 class="cat-title" id="cat-{cslug(cat)}">{esc(cat)}</h2><div class="grid">{"".join(card(t) for t in items)}</div>'
+        ic = ICONS.get(cat, "")
+        chips.append(
+            f'<button type="button" class="chip" data-cat="{esc(cat)}" aria-pressed="false">{ic} {esc(cat)}<small>{len(items)}</small></button>'
         )
-newest = sorted(tools, key=lambda x: x["added"], reverse=True)[:6]
+        sections.append(
+            f'<section class="cat-sec" data-cat="{esc(cat)}"><h3 class="cat-title" id="cat-{cslug(cat)}">{ic} {esc(cat)}</h3>'
+            f'<div class="grid">{"".join(card(t) for t in items)}</div></section>'
+        )
+popular = tools[:12]
+tools_data = json.dumps(
+    [
+        {"s": t["slug"], "n": t["name"], "d": t["description"], "c": t["category"],
+         "i": ICONS.get(t["category"], "\U0001F6E0"), "u": url("tools/" + t["slug"] + "/")}
+        for t in tools
+    ],
+    ensure_ascii=False,
+).replace("</", "<\\/")
 home_body = f"""
 <section class="hero">
+<span class="eyebrow">Free &middot; No sign-up &middot; Runs in your browser</span>
 <h1>Free online tools that just work</h1>
-<p class="lede">{esc(config['tagline'])} {len(tools)} tools and counting &mdash; new ones are added regularly.</p>
-<input class="search" type="text" id="q" placeholder="Search {len(tools)} tools..." aria-label="Search tools">
+<p class="lede">{esc(config['tagline'])}</p>
+<div class="searchbar"><input class="search" type="search" id="q" placeholder="Search {total_tools} tools: json, bmi, regex, password..." aria-label="Search tools" autocomplete="off"><kbd>/</kbd></div>
+<div class="hero-actions"><button type="button" id="surprise" class="btn primary">&#127922; Surprise me</button><a class="btn" href="#all-tools">Browse all tools</a></div>
+<div class="hero-stats">
+<div><b data-count="{total_tools}">{total_tools}</b><span>free tools</span></div>
+<div><b data-count="{len(chips) - 1}">{len(chips) - 1}</b><span>categories</span></div>
+<div><b data-count="0">0</b><span>sign-ups or uploads</span></div>
+<div><b data-count="100" data-suffix="%">100%</b><span>in your browser</span></div>
+</div>
 </section>
-{ad_slot('top')}
-<h2 class="cat-title">Newest tools</h2>
-<div class="grid">{''.join(card(t) for t in newest)}</div>
-<div id="all-tools">{''.join(sections)}</div>
-<script>
-document.getElementById('q').addEventListener('input', function (e) {{
-  var q = e.target.value.trim().toLowerCase();
-  document.querySelectorAll('#all-tools .card').forEach(function (c) {{
-    c.style.display = !q || c.textContent.toLowerCase().indexOf(q) > -1 ? '' : 'none';
-  }});
-  document.querySelectorAll('#all-tools .grid').forEach(function (g) {{
-    var any = Array.prototype.some.call(g.children, function (c) {{ return c.style.display !== 'none'; }});
-    g.style.display = any ? '' : 'none';
-    g.previousElementSibling.style.display = any ? '' : 'none';
-  }});
-}});
-</script>
+<section id="results" hidden>
+<div class="section-title"><h2>Search results</h2><small id="results-note"></small></div>
+<div class="grid" id="results-grid"></div>
+</section>
+<section id="totd" class="totd" hidden>
+<span class="ico totd-ico" aria-hidden="true"></span>
+<div class="totd-text"><small>Tool of the day</small><strong class="totd-name"></strong><p class="totd-desc"></p></div>
+<a class="btn primary totd-go" href="#">Try it &rarr;</a>
+</section>
+<section id="mine" hidden>
+<div class="section-title"><h2>&#11088; Your tools</h2><small>Favorites and recently used, saved only on this device</small></div>
+<div class="grid" id="mine-grid"></div>
+</section>
+<section id="popular">
+<div class="section-title"><h2>&#128293; Popular tools</h2><small>The ones people look for most</small></div>
+<div class="grid">{''.join(card(t) for t in popular)}</div>
+</section>
+<section id="all-tools">
+<div class="section-title"><h2>All tools</h2></div>
+<div class="chips" role="group" aria-label="Filter by category">{''.join(chips)}</div>
+{''.join(sections)}
+</section>
+<script type="application/json" id="tools-data">{tools_data}</script>
 """
 home_ld = [
     {"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "url": url()},
@@ -319,7 +397,7 @@ home_ld = [
         ],
     },
 ]
-write("index.html", page(path="", title=NAME, description=config["tagline"], body=home_body, jsonld=home_ld))
+write("index.html", page(path="", title=NAME, description=config["tagline"], body=home_body, jsonld=home_ld, kind="home"))
 
 # Static pages
 STATIC = {

@@ -93,3 +93,13 @@ Whole day of building 64 utils (about 4.5M Haiku tokens plus planning in this se
 - Site is now at the root: **https://arkoot.github.io/** (canonical links, sitemap and robots.txt all use it; 67 URLs).
 - The old `srishidev10.github.io/ai-built-utils` URL does NOT redirect (404). It had no traffic yet, so nothing is lost.
 - Local git remote updated. Agent workflow still disabled. Remaining open items: site brand name (still "UtilNest" in config.json), Search Console / Bing sitemap submission, scheduled agent + token budget.
+
+## UI refresh (2026-12-13)
+- Home page: hero with instant search (press `/`), animated counters, Surprise me, Tool of the day (changes daily, drawn from tools outside the Popular row), "Your tools" (favorites + recently used, stored only in the visitor's browser), Popular tools, category chips. Dark/light toggle. Header search on every page.
+- "Most used first": the site has no analytics, so order comes from the curated `popular` list in `config.json` (estimated search demand), then newest first. When real traffic data exists (Search Console), reorder that list.
+- New files: `assets/app.js` (all interactivity, works without JS for links and search), rewritten `assets/style.css`.
+
+## Ads plan (max 2 per page, tool pages only, off until approved)
+- Layout is ready and tested: one 300x250 box in a sticky right rail (desktop only, >=1160px; never requested on phones) and one short banner under the FAQ. No ads on home, About or Privacy.
+- Turn on by putting the AdSense publisher id in `config.json` (`adsense_client`) and the two unit ids in `adsense_slots` (`side`, `bottom`). In AdSense create: a fixed 300x250 display unit for `side`, and a horizontal display unit for `bottom`. Preview before enabling: `ADSENSE_CLIENT=ca-pub-... ADSENSE_SLOT_SIDE=1 ADSENSE_SLOT_BOTTOM=2 OUT_DIR=_check python build.py`.
+- Before applying: (1) AdSense generally wants a domain you own; sites on shared subdomains such as github.io are often not accepted, so plan on a custom domain once there is traffic; (2) `ads.txt` is generated automatically from the publisher id; (3) visitors in the EEA/UK need a consent banner (Google offers a free one in AdSense > Privacy & messaging); (4) privacy policy page already mentions advertising cookies.

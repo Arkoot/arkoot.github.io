@@ -55,6 +55,12 @@ for path in files:
             finally:
                 os.unlink(tmp.name)
 
+if node:  # the site-wide script must also be syntactically valid
+    for js in sorted(glob.glob(os.path.join(ROOT, "assets", "*.js"))):
+        r = subprocess.run([node, "--check", js], capture_output=True, text=True)
+        if r.returncode:
+            problems.append(f"{os.path.basename(js)}: JavaScript syntax error:\n{r.stderr.strip()}")
+
 if problems:
     print("CHECK FAILED:\n  - " + "\n  - ".join(problems), file=sys.stderr)
     sys.exit(1)
