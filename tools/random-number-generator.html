@@ -1,0 +1,217 @@
+<div class="tool">
+  <div class="row">
+    <label for="rng-min">Min</label>
+    <input type="number" id="rng-min" value="1">
+    <label for="rng-max">Max</label>
+    <input type="number" id="rng-max" value="100">
+    <label for="rng-count">Count</label>
+    <input type="number" id="rng-count" value="1" min="1" max="1000">
+    <label for="rng-decimals">Decimals</label>
+    <input type="number" id="rng-decimals" value="0" min="0" max="6">
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="rng-unique"> Unique numbers only</label>
+    <label><input type="checkbox" id="rng-sort"> Sort ascending</label>
+  </div>
+  <div class="row">
+    <button class="primary" id="rng-generate">Generate</button>
+    <button id="rng-copy">Copy</button>
+    <button id="rng-dice">Roll a d6</button>
+    <button id="rng-coin">Flip a coin</button>
+  </div>
+  <textarea id="rng-output" readonly spellcheck="false" aria-label="Generated random numbers"></textarea>
+  <div id="rng-error" class="status err" role="alert"></div>
+  <div id="rng-quick" aria-live="polite"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How random numbers are generated</h2>
+<p>Type a minimum and a maximum, choose how many numbers you want, and the tool picks each one independently inside that range. Both ends are included, so a range of 1 to 6 can return 1 and can return 6. The numbers appear as a comma separated list that you can copy into a spreadsheet, a script or a notes file.</p>
+<p>Whole numbers are drawn with <b>rejection sampling</b>. The browser supplies 32-bit random values through its cryptographically secure generator. Simply taking the remainder of such a value after dividing by the size of the range would favour some results slightly over others, so values that fall in the uneven leftover part are thrown away and a new one is drawn. Every number in the range then has exactly the same chance of appearing.</p>
+
+<h2>Using range, count and unique options</h2>
+<ol>
+  <li><b>Range:</b> set Min and Max. Min must be less than or equal to Max. When Decimals is 0, both ends must be whole numbers.</li>
+  <li><b>Count:</b> choose between 1 and 1,000 numbers per run.</li>
+  <li><b>Decimals:</b> leave it at 0 for whole numbers, or choose up to 6 decimal places. Decimal results are picked from the grid of values with that many places, so each one is equally likely.</li>
+  <li><b>Unique numbers only:</b> no value repeats. The count cannot be larger than the number of possible values in the range. For example, 1 to 10 has only 10 whole numbers, so asking for 11 unique values shows an error.</li>
+  <li><b>Sort ascending:</b> lists the results from smallest to largest instead of in the order they were drawn.</li>
+</ol>
+<p>Results update as you change the settings. Click <b>Generate</b> to draw a fresh set with the same options.</p>
+
+<h2>Dice rolls, coin flips and everyday uses</h2>
+<p>The quick buttons cover two common cases. <b>Roll a d6</b> returns a number from 1 to 6, the same as a standard six-sided die. <b>Flip a coin</b> returns Heads or Tails with equal odds. Both results appear just below the buttons.</p>
+<p>People use random numbers for many everyday tasks: choosing a winner from a numbered list, picking a random sample of customer or survey IDs, splitting a group into teams, selecting a question for a quiz, setting a starting value for a board game, or testing a program with unpredictable input. For a raffle or a fair draw, generate the numbers once, keep a record of the result, and share it with the participants.</p>
+
+<h2>Pseudo-random vs cryptographic randomness</h2>
+<p>Many programs use a <b>pseudo-random</b> generator. It is a fast mathematical formula that produces a sequence which looks random and passes many statistical tests, but the sequence is fully determined by its starting state. Such generators are fine for games, animations, shuffling a playlist or simulations.</p>
+<p>A <b>cryptographically secure</b> generator is designed so that an observer cannot predict future values from past ones, and it draws its entropy from the operating system. That property matters for passwords, one-time codes, session tokens and anything where guessing the next value would cause harm. This tool uses the browser's cryptographic source, so its results are suitable for those uses as well as for ordinary draws.</p>
+<p>Tips: for very large ranges, keep the count small and check the result, since a range of more than 4,294,967,296 values is not supported. Remember that a number from a random generator is not proof of fairness on its own. Publish the range and the method if others need to trust the result. All numbers are generated in your browser, and nothing you enter or create is stored or sent anywhere.</p>
+</section>
+
+<script>
+(function () {
+  var TWO32 = 4294967296;
+  var status = document.getElementById('status');
+
+  function randomUint32() {
+    var a = new Uint32Array(1);
+    crypto.getRandomValues(a);
+    return a[0];
+  }
+
+  // Unbiased integer in [lo, hi] using rejection sampling.
+  function randInt(lo, hi) {
+    var range = hi - lo + 1;
+    var limit = TWO32 - (TWO32 % range);
+    var r;
+    do { r = randomUint32(); } while (r >= limit);
+    return lo + (r % range);
+  }
+
+  function readNumber(id) {
+    var raw = document.getElementById(id).value.trim();
+    return raw === '' ? null : Number(raw);
+  }
+
+  function setError(msg) {
+    document.getElementById('rng-error').textContent = msg || '';
+  }
+
+  function clearStatus() {
+    status.textContent = '';
+    status.className = 'status';
+  }
+
+  function gen() {
+    var output = document.getElementById('rng-output');
+    var min = readNumber('rng-min');
+    var max = readNumber('rng-max');
+    var count = readNumber('rng-count');
+    var decimals = readNumber('rng-decimals');
+
+    if (min === null || max === null) {
+      output.value = '';
+      setError('');
+      document.getElementById('rng-quick').textContent = '';
+      clearStatus();
+      status.textContent = 'Enter a minimum and a maximum, then click Generate.';
+      return;
+    }
+    if (!isFinite(min) || !isFinite(max)) {
+      output.value = '';
+      setError('Min and Max must be numbers.');
+      return;
+    }
+    if (count === null || !Number.isInteger(count) || count < 1 || count > 1000) {
+      output.value = '';
+      setError('Count must be a whole number from 1 to 1000.');
+      return;
+    }
+    if (decimals === null) decimals = 0;
+    if (!Number.isInteger(decimals) || decimals < 0 || decimals > 6) {
+      output.value = '';
+      setError('Decimals must be a whole number from 0 to 6.');
+      return;
+    }
+    if (min > max) {
+      output.value = '';
+      setError('Min must be less than or equal to Max.');
+      return;
+    }
+    if (decimals === 0 && (!Number.isInteger(min) || !Number.isInteger(max))) {
+      output.value = '';
+      setError('Min and Max must be whole numbers when Decimals is 0.');
+      return;
+    }
+
+    var unique = document.getElementById('rng-unique').checked;
+    var sorted = document.getElementById('rng-sort').checked;
+
+    // Work in integer steps of 10^-decimals so every value is on an exact grid.
+    var scale = Math.pow(10, decimals);
+    var lo = Math.ceil(Math.round(min * scale * 1e6) / 1e6);
+    var hi = Math.floor(Math.round(max * scale * 1e6) / 1e6);
+    if (lo > hi) {
+      output.value = '';
+      setError('No values with that many decimals fit between Min and Max.');
+      return;
+    }
+    var grid = hi - lo + 1;
+    if (grid > TWO32) {
+      output.value = '';
+      setError('That range is too large. Use a smaller range or fewer decimals.');
+      return;
+    }
+    if (unique && count > grid) {
+      output.value = '';
+      setError('Unique numbers: Count (' + count + ') is larger than the ' + grid + ' possible values in this range.');
+      return;
+    }
+
+    setError('');
+    var seen = new Set();
+    var list = [];
+    while (list.length < count) {
+      var n = randInt(lo, hi);
+      if (unique) {
+        if (seen.has(n)) continue;
+        seen.add(n);
+      }
+      list.push(n);
+    }
+    if (sorted) list.sort(function (a, b) { return a - b; });
+
+    output.value = list.map(function (n) { return (n / scale).toFixed(decimals); }).join(', ');
+    clearStatus();
+  }
+
+  document.getElementById('rng-generate').onclick = gen;
+  ['rng-min', 'rng-max', 'rng-count', 'rng-decimals'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', gen);
+  });
+  ['rng-unique', 'rng-sort'].forEach(function (id) {
+    document.getElementById(id).addEventListener('change', gen);
+  });
+
+  document.getElementById('rng-dice').onclick = function () {
+    document.getElementById('rng-quick').textContent = 'Dice roll: ' + randInt(1, 6);
+  };
+  document.getElementById('rng-coin').onclick = function () {
+    document.getElementById('rng-quick').textContent = 'Coin flip: ' + (randInt(0, 1) === 0 ? 'Heads' : 'Tails');
+  };
+
+  document.getElementById('rng-copy').onclick = function () {
+    var output = document.getElementById('rng-output');
+    var text = output.value;
+    if (!text) {
+      status.className = 'status err';
+      status.textContent = 'Nothing to copy yet.';
+      return;
+    }
+    function ok() {
+      status.className = 'status ok';
+      status.textContent = 'Copied to clipboard.';
+    }
+    function fallback() {
+      var done = false;
+      output.select();
+      try { done = document.execCommand('copy'); } catch (e) { done = false; }
+      if (done) {
+        ok();
+      } else {
+        status.className = 'status err';
+        status.textContent = 'Copy failed. Select the text and copy it manually.';
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(ok, fallback);
+    } else {
+      fallback();
+    }
+  };
+
+  gen();
+})();
+</script>

@@ -1799,5 +1799,27 @@
         "a": "Each parameter takes 2 bytes in FP16, so multiply the parameter count by 2. A 7 billion parameter model needs about 14 GB for its weights, and training needs considerably more memory."
       }
     ]
+  },
+  {
+    "slug": "random-number-generator",
+    "name": "Random Number Generator",
+    "title": "Random Number Generator Online - Free & Private",
+    "description": "Generate random numbers in any range, with or without repeats, plus dice rolls and coin flips. Free, private, runs in your browser.",
+    "category": "Generators",
+    "added": "2026-12-29",
+    "faq": [
+      {
+        "q": "Is this random number generator truly random?",
+        "a": "It uses the browser's crypto.getRandomValues, a cryptographically secure source, with rejection sampling to avoid bias."
+      },
+      {
+        "q": "How do I generate numbers without duplicates?",
+        "a": "Tick \"Unique numbers only\"; the count must not exceed the size of the range."
+      },
+      {
+        "q": "Can I pick a random number between 1 and 100?",
+        "a": "Yes, set Min to 1, Max to 100 and click Generate."
+      }
+    ]
   }
 ]
