@@ -1,0 +1,165 @@
+<div class="tool">
+  <div class="row">
+    <label for="mode">Output</label>
+    <select id="mode">
+      <option value="paragraphs" selected>paragraphs</option>
+      <option value="sentences">sentences</option>
+      <option value="words">words</option>
+    </select>
+    <label for="count">Count</label>
+    <input type="number" id="count" min="1" max="100" value="3">
+    <label><input type="checkbox" id="classic" checked> Start with "Lorem ipsum dolor sit amet, consectetur adipiscing elit."</label>
+  </div>
+  <div class="row">
+    <button class="primary" id="generate">Generate</button>
+    <button id="copy">Copy</button>
+  </div>
+  <textarea id="output" readonly spellcheck="false" aria-label="Generated placeholder text"></textarea>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>What is lorem ipsum?</h2>
+<p>Lorem ipsum is placeholder text, a block of scrambled, Latin-style filler that printers, designers and editors have used for centuries to fill space before the real words are ready. Its letter patterns and word lengths resemble ordinary prose, so a page filled with it looks like a page of finished writing. Readers focus on the shape of the layout instead of the meaning of the sentences, which is exactly what a draft needs.</p>
+<p>The text is taken from a work by the Roman writer Cicero, written in 45 BC, but the words have been rearranged, shortened and altered over time. As a result it is mostly meaningless, and that is a feature rather than a flaw. Nobody should read it for content.</p>
+
+<h2>Why designers and developers use placeholder text</h2>
+<p>Placeholder copy lets a team test a design before the final content arrives. A headline set in filler shows whether it wraps onto two lines or three, and a long paragraph shows how line length, spacing and font size work together. Developers use it to check that a template handles long and short text, that a card does not overflow its border, and that a page still reads well on a narrow phone screen.</p>
+<p>Placeholder text also keeps attention on the layout. When real sentences are in place, reviewers often stop to argue about wording instead of checking structure, spacing and hierarchy. Filler text separates those two conversations. It is also useful in mockups shared with clients, where it makes clear that the words are not final yet.</p>
+
+<h2>How to use this generator</h2>
+<ol>
+  <li>Choose an output type: <b>paragraphs</b>, <b>sentences</b> or <b>words</b>.</li>
+  <li>Enter how many you need in the count box. The value must be a whole number from 1 to 100, and the default is 3.</li>
+  <li>Leave the classic opening box ticked to begin with "Lorem ipsum dolor sit amet, consectetur adipiscing elit.", or untick it for fully random text.</li>
+  <li>Click <b>Copy</b> to put the result on your clipboard. The status line below the output shows how many words and characters were generated.</li>
+</ol>
+<p>The output updates as soon as you change any setting. Paragraphs contain three to seven sentences, sentences contain six to fourteen words, and words mode gives you exactly the number you asked for, separated by spaces.</p>
+
+<h2>Tips: when not to use lorem ipsum</h2>
+<ul>
+  <li>Do not ship placeholder text. Visitors notice pages that still contain filler, and it damages trust.</li>
+  <li>Use real or realistic copy when you test reading level, translation length or search previews. Lorem ipsum is Latin-like, so it will not show how long a German or Finnish sentence really is.</li>
+  <li>Avoid it for accessibility testing, where screen readers and reading tools need meaningful words to behave realistically.</li>
+</ul>
+<p>Generation happens entirely in your browser. Nothing you type or create is uploaded, sent to a server or stored.</p>
+</section>
+
+<script>
+(function () {
+  var CLASSIC = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.';
+  var CLASSIC_WORDS = ['lorem', 'ipsum', 'dolor', 'sit', 'amet', 'consectetur', 'adipiscing', 'elit'];
+  var BANK = ['lorem', 'ipsum', 'dolor', 'sit', 'amet', 'consectetur', 'adipiscing', 'elit', 'sed', 'do',
+    'eiusmod', 'tempor', 'incididunt', 'ut', 'labore', 'et', 'dolore', 'magna', 'aliqua', 'enim', 'ad',
+    'minim', 'veniam', 'quis', 'nostrud', 'exercitation', 'ullamco', 'laboris', 'nisi', 'aliquip', 'ex',
+    'ea', 'commodo', 'consequat', 'duis', 'aute', 'irure', 'in', 'reprehenderit', 'voluptate', 'velit',
+    'esse', 'cillum', 'fugiat', 'nulla', 'pariatur', 'excepteur', 'sint', 'occaecat', 'cupidatat', 'non',
+    'proident', 'sunt', 'culpa', 'qui', 'officia', 'deserunt', 'mollit', 'anim', 'id', 'est', 'laborum'];
+
+  var modeEl = document.getElementById('mode');
+  var countEl = document.getElementById('count');
+  var classicEl = document.getElementById('classic');
+  var outEl = document.getElementById('output');
+  var statusEl = document.getElementById('status');
+  var genBtn = document.getElementById('generate');
+  var copyBtn = document.getElementById('copy');
+
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function rangeInt(lo, hi) { return lo + rnd(hi - lo + 1); }
+  function pick(list) { return list[rnd(list.length)]; }
+
+  function setStatus(msg, cls) {
+    statusEl.textContent = msg;
+    statusEl.className = 'status ' + cls;
+  }
+
+  function randomSentence() {
+    var len = rangeInt(6, 14), words = [], i;
+    for (i = 0; i < len; i++) words.push(pick(BANK));
+    if (Math.random() < 0.2) {
+      var at = rangeInt(2, len - 3);
+      words[at] = words[at] + ',';
+    }
+    var text = words.join(' ');
+    return text.charAt(0).toUpperCase() + text.slice(1) + '.';
+  }
+
+  function randomParagraph(startWithClassic) {
+    var n = rangeInt(3, 7), sentences = [], i;
+    for (i = 0; i < n; i++) {
+      sentences.push(i === 0 && startWithClassic ? CLASSIC : randomSentence());
+    }
+    return sentences.join(' ');
+  }
+
+  function buildText(mode, count, classic) {
+    var list = [], i;
+    if (mode === 'words') {
+      if (classic) list = CLASSIC_WORDS.slice(0, count);
+      while (list.length < count) list.push(pick(BANK));
+      return list.join(' ');
+    }
+    if (mode === 'sentences') {
+      for (i = 0; i < count; i++) list.push(i === 0 && classic ? CLASSIC : randomSentence());
+      return list.join(' ');
+    }
+    for (i = 0; i < count; i++) list.push(randomParagraph(i === 0 && classic));
+    return list.join('\n\n');
+  }
+
+  // Returns a usable count from 1 to 100, plus an optional message explaining any change.
+  function readCount() {
+    var raw = countEl.value.trim();
+    var n = Math.floor(Number(raw));
+    if (raw === '' || isNaN(n)) {
+      return { value: 3, note: 'Enter a whole number from 1 to 100. Using 3.' };
+    }
+    if (n < 1) return { value: 1, note: 'Count raised to the minimum of 1.' };
+    if (n > 100) return { value: 100, note: 'Count limited to the maximum of 100.' };
+    return { value: n, note: '' };
+  }
+
+  function generate() {
+    var c = readCount();
+    var text = buildText(modeEl.value, c.value, classicEl.checked);
+    outEl.value = text;
+    var words = text.split(/\s+/).filter(Boolean).length;
+    var summary = words + ' words, ' + text.length + ' characters.';
+    if (c.note) {
+      setStatus(c.note + ' ' + summary, 'err');
+    } else {
+      setStatus(summary, 'ok');
+    }
+  }
+
+  function fallbackCopy() {
+    outEl.focus();
+    outEl.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    if (ok) setStatus('Copied to clipboard.', 'ok');
+    else setStatus('Copy failed. Select the text and press Ctrl+C.', 'err');
+  }
+
+  genBtn.onclick = generate;
+  ['change', 'input'].forEach(function (ev) {
+    modeEl.addEventListener(ev, generate);
+    countEl.addEventListener(ev, generate);
+    classicEl.addEventListener(ev, generate);
+  });
+
+  copyBtn.onclick = function () {
+    var text = outEl.value;
+    if (!text) { setStatus('Nothing to copy yet. Generate some text first.', 'err'); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        setStatus('Copied to clipboard.', 'ok');
+      }, fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  };
+
+  generate();
+})();
+</script>

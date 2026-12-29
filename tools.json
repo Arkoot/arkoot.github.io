@@ -1821,5 +1821,27 @@
         "a": "Yes, set Min to 1, Max to 100 and click Generate."
       }
     ]
+  },
+  {
+    "slug": "lorem-ipsum-generator",
+    "name": "Lorem Ipsum Generator",
+    "title": "Lorem Ipsum Generator - Free Placeholder Text Online",
+    "description": "Generate lorem ipsum placeholder text as paragraphs, sentences or words. Free, runs in your browser, nothing is uploaded or stored.",
+    "category": "Generators",
+    "added": "2026-12-29",
+    "faq": [
+      {
+        "q": "What is lorem ipsum?",
+        "a": "It is scrambled Latin-style filler text used to show how a layout looks before real copy exists."
+      },
+      {
+        "q": "Is lorem ipsum real Latin?",
+        "a": "It derives from a work by Cicero (45 BC) but has been altered so it is mostly meaningless."
+      },
+      {
+        "q": "Can I start with \"Lorem ipsum dolor sit amet\"?",
+        "a": "Yes, tick the option to begin with the classic opening sentence."
+      }
+    ]
   }
 ]
