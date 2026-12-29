@@ -3,7 +3,7 @@
 
 Rules (from agent-budget.json):
   - at most max_runs_per_day runs per rolling 24 hours, where a run "counts" when it pushed a commit
-    authored by 'utils-agent' or when the workflow run failed (failed runs still cost tokens);
+    authored by 'utils-agent' or 'claude[bot]' or when the workflow run failed (failed runs still cost tokens);
   - at least min_hours_between_runs since the last agent commit.
 Set env FORCE=true to skip the checks (manual testing).
 Writes run=true|false and a reason to $GITHUB_OUTPUT and prints them. Standard library only.
@@ -46,7 +46,7 @@ if os.environ.get("FORCE", "").lower() == "true":
 now = datetime.datetime.now(datetime.timezone.utc)
 
 # 1) agent commits in the last 24h (each successful run makes exactly one)
-code, out, _ = sh(["git", "log", "--since=24.hours", "--author=utils-agent", "--format=%ct"])
+code, out, _ = sh(["git", "log", "--since=24.hours", "--fixed-strings", "--author=utils-agent", "--author=claude[bot]", "--format=%ct"])
 stamps = [int(x) for x in out.split()] if code == 0 and out else []
 
 # 2) failed runs in the last 24h (best effort: needs the GitHub CLI and a token)
