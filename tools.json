@@ -1843,5 +1843,27 @@
         "a": "Yes, tick the option to begin with the classic opening sentence."
       }
     ]
+  },
+  {
+    "slug": "compound-interest-calculator",
+    "name": "Compound Interest Calculator",
+    "title": "Compound Interest Calculator - Free Online Growth Tool",
+    "description": "Free compound interest calculator: enter principal, rate, years and monthly contributions to see growth and a yearly table. Runs privately in your browser.",
+    "category": "Calculators",
+    "added": "2026-12-30",
+    "faq": [
+      {
+        "q": "What is the compound interest formula?",
+        "a": "A = P(1 + r/n)^(nt), where P is principal, r the annual rate, n compounds per year and t years. Regular contributions are added each period on top."
+      },
+      {
+        "q": "How often should interest compound?",
+        "a": "More frequent compounding gives slightly more growth; monthly and daily differ only by a small amount at typical rates."
+      },
+      {
+        "q": "Is this financial advice?",
+        "a": "No. Results are estimates for information only and ignore taxes, fees and inflation."
+      }
+    ]
   }
 ]

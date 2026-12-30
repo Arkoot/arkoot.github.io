@@ -1,0 +1,172 @@
+<div class="tool">
+  <div class="row">
+    <label for="principal">Initial amount</label>
+    <input type="number" id="principal" value="10000" step="any" style="max-width:180px">
+    <label for="rate">Annual rate (%)</label>
+    <input type="number" id="rate" value="7" step="any" style="max-width:120px">
+  </div>
+  <div class="row">
+    <label for="years">Years (1-100)</label>
+    <input type="number" id="years" value="10" min="1" max="100" step="1" style="max-width:120px">
+    <label for="contrib">Monthly contribution</label>
+    <input type="number" id="contrib" value="200" step="any" style="max-width:180px">
+  </div>
+  <div class="row">
+    <label for="freq">Compounding per year</label>
+    <select id="freq">
+      <option value="1">Annual (1)</option>
+      <option value="4">Quarterly (4)</option>
+      <option value="12" selected>Monthly (12)</option>
+      <option value="365">Daily (365)</option>
+    </select>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="stats" id="result">
+    <div class="stat"><b id="finalBal">-</b><span>Final balance</span></div>
+    <div class="stat"><b id="totalContrib">-</b><span>Total contributed</span></div>
+    <div class="stat"><b id="totalInt">-</b><span>Total interest</span></div>
+  </div>
+  <table id="table">
+    <thead>
+      <tr><th>Year</th><th>Contributions to date</th><th>Interest to date</th><th>Balance</th></tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <p>Results are estimates for information only. They ignore taxes, fees and inflation.</p>
+</div>
+
+<section class="content">
+<h2>How to use the compound interest calculator</h2>
+<ol>
+  <li>Enter your <b>initial amount</b>, the <b>annual rate</b> as a percentage, and the number of <b>years</b> from 1 to 100.</li>
+  <li>Enter a <b>monthly contribution</b>. It is added at the end of every month. Use 0 if you only want to see growth on the initial amount.</li>
+  <li>Choose how often interest compounds. The results and the yearly table update as you type.</li>
+</ol>
+
+<h2>What compound interest is</h2>
+<p>Compound interest is interest earned on both the original amount and on the interest that has already been added. Each period, the balance grows by a percentage, and the next period's growth is calculated on that larger balance. Over short periods the difference from simple interest is small, but over many years the effect becomes large. This is why long holding periods matter so much for savings and investments.</p>
+<p>The standard formula for a lump sum is A = P(1 + r/n)^(nt), where P is the principal, r is the annual rate as a decimal, n is the number of compounding periods per year and t is the number of years. Regular contributions are added on top of this, one payment at a time.</p>
+
+<h2>How contributions and compounding frequency change growth</h2>
+<p>This calculator simulates the balance month by month. For each month it first applies the interest for that month, then adds your contribution. The monthly interest rate is derived from the annual rate and the compounding frequency you choose, so annual, quarterly, monthly and daily compounding are all handled consistently. At typical rates, the gap between monthly and daily compounding is only a small amount, while a larger monthly contribution usually has a much bigger effect than a small change in frequency.</p>
+<p>The yearly table shows, at the end of each year, how much you have paid in, how much interest has been earned so far and the closing balance. Interest to date is the balance minus the initial amount minus all contributions made so far.</p>
+
+<h2>Limits of the estimate</h2>
+<p>The result is a simple projection. It assumes the rate stays the same for the whole period and that interest is credited on the schedule you selected. It does not include income tax, account fees, charges on investment products or inflation, all of which reduce what you actually keep. Real returns on investments can be higher or lower than any fixed rate and can go down as well as up. Use the figures to compare scenarios, not as a promise of future value, and consider speaking with a qualified adviser before making financial decisions.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var status = $('status');
+  var labels = { principal: 'Initial amount', rate: 'Annual rate', years: 'Years', contrib: 'Monthly contribution' };
+
+  function setStatus(msg, kind) {
+    status.textContent = msg;
+    status.className = kind ? 'status ' + kind : 'status';
+  }
+
+  function fmt(x) {
+    return x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  // Returns null when empty, NaN when not a number, otherwise the number.
+  function readNum(id) {
+    var raw = $(id).value.trim();
+    if (raw === '') return null;
+    var n = Number(raw);
+    return isFinite(n) ? n : NaN;
+  }
+
+  function clearResults() {
+    $('finalBal').textContent = '-';
+    $('totalContrib').textContent = '-';
+    $('totalInt').textContent = '-';
+    $('tbody').innerHTML = '';
+  }
+
+  function cell(tag, text) {
+    var el = document.createElement(tag);
+    el.textContent = text;
+    return el;
+  }
+
+  function calc() {
+    var vals = {};
+    var missing = [];
+    var key;
+    for (key in labels) {
+      vals[key] = readNum(key);
+      if (vals[key] === null) missing.push(labels[key]);
+    }
+    if (missing.length) {
+      clearResults();
+      setStatus('Enter a value for: ' + missing.join(', ') + '.', '');
+      return;
+    }
+    for (key in labels) {
+      if (isNaN(vals[key])) {
+        clearResults();
+        setStatus(labels[key] + ' must be a number.', 'err');
+        return;
+      }
+    }
+    if (vals.principal < 0 || vals.contrib < 0 || vals.rate < 0) {
+      clearResults();
+      setStatus('Amounts and rates cannot be negative.', 'err');
+      return;
+    }
+
+    var years = Math.floor(vals.years);
+    var note = '';
+    if (years < 1) { years = 1; note = 'Years set to the minimum of 1. '; }
+    if (years > 100) { years = 100; note = 'Years set to the maximum of 100. '; }
+    $('years').value = years;
+
+    var p = vals.principal, c = vals.contrib;
+    var n = parseInt($('freq').value, 10);
+    // Effective monthly rate that matches the chosen compounding frequency.
+    var m = Math.pow(1 + vals.rate / 100 / n, n / 12) - 1;
+
+    var bal = p, contributed = 0, rows = [];
+    for (var yr = 1; yr <= years; yr++) {
+      for (var mo = 0; mo < 12; mo++) {
+        bal = bal * (1 + m);
+        bal = bal + c;
+        contributed = contributed + c;
+      }
+      rows.push([yr, contributed, bal - p - contributed, bal]);
+    }
+
+    if (!isFinite(bal)) {
+      clearResults();
+      setStatus('The result is too large to display. Try a lower rate or fewer years.', 'err');
+      return;
+    }
+
+    var totalInt = bal - p - contributed;
+    $('finalBal').textContent = fmt(bal);
+    $('totalContrib').textContent = fmt(contributed);
+    $('totalInt').textContent = fmt(totalInt);
+
+    var tbody = $('tbody');
+    tbody.innerHTML = '';
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+      tr.appendChild(cell('td', String(r[0])));
+      tr.appendChild(cell('td', fmt(r[1])));
+      tr.appendChild(cell('td', fmt(r[2])));
+      tr.appendChild(cell('td', fmt(r[3])));
+      tbody.appendChild(tr);
+    });
+
+    setStatus(note + 'Balance after ' + years + (years === 1 ? ' year' : ' years') + ': ' + fmt(bal) + '.', 'ok');
+  }
+
+  ['principal', 'rate', 'years', 'contrib'].forEach(function (id) {
+    $(id).addEventListener('input', calc);
+  });
+  $('freq').addEventListener('change', calc);
+  calc();
+})();
+</script>
