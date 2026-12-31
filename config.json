@@ -102,5 +102,37 @@
     "json-diff",
     "curl-to-fetch"
   ],
-  "ga_measurement_id": "G-ERH2XMZ3R3"
+  "ga_measurement_id": "G-ERH2XMZ3R3",
+  "mcp_tools": [
+    "json-formatter",
+    "json-csv-converter",
+    "yaml-json-converter",
+    "json-diff",
+    "sql-formatter",
+    "regex-tester",
+    "text-diff-checker",
+    "hash-generator",
+    "base64",
+    "uuid-generator",
+    "test-data-generator",
+    "cron-expression-explainer",
+    "unix-timestamp-converter",
+    "subnet-calculator",
+    "qr-code-generator",
+    "word-counter",
+    "unit-converter",
+    "date-difference-calculator",
+    "working-days-calculator",
+    "time-zone-converter",
+    "emi-calculator",
+    "mortgage-calculator",
+    "sip-calculator",
+    "gst-vat-calculator",
+    "india-income-tax-calculator",
+    "us-income-tax-calculator",
+    "us-take-home-pay-calculator",
+    "llm-model-picker",
+    "llm-token-counter",
+    "color-contrast-checker"
+  ]
 }

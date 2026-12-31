@@ -44,11 +44,21 @@
 
 <h2>What the server offers</h2>
 <ul>
-  <li><b>search_tools</b> finds a tool by what it does.</li>
+  <li><b>About 30 common tools by name</b>, such as <code>json_formatter</code>, <code>emi_calculator</code>, <code>india_income_tax_calculator</code> and <code>hash_generator</code>, so your assistant can pick them without being told.</li>
+  <li><b>search_tools</b> finds any other tool by what it does.</li>
   <li><b>get_tool</b> shows the inputs a tool needs.</li>
   <li><b>run_tool</b> runs it and returns the result, with a link to the page so you can check it yourself.</li>
 </ul>
-<p>Your assistant loads only these three, so connecting does not fill up its memory with hundreds of tools. New tools appear automatically.</p>
+<p>New tools appear automatically. You can also choose how many your assistant sees by changing the end of the address:</p>
+<ul>
+  <li><code>{{HOME_URL}}mcp?tools=all</code> lists every tool by name. Use it only with apps that load tools when needed, such as Claude Code. In other apps a list this long can slow the assistant down.</li>
+  <li><code>{{HOME_URL}}mcp?tools=core</code> lists only the three general tools, which uses the least memory.</li>
+</ul>
+
+<h2>If your assistant does not use the tools</h2>
+<p>Assistants decide for themselves when to call a tool. If yours keeps working things out by hand, add this line to its instructions file, such as <code>CLAUDE.md</code> or <code>AGENTS.md</code>:</p>
+<div class="copy-box"><pre><code>Use the utilstool MCP tools for exact calculations, tax, dates, conversions, hashes and data formatting.</code></pre></div>
+<p>If you connected before 31 December 2026, reconnect once or start a new session to see the named tools.</p>
 
 <h2>Privacy</h2>
 <p>This works differently from the website. On the website, tools run inside your browser and your data stays on your device. Through MCP, your assistant sends the values to our server, which calculates the answer and sends it back. We do not store the values or write them to a log. Do not send passwords, keys or other secrets this way.</p>

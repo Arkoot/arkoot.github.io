@@ -9,12 +9,24 @@ const rpc = (method, params = {}, headers) => post({ jsonrpc: '2.0', id: 7, meth
 const modern = (method, params = {}, h = {}) => rpc(method, { ...params, _meta: { [META]: V } }, { 'mcp-protocol-version': V, 'mcp-method': method, ...(params.name ? { 'mcp-name': params.name } : {}), ...h });
 const run = async (slug, inputs, action) => (await rpc('tools/call', { name: 'run_tool', arguments: { slug, inputs, ...(action ? { action } : {}) } })).json.result;
 
+const J = { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }) };
 let r = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } });
 check('initialize keeps the client version', r.json.result?.protocolVersion === '2025-06-18' && r.type.includes('application/json'), r);
 r = await rpc('initialize', { protocolVersion: '1999-01-01' }); check('initialize offers a known version', r.json.result?.protocolVersion === '2025-11-25', r);
 r = await post({ jsonrpc: '2.0', method: 'notifications/initialized' }); check('notification gets 202', r.status === 202 && !r.json, r);
 r = await rpc('ping'); check('ping', JSON.stringify(r.json.result) === '{}', r);
-r = await rpc('tools/list'); check('three tools', r.json.result.tools.length === 3 && r.json.result.tools.every(t => t.inputSchema.type === 'object'), r);
+r = await rpc('tools/list'); const T = r.json.result.tools, names = T.map(t => t.name);
+check('common tools are listed by name', T.length > 25 && T.length < 45 && ['search_tools', 'get_tool', 'run_tool', 'json_formatter', 'emi_calculator'].every(x => names.includes(x)) && new Set(names).size === T.length, names);
+const every = (await (live ? fetch(live + '?tools=all', J) : server.serve(new Request('http://localhost/mcp?tools=all', J))).then(x => x.json())).result.tools;
+check('?tools=all lists every tool', every.length > 180 && T.every(t => every.some(x => x.name === t.name)), every.length);
+check('names and inputs fit every client', every.every(t => /^[a-z0-9_]{1,48}$/.test(t.name) && t.description && t.inputSchema.type === 'object' && Object.keys(t.inputSchema.properties).every(k => /^[a-zA-Z0-9_.-]{1,64}$/.test(k))), every.find(t => !Object.keys(t.inputSchema.properties).every(k => /^[a-zA-Z0-9_.-]{1,64}$/.test(k)))?.name);
+check('the list stays small', JSON.stringify(T).length < 48000, JSON.stringify(T).length);
+r = await rpc('initialize', { protocolVersion: '2025-06-18' }); const how = r.json.result.instructions;
+check('instructions name the tools and fit the 4,096 limit', how.length <= 4096 && /json/.test(how) && /india income tax/.test(how) && /cron/.test(how), how.length);
+r = await rpc('tools/call', { name: 'json_formatter', arguments: { paste_your_json: '{ "a": 1 }', action: 'Minify' } }); check('a tool can be called by its own name', !r.json.result.isError && /\{"a":1\}/.test(r.json.result.content[0].text), r);
+await Promise.all(Object.entries({ sha256: 'hash-generator', timezone: 'time-zone-converter', 'pretty print json': 'json-formatter', 'loan emi': 'emi-calculator', 'income tax india': 'india-income-tax-calculator', 'compare two texts': 'text-diff-checker', guid: 'uuid-generator', 'celsius to fahrenheit': 'unit-converter' }).map(async ([q, want]) => {
+  const s = (await rpc('tools/call', { name: 'search_tools', arguments: { query: q, limit: 3 } })).json.result.structuredContent.tools.map(t => t.slug); check('search: ' + q, s.includes(want), s);
+}));
 r = await modern('server/discover'); check('discover', r.json.result?.resultType === 'complete' && r.json.result.supportedVersions.includes(V), r);
 r = await modern('tools/list'); check('modern list has cache hints', r.json.result?.cacheScope === 'public' && r.json.result.resultType === 'complete', r);
 r = await modern('tools/list', {}, { 'mcp-method': 'ping' }); check('header mismatch', r.status === 400 && r.json.error.code === -32020, r);
