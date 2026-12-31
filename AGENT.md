@@ -53,7 +53,7 @@ If it reports an error, send the error back once more (SendMessage to the same a
 ### 5. Ship (planner)
 1. (`promote.py` already marked the backlog item done.)
 2. `git add -A && git commit -m "Add <name>"` then `git push`.
-3. The GitHub Actions workflow (`.github/workflows/deploy.yml`) checks, builds and deploys to GitHub Pages automatically. Stop. One util per run.
+3. The GitHub Actions workflow (`.github/workflows/deploy.yml`) checks, builds and deploys to Cloudflare Pages (https://utilstool.pages.dev/) automatically. Stop. One util per run.
 
 ## Hard rules
 - Everything runs client-side. No `fetch`, `XMLHttpRequest`, external scripts, trackers, or ads inside utils (the check script rejects them).

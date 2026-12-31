@@ -135,4 +135,4 @@ Needs from the user: a Google account project for the Gemini free key (or Fireba
 
 ### Known loose ends
 - A scratch install of the Claude Code CLI was left at `D:\_cli_probe` (the safety check blocked deleting it). Safe to delete by hand.
-- Site name: UtilsTool (decided 2026-12-31, planned domain utilstool.dev, hosting to move to Cloudflare Pages). Search Console / Bing sitemap submission still to do. AdSense and free-AI plans are parked (see above).
+- Site name: UtilsTool (decided 2026-12-31, live on Cloudflare Pages at https://utilstool.pages.dev/; arkoot.github.io forwards there; utilstool.dev is an optional later purchase). Search Console / Bing sitemap submission still to do. AdSense and free-AI plans are parked (see above).
