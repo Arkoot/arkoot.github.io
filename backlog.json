@@ -74,5 +74,6 @@
   {"slug": "context-budget-planner", "name": "LLM Context Window Budget Planner", "category": "AI Engineering", "persona": "ai", "keyword": "context window calculator", "hint": "Split a context window across system prompt, history, retrieved chunks and output", "status": "todo"},
   {"slug": "bpe-tokenizer-demo", "name": "BPE Tokenization Demo", "category": "AI Engineering", "persona": "ai", "keyword": "byte pair encoding visualizer", "hint": "Step through byte-pair merges on a small corpus, learn how tokenizers work", "status": "todo"},
   {"slug": "one-hot-encoder", "name": "One-Hot & Label Encoder Generator", "category": "Data Science", "persona": "datascience", "keyword": "one hot encoding online", "hint": "Paste a categorical column, get one-hot matrix, label codes, CSV", "status": "todo"},
-  {"slug": "csv-to-jsonl-converter", "name": "CSV to JSONL Converter", "category": "AI Engineering", "persona": "ai", "keyword": "csv to jsonl", "hint": "Convert CSV rows to JSONL, optional chat-format mapping for fine-tuning", "status": "todo"}
+  {"slug": "csv-to-jsonl-converter", "name": "CSV to JSONL Converter", "category": "AI Engineering", "persona": "ai", "keyword": "csv to jsonl", "hint": "Convert CSV rows to JSONL, optional chat-format mapping for fine-tuning", "status": "todo"},
+  {"slug": "qr-code-generator", "name": "QR Code Generator", "category": "Generators", "persona": "everyday", "keyword": "qr code generator", "hint": "Links, text, Wi-Fi, email, phone; PNG and SVG download", "status": "done"}
 ]

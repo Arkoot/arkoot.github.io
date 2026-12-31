@@ -37,6 +37,7 @@
   },
   "popular": [
     "json-formatter",
+    "qr-code-generator",
     "word-counter",
     "password-generator",
     "base64",

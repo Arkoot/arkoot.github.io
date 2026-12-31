@@ -1887,5 +1887,31 @@
         "a": "No, the Romans had no zero symbol, so conversion starts at 1 (I)."
       }
     ]
+  },
+  {
+    "slug": "qr-code-generator",
+    "name": "QR Code Generator",
+    "title": "Free QR Code Generator - No Sign-Up, PNG & SVG",
+    "description": "Create QR codes for links, text, Wi-Fi, email and phone numbers. Download as PNG or SVG. Free, no sign-up, and made in your browser.",
+    "category": "Generators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Do these QR codes expire?",
+        "a": "No. The content is stored in the pattern itself, so there is nothing to expire. A link only stops working if the page it points to is moved or removed."
+      },
+      {
+        "q": "Can I use the QR codes on business cards, menus or packaging?",
+        "a": "Yes. There is no charge, no watermark and no scan limit. Print a sample and test it with more than one phone before a large print run."
+      },
+      {
+        "q": "Is what I enter uploaded anywhere?",
+        "a": "No. The QR code is drawn by your own browser, so links, Wi-Fi passwords and other details are not sent to a server."
+      },
+      {
+        "q": "Can I change where a QR code points after printing it?",
+        "a": "Not directly, because the address is part of the pattern. If you may need to change it, make the code for a page or redirect you control and update that instead."
+      }
+    ]
   }
 ]
