@@ -1,0 +1,64 @@
+<div class="tool">
+  <label for="f-g">Courses (grade, credits), one per line</label>
+  <textarea id="f-g" rows="5" style="min-height:130px;height:130px" spellcheck="false">A, 3
+B+, 4
+A-, 3
+B, 2</textarea>
+  <div class="row"><label for="f-pg" style="flex:0 1 230px">Previous GPA (optional)</label><input type="number" id="f-pg" value="" step="any"></div>
+  <div class="row"><label for="f-pc" style="flex:0 1 230px">Previous credits (optional)</label><input type="number" id="f-pc" value="" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to calculate your GPA</h2>
+<p>Type one course per line with the grade first and the credit hours second, such as <code>B+, 3</code>. The calculator converts each grade to points, multiplies by the credits and divides the total by all your credits. You can also type grade points directly, for example <code>3.5, 4</code>.</p>
+<p>To update your overall average, add your previous GPA and the number of credits it covers. The calculator then shows a new cumulative GPA.</p>
+<h2>The 4.0 scale used here</h2>
+<p><table><tr><th>Grade</th><th>Points</th><th>Grade</th><th>Points</th></tr><tr><td>A+ or A</td><td>4.0</td><td>C+</td><td>2.3</td></tr><tr><td>A−</td><td>3.7</td><td>C</td><td>2.0</td></tr><tr><td>B+</td><td>3.3</td><td>C−</td><td>1.7</td></tr><tr><td>B</td><td>3.0</td><td>D+, D, D−</td><td>1.3, 1.0, 0.7</td></tr><tr><td>B−</td><td>2.7</td><td>F</td><td>0</td></tr></table></p>
+<p>Some schools count A+ as 4.3 or do not use plus and minus grades. If yours does, enter the points instead of the letter.</p>
+<h2>Why credits matter</h2>
+<p>A GPA is a weighted average. An A in a 4-credit course lifts your GPA more than an A in a 1-credit course. With an A for 3 credits and a B for 4 credits, the total is 12 + 12 = 24 quality points over 7 credits, so the GPA is 3.43.</p>
+<h2>Weighted and unweighted GPA</h2>
+<p>This is an unweighted calculation. Some high schools add extra points for honors or advanced classes. To include them, type the adjusted points yourself. Pass or fail courses usually do not count, so leave them out. Your school's own rules decide the official figure, so check its handbook if the result matters for an application.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"g","l":"Courses (grade, credits), one per line","t":"a"},{"id":"pg","l":"Previous GPA (optional)","t":"n","opt":true,"min":0,"max":4.3},{"id":"pc","l":"Previous credits (optional)","t":"n","opt":true,"min":0}], function(v){var S={'A+':4,A:4,'A-':3.7,'B+':3.3,B:3,'B-':2.7,'C+':2.3,C:2,'C-':1.7,'D+':1.3,D:1,'D-':0.7,F:0},q=0,c=0,t=[['Grade','Credits','Points per credit','Quality points']],ls=v.g.split('\n');for(var i=0;i<ls.length;i++){var s=ls[i].trim();if(!s)continue;var m=/^([A-Fa-f][+-]?|\d(?:\.\d+)?)\s*[,;\s]\s*(\d+(?:\.\d+)?)$/.exec(s);if(!m)return{err:'Line '+(i+1)+' is not in the form "B+, 3": '+s};var g=m[1].toUpperCase(),p=S[g]!==undefined?S[g]:/^\d/.test(g)?+g:null;if(p===null)return{err:'Unknown grade on line '+(i+1)+': '+m[1]};if(p>4.3)return{err:'Grade points on line '+(i+1)+' are above 4.3.'};q+=p*+m[2];c+=+m[2];t.push([g,N(+m[2]),N(p),N(p*+m[2])]);}if(!c)return{hint:'Add at least one course with credits, for example: A, 3'};var st=[['GPA',(q/c).toFixed(2)],['Credits',N(c)],['Quality points',N(q)]];if(v.pg!==null&&v.pc)st.push(['New cumulative GPA',((q+v.pg*v.pc)/(c+v.pc)).toFixed(2)]);return{stats:st,table:t};}, {});
+})();
+</script>

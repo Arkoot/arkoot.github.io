@@ -1,0 +1,63 @@
+<div class="tool">
+  <div class="row"><label for="f-p" style="flex:0 1 230px">Monthly deposit</label><input type="number" id="f-p" value="5000" step="any"></div>
+  <div class="row"><label for="f-r" style="flex:0 1 230px">Interest rate per year (%)</label><input type="number" id="f-r" value="7" step="any"></div>
+  <div class="row"><label for="f-n" style="flex:0 1 230px">Number of months</label><input type="number" id="f-n" value="12" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>What a recurring deposit is</h2>
+<p>With a recurring deposit (RD), you pay the same amount into a bank every month for a fixed time and receive it all back with interest at the end. It suits people who want to save from a monthly salary at a rate that is agreed in advance.</p>
+<h2>How the maturity value is calculated</h2>
+<p>Each monthly deposit earns interest for a different length of time: the first for the full term and the last for only one month. Banks in India usually compound the interest every quarter, and this calculator does the same.</p>
+<p>For every deposit it uses <b>P × (1 + r ÷ 400)<sup>months ÷ 3</sup></b>, where P is the deposit, r is the yearly rate as a percentage and the months are the time that deposit stays in the account. All the results are then added together.</p>
+<h2>RD, fixed deposit or SIP?</h2>
+<ul>
+<li>A <b>fixed deposit</b> takes one lump sum at the start. For the same rate and term it earns more interest, because all the money is there from day one.</li>
+<li>An <b>RD</b> spreads the saving over time, at a known rate.</li>
+<li>A <b>SIP</b> also takes monthly payments but goes into market-linked funds, so the result is not fixed and can fall.</li>
+</ul>
+<h2>Before you open one</h2>
+<p>Check the penalty for a missed payment and for closing the deposit early, because both reduce what you get. Interest is normally taxable, and the bank may deduct tax before paying you. Rates also differ for senior citizens and between terms. Your bank may round differently or use another method, so its figure can vary slightly from this one. Results are for information only.</p>
+</section>
+
+<script>
+(function () {
+function M(x){return Number(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"p","l":"Monthly deposit","t":"n","gt":0},{"id":"r","l":"Interest rate per year (%)","t":"n","min":0,"max":50},{"id":"n","l":"Number of months","t":"n","int":true,"gt":0,"max":600}], function(v){var s=0,t=[['After month','Deposited','Value if interest is counted to date']];function val(n){var x=0;for(var k=1;k<=n;k++)x+=v.p*Math.pow(1+v.r/400,k/3);return x;}s=val(v.n);for(var m=12;m<v.n;m+=12)t.push([String(m),M(v.p*m),M(val(m))]);t.push([String(v.n),M(v.p*v.n),M(s)]);return{stats:[['Maturity value',M(s)],['Total deposits',M(v.p*v.n)],['Interest earned',M(s-v.p*v.n)]],table:t};}, {});
+})();
+</script>

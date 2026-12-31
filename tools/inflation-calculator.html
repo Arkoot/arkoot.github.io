@@ -1,0 +1,65 @@
+<div class="tool">
+  <div class="row"><label for="f-a" style="flex:0 1 230px">Amount today</label><input type="number" id="f-a" value="100" step="any"></div>
+  <div class="row"><label for="f-r" style="flex:0 1 230px">Average inflation per year (%)</label><input type="number" id="f-r" value="3" step="any"></div>
+  <div class="row"><label for="f-y" style="flex:0 1 230px">Years</label><input type="number" id="f-y" value="10" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>What this calculator shows</h2>
+<p>Inflation is the general rise in prices over time. This tool answers two questions. <b>Future cost</b> is how much you would need later to buy what your amount buys today. <b>Buying power left</b> is what the same cash would be worth, in today's terms, if you simply kept it.</p>
+<p>At 3% a year, something that costs 100 now would cost about 134 in ten years, and 100 in cash would buy only what about 74 buys today.</p>
+<h2>The formula</h2>
+<p>Inflation compounds, just like interest: <b>future cost = amount × (1 + rate)<sup>years</sup></b>. Buying power divides by the same factor instead of multiplying. That is why 3% for ten years is about 34% in total and not 30%.</p>
+<h2>Which rate should you use?</h2>
+<p>The calculator uses the rate you enter and does not contain official price data. For past periods, look up the average from your national statistics office. For the future, many central banks aim for around 2%, but actual inflation can be well above or below a target, so test more than one rate.</p>
+<h2>Where it is useful</h2>
+<ul>
+<li><b>Pay:</b> a 2% raise in a year with 4% inflation leaves you able to buy less than before.</li>
+<li><b>Savings:</b> compare your interest rate with inflation. If it is lower, your money is losing value in real terms.</li>
+<li><b>Long-term goals:</b> work out what a target such as school fees or retirement income will really need to be.</li>
+</ul>
+<p>Remember that your own inflation depends on what you buy. Rent, food and energy can rise faster than the average. Results are estimates for information only.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+function M(x){return Number(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"a","l":"Amount today","t":"n","gt":0},{"id":"r","l":"Average inflation per year (%)","t":"n","gt":-50,"max":1000},{"id":"y","l":"Years","t":"n","gt":0,"max":200}], function(v){var k=Math.pow(1+v.r/100,v.y),t=[['After years','Same things will cost','Today\'s amount will buy']];[1,5,10,20,30].forEach(function(y){var q=Math.pow(1+v.r/100,y);t.push([String(y),M(v.a*q),M(v.a/q)]);});return{stats:[['Future cost',M(v.a*k)],['Buying power left',M(v.a/k)],['Total price rise',N((k-1)*100,2)+'%']],table:t,note:'Something costing '+M(v.a)+' today would cost about '+M(v.a*k)+' in '+N(v.y)+' years.'};}, {});
+})();
+</script>

@@ -1,0 +1,65 @@
+<div class="tool">
+  <div class="row"><label for="f-c" style="flex:0 1 230px">Current grade (%)</label><input type="number" id="f-c" value="82" step="any"></div>
+  <div class="row"><label for="f-g" style="flex:0 1 230px">Grade you want (%)</label><input type="number" id="f-g" value="85" step="any"></div>
+  <div class="row"><label for="f-w" style="flex:0 1 230px">Final exam weight (%)</label><input type="number" id="f-w" value="30" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the final grade calculator</h2>
+<p>Enter your grade so far, the grade you want for the course and how much the final exam counts. The calculator tells you the lowest exam score that gets you there. The table shows what your course grade would be for a range of scores.</p>
+<p>Your current grade should cover only the work done before the final. Most online gradebooks already show it that way.</p>
+<h2>The formula</h2>
+<p>Needed score = (target − current × (1 − weight)) ÷ weight, with the weight written as a decimal.</p>
+<p>With 82% so far, a target of 85% and a final worth 30%, that is (85 − 82 × 0.7) ÷ 0.3 = 92%. So you need 92% on the exam to finish with 85%.</p>
+<h2>Reading the result</h2>
+<ul>
+<li><b>Over 100%</b> means the target is out of reach without extra credit. Use the best possible grade to choose a new target.</li>
+<li><b>Zero or less</b> means you have already secured that grade, even with a very poor exam.</li>
+<li><b>Anything in between</b> is the score to aim for. Leave a small margin, because a grade can be rounded down.</li>
+</ul>
+<h2>Planning your revision</h2>
+<p>Exam weight decides how much a final can move your grade. When it counts for 20%, even a perfect score raises an 80% average only to 84%. When it counts for 50%, the same score lifts it to 90%. If you have several finals, work out the score needed for each one and give the most time to the courses where a few marks would change the outcome.</p>
+<p>Some courses also require you to pass the final whatever your average is, so check the syllabus.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"c","l":"Current grade (%)","t":"n","min":0,"max":200},{"id":"g","l":"Grade you want (%)","t":"n","min":0,"max":200},{"id":"w","l":"Final exam weight (%)","t":"n","gt":0,"max":100}], function(v){var w=v.w/100,n=(v.g-v.c*(1-w))/w,t=[['If you score','Course grade']];[50,60,70,80,90,100].forEach(function(s){t.push([s+'%',N(v.c*(1-w)+s*w,2)+'%']);});return{stats:[['Score needed',N(n,2)+'%'],['Grade before the final counts for',N(100-v.w,2)+'%'],['Best possible grade',N(v.c*(1-w)+100*w,2)+'%']],table:t,warn:n>100,note:n>100?'This needs more than 100%, so it is only possible with extra credit.':n<=0?'You will reach this grade whatever you score on the final.':'You need at least '+N(n,2)+'% on the final.'};}, {});
+})();
+</script>

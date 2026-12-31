@@ -1,0 +1,67 @@
+<div class="tool">
+  <div class="row"><label for="f-p" style="flex:0 1 230px">Monthly investment</label><input type="number" id="f-p" value="5000" step="any"></div>
+  <div class="row"><label for="f-r" style="flex:0 1 230px">Expected return per year (%)</label><input type="number" id="f-r" value="12" step="any"></div>
+  <div class="row"><label for="f-y" style="flex:0 1 230px">Years</label><input type="number" id="f-y" value="10" step="any"></div>
+  <div class="row"><label for="f-s" style="flex:0 1 230px">Yearly step-up (%)</label><input type="number" id="f-s" value="0" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the SIP calculator</h2>
+<p>A systematic investment plan (SIP) puts a fixed amount into a fund every month. Enter the monthly amount, the yearly return you want to assume and the number of years. If you plan to raise the amount each year, for example when your salary grows, enter a yearly step-up.</p>
+<p>The result shows how much you put in, what it might be worth and how much of that is growth. The table shows the same figures for every year.</p>
+<h2>The formula</h2>
+<p>The calculator divides the yearly return by 12 and treats each payment as made at the start of the month. Without a step-up this matches the usual SIP formula:</p>
+<p><b>Value = P × ((1 + i)<sup>n</sup> − 1) ÷ i × (1 + i)</b>, where P is the monthly amount, i is the monthly return and n is the number of months.</p>
+<p>Investing 5,000 a month for 10 years at an assumed 12% a year gives about 1,161,695 from 600,000 invested.</p>
+<h2>Why time matters so much</h2>
+<p>Early payments have the longest time to grow, so most of the gains arrive in the later years. Look at the table and compare the first five years with the last five. Starting a few years sooner often does more than choosing a slightly higher monthly amount.</p>
+<h2>What this estimate leaves out</h2>
+<ul>
+<li>Real returns go up and down. No fund earns the same percentage every month, and you can lose money.</li>
+<li>Fund fees, exit charges and taxes are not included.</li>
+<li>Inflation reduces what the final amount will buy.</li>
+</ul>
+<p>Try a low, a middle and a high return to see a range. This is for information only and is not investment advice.</p>
+</section>
+
+<script>
+(function () {
+function M(x){return Number(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"p","l":"Monthly investment","t":"n","gt":0},{"id":"r","l":"Expected return per year (%)","t":"n","min":0,"max":100},{"id":"y","l":"Years","t":"n","int":true,"gt":0,"max":60},{"id":"s","l":"Yearly step-up (%)","t":"n","min":0,"max":100}], function(v){var i=v.r/1200,b=0,inv=0,m=v.p,t=[['Year','Invested so far','Estimated value']];for(var y=1;y<=v.y;y++){for(var k=0;k<12;k++){b=(b+m)*(1+i);inv+=m;}t.push([String(y),M(inv),M(b)]);m*=1+v.s/100;}return{stats:[['Estimated value',M(b)],['Total invested',M(inv)],['Estimated gains',M(b-inv)]],table:t};}, {});
+})();
+</script>

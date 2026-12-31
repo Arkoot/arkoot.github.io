@@ -1,0 +1,64 @@
+<div class="tool">
+  <label for="f-l">Products (name, price, quantity, unit), one per line</label>
+  <textarea id="f-l" rows="5" style="min-height:110px;height:110px" spellcheck="false">Small pack, 4, 500, g
+Big pack, 5.40, 0.75, kg</textarea>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to compare unit prices</h2>
+<p>Type one product per line: a name, the price, the quantity and the unit, separated by commas. For example, <code>Big pack, 5.40, 750, g</code>. The calculator converts everything to the same unit, works out the price per 100 grams, per 100 milliliters or per item, and sorts the list with the best value first.</p>
+<p>You can mix units of the same kind, such as grams with kilograms or milliliters with liters. You cannot compare weight with volume, because a liter of oil and a kilogram of rice are not measured in the same way.</p>
+<h2>An example</h2>
+<p>A 500 g pack costs 4.00 and a 0.75 kg pack costs 5.40. The small one works out at 0.80 per 100 g and the big one at 0.72 per 100 g, so the small pack costs about 11% more for the same amount.</p>
+<h2>Bigger is not always cheaper</h2>
+<p>Large packs usually cost less per unit, but not always. Shops sometimes discount the medium size, and some family packs cost more per unit than two small ones. Shelf labels often show a unit price in small print, but the units can differ between two labels, which makes them hard to compare in your head.</p>
+<h2>Beyond the price</h2>
+<ul>
+<li><b>Waste:</b> a cheaper pack is no bargain if half of it goes off before you use it.</li>
+<li><b>Drained weight:</b> for tinned food, compare the drained weight, because the liquid is included in the total.</li>
+<li><b>Strength:</b> concentrated detergent or juice goes further, so compare the cost per wash or per serving. Enter the number of servings as items.</li>
+<li><b>Offers:</b> for a "3 for 2" deal, enter the price of two and the quantity of three.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"l","l":"Products (name, price, quantity, unit), one per line","t":"a"}], function(v){var U={g:['g',1],kg:['g',1000],mg:['g',0.001],oz:['g',28.349523125],lb:['g',453.59237],ml:['ml',1],l:['ml',1000],cl:['ml',10],'fl oz':['ml',29.5735295625],item:['item',1],items:['item',1],pcs:['item',1],sheet:['item',1],sheets:['item',1],'':['item',1]},a=[],ls=v.l.split('\n');for(var i=0;i<ls.length;i++){if(!ls[i].trim())continue;var p=ls[i].split(',').map(function(s){return s.trim();}),u=U[(p[3]||'').toLowerCase()];if(p.length<3||!(+p[1]>=0)||!(+p[2]>0)||p[1]==='')return{err:'Line '+(i+1)+' should look like: Big pack, 5.40, 750, g'};if(!u)return{err:'Unknown unit on line '+(i+1)+': '+p[3]+'. Use g, kg, oz, lb, ml, l, fl oz or item.'};a.push({n:p[0]||'Product '+(i+1),c:+p[1]/(+p[2]*u[1]),b:u[0]});}if(a.length<2)return{hint:'Add at least two products to compare.'};if(a.some(function(x){return x.b!==a[0].b;}))return{err:'Use the same kind of unit for every product: weight, volume or items.'};a.sort(function(x,y){return x.c-y.c;});var k=a[0].b==='item'?1:100,t=[['Product','Price per '+(k===1?'item':'100 '+a[0].b),'More than the cheapest']];a.forEach(function(x){t.push([x.n,N(x.c*k,4),a[0].c?N((x.c/a[0].c-1)*100,1)+'%':'-']);});return{stats:[['Best value',a[0].n]],table:t};}, {});
+})();
+</script>

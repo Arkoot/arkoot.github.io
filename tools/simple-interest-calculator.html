@@ -1,0 +1,68 @@
+<div class="tool">
+  <div class="row"><label for="f-find" style="flex:0 1 230px">Find</label><select id="f-find"><option value="i" selected>Interest</option><option value="p">Principal</option><option value="r">Rate</option><option value="t">Time</option></select></div>
+  <div class="row"><label for="f-p" style="flex:0 1 230px">Principal</label><input type="number" id="f-p" value="1000" step="any"></div>
+  <div class="row"><label for="f-r" style="flex:0 1 230px">Rate per year (%)</label><input type="number" id="f-r" value="5" step="any"></div>
+  <div class="row"><label for="f-t" style="flex:0 1 230px">Time</label><input type="number" id="f-t" value="3" step="any"></div>
+  <div class="row"><label for="f-u" style="flex:0 1 230px">Time is in</label><select id="f-u"><option value="1" selected>Years</option><option value="12">Months</option><option value="365">Days (365-day year)</option></select></div>
+  <div class="row"><label for="f-i" style="flex:0 1 230px">Interest (used when finding the others)</label><input type="number" id="f-i" value="150" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to calculate simple interest</h2>
+<p>Simple interest is charged only on the original amount, called the principal. Enter the principal, the yearly rate and the time, and the calculator shows the interest and the total. You can also choose to find the principal, the rate or the time when you already know the interest.</p>
+<p>The formula is <b>I = P × R × T ÷ 100</b>, where R is the yearly rate as a percentage and T is the time in years. For 1,000 at 5% for 3 years, the interest is 1,000 × 5 × 3 ÷ 100 = 150, so the total is 1,150.</p>
+<h2>Working with months and days</h2>
+<p>The rate is per year, so the time must be in years too. The calculator converts for you: 6 months is 0.5 years, and 73 days is 0.2 years when a year is counted as 365 days. Some banks use a 360-day year, which gives slightly more interest for the same number of days.</p>
+<h2>Rearranging the formula</h2>
+<ul>
+<li>Principal = 100 × I ÷ (R × T)</li>
+<li>Rate = 100 × I ÷ (P × T)</li>
+<li>Time = 100 × I ÷ (P × R)</li>
+</ul>
+<p>These are common exam questions, and the line under the results shows the full sum so that you can check your working.</p>
+<h2>Simple or compound?</h2>
+<p>With compound interest, each period's interest is added to the balance and earns interest itself, so it grows faster. Simple interest is typical of some short-term and car loans, while savings accounts and credit cards usually compound. Over one year with yearly compounding, both give the same answer; the gap widens each year after that. Results are for information only.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+function M(x){return Number(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"find","l":"Find","t":"s"},{"id":"p","l":"Principal","t":"n","min":0},{"id":"r","l":"Rate per year (%)","t":"n","min":0},{"id":"t","l":"Time","t":"n","min":0},{"id":"u","l":"Time is in","t":"s"},{"id":"i","l":"Interest (used when finding the others)","t":"n","min":0}], function(v){var y=v.t/+v.u,p=v.p,r=v.r,i=v.i;if(v.find==='i')i=p*r*y/100;else if(v.find==='p'){if(!r||!y)return{err:'Rate and time must be more than 0.'};p=i*100/(r*y);}else if(v.find==='r'){if(!p||!y)return{err:'Principal and time must be more than 0.'};r=i*100/(p*y);}else{if(!p||!r)return{err:'Principal and rate must be more than 0.'};y=i*100/(p*r);}return{stats:[['Interest',M(i)],['Principal',M(p)],['Rate per year',N(r,4)+'%'],['Time in years',N(y,4)],['Total amount',M(p+i)]],note:M(p)+' × '+N(r,4)+' × '+N(y,4)+' ÷ 100 = '+M(i)};}, {});
+})();
+</script>

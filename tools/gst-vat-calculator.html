@@ -1,0 +1,65 @@
+<div class="tool">
+  <div class="row"><label for="f-amt" style="flex:0 1 230px">Amount</label><input type="number" id="f-amt" value="1000" step="any"></div>
+  <div class="row"><label for="f-rate" style="flex:0 1 230px">Tax rate (%)</label><input type="number" id="f-rate" value="18" step="any"></div>
+  <div class="row"><label for="f-mode" style="flex:0 1 230px">What to do</label><select id="f-mode"><option value="add" selected>Add tax to the amount</option><option value="rem">Remove tax from the amount</option></select></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to add or remove GST and VAT</h2>
+<p>Type the amount and the tax rate, then choose whether the amount is before or after tax. Choose <b>Add tax</b> when you have a net price and want the total to charge. Choose <b>Remove tax</b> when you have a receipt total and need to know how much of it was tax.</p>
+<p>GST and VAT are both percentage taxes on sales, so the arithmetic is identical. The currency does not matter either, so no symbol is shown.</p>
+<h2>The formulas</h2>
+<ul>
+<li>Tax to add: net amount × rate ÷ 100.</li>
+<li>Net amount from a total: gross amount ÷ (1 + rate ÷ 100).</li>
+<li>Tax inside a total: gross amount − net amount.</li>
+</ul>
+<p>At 18%, a net price of 1,000 carries 180 of tax, for a total of 1,180. Going backwards, 1,180 ÷ 1.18 gives 1,000 again.</p>
+<h2>The most common mistake</h2>
+<p>To remove tax, do not simply take the percentage off the total. Taking 18% off 1,180 leaves 967.60, which is wrong, because the tax was calculated on the smaller net price. Always divide by one plus the rate.</p>
+<h2>Split tax and choosing a rate</h2>
+<p>In India, GST on a sale within one state is normally shared equally between central tax (CGST) and state tax (SGST), while a sale between states carries a single integrated tax (IGST). The table shows an equal split for that case. Rates differ by country and by product and they change from time to time, so check the current rate with your tax authority. The results are for information only and are not tax advice.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+function M(x){return Number(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"amt","l":"Amount","t":"n","min":0},{"id":"rate","l":"Tax rate (%)","t":"n","min":0,"max":1000},{"id":"mode","l":"What to do","t":"s"}], function(v){var net=v.mode==='add'?v.amt:v.amt/(1+v.rate/100),tax=net*v.rate/100;return{stats:[['Net (before tax)',M(net)],['Tax',M(tax)],['Gross (with tax)',M(net+tax)]],table:[['If the tax is split equally','Rate','Amount'],['First half (for example CGST)',N(v.rate/2,3)+'%',M(tax/2)],['Second half (for example SGST)',N(v.rate/2,3)+'%',M(tax/2)]]};}, {});
+})();
+</script>

@@ -1,0 +1,67 @@
+<div class="tool">
+  <div class="row"><label for="f-b" style="flex:0 1 230px">Balance owed</label><input type="number" id="f-b" value="5000" step="any"></div>
+  <div class="row"><label for="f-r" style="flex:0 1 230px">Interest rate per year (%)</label><input type="number" id="f-r" value="18" step="any"></div>
+  <div class="row"><label for="f-p" style="flex:0 1 230px">Monthly payment</label><input type="number" id="f-p" value="200" step="any"></div>
+  <div class="row"><label for="f-x" style="flex:0 1 230px">Extra per month</label><input type="number" id="f-x" value="50" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the payoff calculator</h2>
+<p>Enter what you owe, the yearly interest rate and what you pay each month. The calculator adds one month's interest, subtracts your payment and repeats until the balance is zero. The extra payment box shows how much time and interest you would save by paying a little more.</p>
+<p>At 18% interest, a balance of 5,000 with payments of 200 a month takes 32 months to clear.</p>
+<h2>Why small payments take so long</h2>
+<p>Interest is charged first. At 18% a year the monthly rate is 1.5%, so the first month on 5,000 costs 75. A payment of 200 therefore reduces the debt by only 125. If a payment is no larger than the monthly interest, the balance never falls, and the calculator tells you so.</p>
+<p>Minimum payments on credit cards are often set just above the interest, which is why they can take many years.</p>
+<h2>Clearing several debts</h2>
+<ul>
+<li><b>Highest rate first</b> (the avalanche method) costs the least interest overall.</li>
+<li><b>Smallest balance first</b> (the snowball method) gives quicker wins, which some people find easier to stick to.</li>
+</ul>
+<p>Pay at least the minimum on every debt, then put anything extra towards the one you have chosen.</p>
+<h2>What the estimate leaves out</h2>
+<p>The calculator uses monthly interest, a fixed rate and no new spending. Many cards work out interest daily, so real figures will be slightly higher, and fees are not included. Some loans charge a penalty for paying early, so check your agreement first. If debt is becoming hard to manage, a free debt advice service can help you find options. Results are for information only and are not financial advice.</p>
+</section>
+
+<script>
+(function () {
+function M(x){return Number(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function payoff(b,i,p){var n=0,t=0;if(b*i>=p)return null;while(b>0.005&&n<12000){var k=b*i;t+=k;b=b+k-p;n++;}return{n:n,t:t};}
+function span(n){var y=Math.floor(n/12),m=n%12;return(y?y+(y===1?' year':' years'):'')+(y&&m?' ':'')+(m?m+(m===1?' month':' months'):'');}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"b","l":"Balance owed","t":"n","gt":0},{"id":"r","l":"Interest rate per year (%)","t":"n","min":0,"max":1000},{"id":"p","l":"Monthly payment","t":"n","gt":0},{"id":"x","l":"Extra per month","t":"n","min":0}], function(v){var i=v.r/1200,a=payoff(v.b,i,v.p),e=payoff(v.b,i,v.p+v.x);if(!a)return{err:'A payment of '+M(v.p)+' does not cover the monthly interest of '+M(v.b*i)+', so the debt would never be cleared.'};var s=[['Time to clear',span(a.n)],['Total interest',M(a.t)]];if(v.x)s.push(['Time with extra',span(e.n)],['Interest with extra',M(e.t)],['Interest saved',M(a.t-e.t)]);return{stats:s,note:v.x?'Paying '+M(v.x)+' more a month clears it '+(a.n-e.n)+' months sooner.':''};}, {});
+})();
+</script>

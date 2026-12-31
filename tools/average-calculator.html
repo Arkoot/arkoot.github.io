@@ -1,0 +1,66 @@
+<div class="tool">
+  <label for="f-a">Numbers (separated by commas, spaces or new lines)</label>
+  <textarea id="f-a" rows="5" style="min-height:100px;height:100px" spellcheck="false">12, 15, 15, 18, 20</textarea>
+  <div class="row"><label for="f-w" style="flex:0 1 230px">Weights (optional, same order)</label><input type="text" id="f-w" value="" autocomplete="off" placeholder="1, 2, 1, 1, 3"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to find the average</h2>
+<p>Paste or type your numbers separated by commas, spaces or new lines. The results update as you type. Anything that is not a number is ignored and listed, so you can spot a typing mistake.</p>
+<h2>Mean, median and mode</h2>
+<ul>
+<li><b>Mean:</b> add everything up and divide by how many numbers there are. This is what most people call the average.</li>
+<li><b>Median:</b> the middle number once the list is in order. With an even count, it is halfway between the two middle numbers.</li>
+<li><b>Mode:</b> the number that appears most often. A list can have several modes, or none if nothing repeats.</li>
+<li><b>Range:</b> the largest number minus the smallest.</li>
+</ul>
+<p>For 12, 15, 15, 18 and 20, the sum is 80, so the mean is 16. The median and the mode are both 15, and the range is 8.</p>
+<h2>Which one should you use?</h2>
+<p>The mean uses every value, but one extreme number can drag it a long way. If nine people earn 30,000 and one earns 1,000,000, the mean is 127,000, which describes nobody. The median is still 30,000. That is why house prices and incomes are usually reported as medians. The mode is best for things you count, such as the most popular shoe size.</p>
+<h2>Weighted averages</h2>
+<p>Use weights when some numbers matter more than others, for example when a final exam counts double. Each number is multiplied by its weight, and the total is divided by the sum of the weights. Enter one weight per number, in the same order.</p>
+<p>If you also need the variance, standard deviation or quartiles, use a descriptive statistics calculator instead.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+function list(s){var bad=[],o=[];s.split(/[\s,;]+/).forEach(function(x){if(!x)return;var n=Number(x);if(isFinite(n))o.push(n);else bad.push(x);});return{o:o,bad:bad};}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"a","l":"Numbers (separated by commas, spaces or new lines)","t":"a"},{"id":"w","l":"Weights (optional, same order)","t":"t"}], function(v){var p=list(v.a),a=p.o;if(!a.length)return{hint:'Enter some numbers, for example 12, 15, 18.'};var s=a.slice().sort(function(x,y){return x-y;}),n=a.length,sum=a.reduce(function(x,y){return x+y;},0),med=n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2,c={},mx=0;a.forEach(function(x){c[x]=(c[x]||0)+1;mx=Math.max(mx,c[x]);});var mo=Object.keys(c).filter(function(k){return c[k]===mx;}).map(Number).sort(function(x,y){return x-y;}),mode=mx===1?'None':mo.length===Object.keys(c).length&&mo.length>1?'None (all equal)':mo.slice(0,6).join(', ')+(mo.length>6?'…':'');var st=[['Mean (average)',N(sum/n,6)],['Median',N(med,6)],['Mode',mode],['Range',N(s[n-1]-s[0],6)],['Sum',N(sum,6)],['Count',String(n)],['Smallest',N(s[0],6)],['Largest',N(s[n-1],6)]];if(v.w.trim()){var w=list(v.w).o,tw=w.reduce(function(x,y){return x+y;},0);if(w.length!==n)return{err:'There are '+n+' numbers but '+w.length+' weights. Enter one weight for each number.'};if(tw<=0)return{err:'The weights must add up to more than 0.'};st.unshift(['Weighted average',N(a.reduce(function(x,y,i){return x+y*w[i];},0)/tw,6)]);}return{stats:st,note:p.bad.length?'Ignored: '+p.bad.slice(0,5).join(', '):'',warn:true};}, {});
+})();
+</script>

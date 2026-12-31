@@ -1,0 +1,71 @@
+<div class="tool">
+  <div class="row"><label for="f-d" style="flex:0 1 230px">Distance</label><input type="number" id="f-d" value="300" step="any"></div>
+  <div class="row"><label for="f-du" style="flex:0 1 230px">Distance unit</label><select id="f-du"><option value="km" selected>kilometers</option><option value="mi">miles</option></select></div>
+  <div class="row"><label for="f-e" style="flex:0 1 230px">Fuel economy</label><input type="number" id="f-e" value="15" step="any"></div>
+  <div class="row"><label for="f-eu" style="flex:0 1 230px">Economy unit</label><select id="f-eu"><option value="kml" selected>km per liter</option><option value="l100">liters per 100 km</option><option value="us">miles per US gallon</option><option value="uk">miles per UK gallon</option></select></div>
+  <div class="row"><label for="f-p" style="flex:0 1 230px">Fuel price</label><input type="number" id="f-p" value="1.5" step="any"></div>
+  <div class="row"><label for="f-pu" style="flex:0 1 230px">Price is per</label><select id="f-pu"><option value="l" selected>liter</option><option value="us">US gallon</option><option value="uk">UK gallon</option></select></div>
+  <div class="row"><label for="f-n" style="flex:0 1 230px">People sharing the cost</label><input type="number" id="f-n" value="1" step="any"></div>
+  <div class="row"><label><input type="checkbox" id="f-rt"> Return trip (double the distance)</label></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to estimate the fuel cost of a trip</h2>
+<p>Enter the distance, how far your vehicle goes on a unit of fuel, and the fuel price. You can mix units freely, for example miles with a price per liter. Tick the return box to double the distance, and enter the number of people to split the cost.</p>
+<p>The sum is <b>distance ÷ fuel economy × price</b>. A 300 km trip at 15 km per liter needs 20 liters. At 1.50 per liter, that costs 30.00.</p>
+<h2>Understanding the units</h2>
+<p>Kilometers per liter and miles per gallon tell you how far you go on a fixed amount of fuel, so a higher number is better. Liters per 100 km tells you how much fuel a fixed distance needs, so a lower number is better. A UK gallon is about 20% larger than a US gallon, so the same car has a higher mpg figure in Britain.</p>
+<h2>Getting a realistic figure</h2>
+<p>Official economy figures come from laboratory tests, and real driving usually uses more. To find your own number, fill the tank, reset the trip meter, drive normally, then fill up again and divide the distance by the fuel you added. Doing this over two or three tanks gives a reliable average.</p>
+<h2>Ways to use less fuel</h2>
+<ul>
+<li>Drive smoothly. Hard acceleration and late braking waste energy.</li>
+<li>Slow down a little on motorways, because air resistance climbs steeply with speed.</li>
+<li>Keep tires at the recommended pressure and remove empty roof racks.</li>
+<li>Combine short trips, since a cold engine uses more.</li>
+</ul>
+<p>The estimate covers fuel only. Tolls, parking, servicing and wear also add to the true cost of a journey.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+function M(x){return Number(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"d","l":"Distance","t":"n","gt":0},{"id":"du","l":"Distance unit","t":"s"},{"id":"e","l":"Fuel economy","t":"n","gt":0},{"id":"eu","l":"Economy unit","t":"s"},{"id":"p","l":"Fuel price","t":"n","min":0},{"id":"pu","l":"Price is per","t":"s"},{"id":"n","l":"People sharing the cost","t":"n","int":true,"gt":0},{"id":"rt","l":"Return trip (double the distance)","t":"c"}], function(v){var K=1.609344,G={l:1,us:3.785411784,uk:4.54609},km=v.d*(v.du==='mi'?K:1)*(v.rt?2:1),kml=v.eu==='kml'?v.e:v.eu==='l100'?100/v.e:v.e*K/G[v.eu],L=km/kml,c=L/G[v.pu]*v.p;return{stats:[['Trip cost',M(c)],['Cost per person',M(c/v.n)],['Fuel needed',N(L,2)+' L'],['In US gallons',N(L/G.us,2)],['Cost per '+(v.du==='mi'?'mile':'km'),N(c/(km/(v.du==='mi'?K:1)),3)]],note:'Your fuel economy is '+N(kml,2)+' km/L, or '+N(100/kml,2)+' L/100 km, or '+N(kml*G.us/K,1)+' mpg (US).'};}, {});
+})();
+</script>

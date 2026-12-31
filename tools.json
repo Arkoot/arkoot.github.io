@@ -1913,5 +1913,555 @@
         "a": "Not directly, because the address is part of the pattern. If you may need to change it, make the code for a page or redirect you control and update that instead."
       }
     ]
+  },
+  {
+    "slug": "percentage-change-calculator",
+    "name": "Percentage Change Calculator",
+    "title": "Percentage Change Calculator - Increase or Decrease",
+    "description": "Work out the percentage increase or decrease between two numbers, with the formula and steps shown. Free and runs in your browser.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I calculate a percentage increase?",
+        "a": "Subtract the old value from the new value, divide by the old value and multiply by 100."
+      },
+      {
+        "q": "What is the percentage change from 80 to 100?",
+        "a": "It is an increase of 25%, because the difference of 20 is a quarter of 80."
+      },
+      {
+        "q": "Can a percentage increase be more than 100%?",
+        "a": "Yes. Doubling is a 100% increase and tripling is a 200% increase. A decrease of a positive amount cannot go below −100% unless the new value is negative."
+      }
+    ]
+  },
+  {
+    "slug": "gst-vat-calculator",
+    "name": "GST & VAT Calculator",
+    "title": "GST & VAT Calculator - Add or Remove Tax",
+    "description": "Add GST or VAT to a price, or take it out of a tax-inclusive total. Shows net, tax and gross amounts for any rate. Free and private.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I remove GST from a total?",
+        "a": "Divide the total by 1 plus the rate as a decimal. For 18%, divide by 1.18, and the difference from the total is the tax."
+      },
+      {
+        "q": "Is GST the same as VAT?",
+        "a": "They work in a similar way as percentage taxes on sales, and the arithmetic is the same. The rules and rates depend on the country."
+      },
+      {
+        "q": "Which rate should I enter?",
+        "a": "Use the rate that applies to your product in your country. Check your tax authority, because rates vary and can change."
+      }
+    ]
+  },
+  {
+    "slug": "sip-calculator",
+    "name": "SIP Calculator",
+    "title": "SIP Calculator - Monthly Investment Returns",
+    "description": "Estimate what a monthly SIP could grow to, with total invested, estimated gains and a year-by-year table. Free, private, no sign-up.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What return should I assume for a SIP?",
+        "a": "Nobody can know in advance. Try several rates, including a low one, and treat the results as a range and not as a promise."
+      },
+      {
+        "q": "What is a step-up SIP?",
+        "a": "It is a plan where the monthly amount rises by a set percentage each year, so your investing keeps pace with your income."
+      },
+      {
+        "q": "Are SIP returns guaranteed?",
+        "a": "No. The value of market-linked funds can fall as well as rise, and past returns do not guarantee future ones."
+      }
+    ]
+  },
+  {
+    "slug": "mortgage-calculator",
+    "name": "Mortgage Calculator",
+    "title": "Mortgage Calculator - Monthly Payment & Interest",
+    "description": "Calculate monthly mortgage payments with down payment, property tax and insurance, plus total interest and a yearly balance table.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How is a monthly mortgage payment calculated?",
+        "a": "It uses the amount borrowed, the monthly interest rate and the number of payments, arranged so that every payment is equal and the balance reaches zero at the end."
+      },
+      {
+        "q": "Is a 15-year mortgage cheaper than a 30-year one?",
+        "a": "You normally pay far less interest in total, but each monthly payment is higher. Enter both terms to compare them."
+      },
+      {
+        "q": "Why is most of my early payment interest?",
+        "a": "Interest is charged on the balance you still owe, which is largest at the start."
+      }
+    ]
+  },
+  {
+    "slug": "gpa-calculator",
+    "name": "GPA Calculator",
+    "title": "GPA Calculator - Grade Point Average (4.0 Scale)",
+    "description": "Calculate your GPA from letter grades and credit hours on the 4.0 scale, and combine it with your previous GPA. Free and private.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is a GPA?",
+        "a": "A grade point average is the average of your grades as points, weighted by the credit hours of each course."
+      },
+      {
+        "q": "How do I work out a cumulative GPA?",
+        "a": "Add the quality points from all terms and divide by all the credits. Enter your previous GPA and credits here to do it automatically."
+      },
+      {
+        "q": "Does an A+ count as 4.0 or 4.3?",
+        "a": "Many schools cap it at 4.0, but some use 4.3. This tool uses 4.0, and you can type 4.3 as the grade if your school does."
+      }
+    ]
+  },
+  {
+    "slug": "hourly-to-salary-calculator",
+    "name": "Hourly to Salary Calculator",
+    "title": "Hourly to Salary Calculator - Yearly Pay",
+    "description": "Convert an hourly wage to weekly, monthly and yearly pay, or a yearly salary back to an hourly rate. Free, quick and private.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How much is 25 an hour per year?",
+        "a": "At 40 hours a week for 52 paid weeks it is 52,000 a year before tax."
+      },
+      {
+        "q": "How many working hours are in a year?",
+        "a": "A 40-hour week over 52 weeks is 2,080 paid hours, which includes any paid holidays."
+      },
+      {
+        "q": "Is the result before or after tax?",
+        "a": "It is gross pay, before tax and deductions."
+      }
+    ]
+  },
+  {
+    "slug": "simple-interest-calculator",
+    "name": "Simple Interest Calculator",
+    "title": "Simple Interest Calculator (P × R × T)",
+    "description": "Calculate simple interest and the total amount, or find the missing principal, rate or time. Shows the formula with your numbers.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is the simple interest formula?",
+        "a": "Interest equals principal times yearly rate times time in years, divided by 100."
+      },
+      {
+        "q": "How do I calculate simple interest for months?",
+        "a": "Divide the number of months by 12 to get years, then use the normal formula. Choose Months here and it is done for you."
+      },
+      {
+        "q": "What is the difference between simple and compound interest?",
+        "a": "Simple interest is based only on the original amount. Compound interest also earns interest on interest already added."
+      }
+    ]
+  },
+  {
+    "slug": "savings-goal-calculator",
+    "name": "Savings Goal Calculator",
+    "title": "Savings Goal Calculator - How Much to Save Monthly",
+    "description": "Find out how much to save each month to reach a goal by a date, including money already saved and interest earned. Free and private.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How much should I save each month to reach 10,000 in 2 years?",
+        "a": "Starting from zero with no interest, you need about 416.67 a month for 24 months."
+      },
+      {
+        "q": "Does interest make a big difference?",
+        "a": "Not much over a year or two at typical savings rates, but it adds up over longer periods and larger sums."
+      },
+      {
+        "q": "When does the calculator assume I pay in?",
+        "a": "At the end of each month, with interest added monthly."
+      }
+    ]
+  },
+  {
+    "slug": "break-even-calculator",
+    "name": "Break-Even Calculator",
+    "title": "Break-Even Calculator - Units and Sales Needed",
+    "description": "Find how many units you must sell to cover your costs, with break-even revenue, contribution margin and profit targets. Free tool.",
+    "category": "Product & Business",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is the break-even formula?",
+        "a": "Fixed costs divided by the price per unit minus the variable cost per unit gives the number of units you need to sell."
+      },
+      {
+        "q": "What is contribution margin?",
+        "a": "It is the share of each sale left after variable costs. It pays fixed costs first and then becomes profit."
+      },
+      {
+        "q": "Do I include my own salary?",
+        "a": "Yes, if the business has to pay you. Add it to the fixed costs so that break-even covers it."
+      }
+    ]
+  },
+  {
+    "slug": "loan-payoff-calculator",
+    "name": "Loan & Credit Card Payoff Calculator",
+    "title": "Loan & Credit Card Payoff Calculator",
+    "description": "See how long it takes to clear a loan or credit card balance, the total interest, and how much an extra payment saves. Free tool.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How long will it take to pay off my credit card?",
+        "a": "It depends on the balance, rate and payment. Enter all three to see the number of months and the total interest."
+      },
+      {
+        "q": "Does paying extra each month really help?",
+        "a": "Yes. Every extra amount goes straight to the balance, so it also removes all the future interest on that amount."
+      },
+      {
+        "q": "Why does my balance hardly go down?",
+        "a": "Most of a small payment goes on interest. Only what is left over reduces the debt."
+      }
+    ]
+  },
+  {
+    "slug": "inflation-calculator",
+    "name": "Inflation Calculator",
+    "title": "Inflation Calculator - Future Cost & Buying Power",
+    "description": "See what today's money will be worth after years of inflation, and how much the same things will cost, using your own rate. Free.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I calculate the effect of inflation?",
+        "a": "Multiply the amount by one plus the rate, raised to the number of years. For 3% over 10 years, multiply by about 1.344."
+      },
+      {
+        "q": "Does this use official inflation data?",
+        "a": "No. It uses the average rate you type in, so you can test any country or scenario."
+      },
+      {
+        "q": "How fast do prices double?",
+        "a": "Divide 72 by the inflation rate for a quick estimate. At 6%, prices double in about 12 years."
+      }
+    ]
+  },
+  {
+    "slug": "rule-of-72-calculator",
+    "name": "Rule of 72 Calculator",
+    "title": "Rule of 72 Calculator - Years to Double Money",
+    "description": "Estimate how many years it takes money to double at a given return, and compare the Rule of 72 with the exact answer. Free tool.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How long does it take to double money at 8%?",
+        "a": "About 9 years. The Rule of 72 gives 9.00 and the exact figure is 9.01."
+      },
+      {
+        "q": "Why 72 and not another number?",
+        "a": "It is close to the exact mathematical value at common rates and divides evenly by many small numbers, which makes mental arithmetic easy."
+      },
+      {
+        "q": "Does the rule work for inflation?",
+        "a": "Yes. Divide 72 by the inflation rate to see how many years it takes for prices to double."
+      }
+    ]
+  },
+  {
+    "slug": "commission-calculator",
+    "name": "Commission Calculator",
+    "title": "Commission Calculator - Sales Commission & Tiers",
+    "description": "Work out sales commission from a flat rate or tiered rates, plus base pay and what the seller or business keeps. Free and private.",
+    "category": "Product & Business",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I calculate a 5% commission?",
+        "a": "Multiply the sale by 0.05. A sale of 20,000 at 5% earns 1,000."
+      },
+      {
+        "q": "What is tiered commission?",
+        "a": "It is a plan where the rate changes as sales pass set amounts. Here, each rate applies only to the sales within its band."
+      },
+      {
+        "q": "Is commission worked out before or after tax?",
+        "a": "Usually on the price before sales tax, but check your agreement. The result here is before any income tax."
+      }
+    ]
+  },
+  {
+    "slug": "recurring-deposit-calculator",
+    "name": "Recurring Deposit (RD) Calculator",
+    "title": "RD Calculator - Recurring Deposit Maturity Value",
+    "description": "Calculate the maturity value of a recurring deposit with quarterly compounding, plus total deposits and interest earned. Free tool.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How is RD interest calculated?",
+        "a": "Each deposit earns interest from the month it is paid until maturity, usually compounded every quarter, and the amounts are added up."
+      },
+      {
+        "q": "Is RD better than a fixed deposit?",
+        "a": "A fixed deposit earns more if you already have the whole amount. An RD suits saving a little every month."
+      },
+      {
+        "q": "Is RD interest taxable?",
+        "a": "In many countries, including India, interest is added to your taxable income. Check the current rules where you live."
+      }
+    ]
+  },
+  {
+    "slug": "fraction-calculator",
+    "name": "Fraction Calculator",
+    "title": "Fraction Calculator with Steps - Add, Subtract & More",
+    "description": "Add, subtract, multiply and divide fractions or mixed numbers. Shows the simplified answer, mixed number, decimal and each step.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do you add fractions with different denominators?",
+        "a": "Convert both to the lowest common denominator, add the numerators and simplify. For example, 1/2 + 1/3 = 3/6 + 2/6 = 5/6."
+      },
+      {
+        "q": "How do I enter a mixed number?",
+        "a": "Type the whole number, a space and the fraction, such as 2 3/4."
+      },
+      {
+        "q": "How do you divide by a fraction?",
+        "a": "Turn the second fraction upside down and multiply. 1/2 ÷ 1/4 becomes 1/2 × 4, which is 2."
+      }
+    ]
+  },
+  {
+    "slug": "average-calculator",
+    "name": "Average Calculator",
+    "title": "Average Calculator - Mean, Median, Mode & Range",
+    "description": "Paste a list of numbers to get the mean, median, mode, range, sum and count. Also works out a weighted average. Free and private.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I calculate an average?",
+        "a": "Add the numbers together and divide by how many there are. The average of 12, 15, 15, 18 and 20 is 80 ÷ 5 = 16."
+      },
+      {
+        "q": "What is the difference between mean and median?",
+        "a": "The mean is the total divided by the count, and the median is the middle value. The median is less affected by extreme numbers."
+      },
+      {
+        "q": "What if no number repeats?",
+        "a": "Then there is no mode, and the calculator says None."
+      }
+    ]
+  },
+  {
+    "slug": "percentage-error-calculator",
+    "name": "Percentage Error Calculator",
+    "title": "Percentage Error Calculator - Measured vs True",
+    "description": "Compare a measured value with the true value to get the absolute, relative and percentage error, with the formula shown. Free tool.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is the percentage error formula?",
+        "a": "Subtract the true value from the measured value, take the absolute value, divide by the true value and multiply by 100."
+      },
+      {
+        "q": "Can percentage error be more than 100%?",
+        "a": "Yes. It happens when the measurement is more than double the true value, for example."
+      },
+      {
+        "q": "What is a good percentage error?",
+        "a": "It depends on the experiment. A school lab may accept 5% or 10%, while precise instruments aim for far less than 1%."
+      }
+    ]
+  },
+  {
+    "slug": "final-grade-calculator",
+    "name": "Final Grade Calculator",
+    "title": "Final Grade Calculator - What Do I Need on My Final?",
+    "description": "Find the score you need on your final exam to reach a target grade, based on your current grade and the exam weight. Free tool.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What score do I need on my final to get an A?",
+        "a": "Enter your current grade, the percentage your school requires for an A and the exam weight to see the exact score."
+      },
+      {
+        "q": "What if the final replaces my lowest test score?",
+        "a": "Replace that test with your expected exam score in your current grade first, then use the calculator."
+      },
+      {
+        "q": "Can the final lower my grade?",
+        "a": "Yes. If you score below your current average, your course grade goes down in proportion to the weight of the exam."
+      }
+    ]
+  },
+  {
+    "slug": "attendance-calculator",
+    "name": "Attendance Percentage Calculator",
+    "title": "Attendance Calculator - 75% Attendance Check",
+    "description": "Check your attendance percentage and see how many classes you can miss, or must attend, to stay above 75% or any other limit.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I calculate 75% attendance?",
+        "a": "Multiply the number of classes held by 0.75. You must have attended at least that many."
+      },
+      {
+        "q": "How many classes can I miss and stay above 75%?",
+        "a": "Divide the classes attended by 0.75 and subtract the classes held. Round down to get the number you can still miss."
+      },
+      {
+        "q": "Can I recover from low attendance?",
+        "a": "Often yes, if enough classes remain. The calculator shows how many you must attend in a row."
+      }
+    ]
+  },
+  {
+    "slug": "cgpa-to-percentage-calculator",
+    "name": "CGPA to Percentage Calculator",
+    "title": "CGPA to Percentage Calculator - 10 Point Scale",
+    "description": "Convert CGPA to percentage or percentage to CGPA with the common 9.5 multiplier or your own university formula. Free and quick.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is 8.5 CGPA in percentage?",
+        "a": "With the common 9.5 multiplier it is 80.75%. Your university may use a different formula."
+      },
+      {
+        "q": "Why is CGPA multiplied by 9.5?",
+        "a": "CBSE published that factor for its former grading system, and many institutions adopted it."
+      },
+      {
+        "q": "Can I use this for a 4-point GPA?",
+        "a": "No. The formula is for the 10-point scale. A 4.0 GPA needs a different conversion."
+      }
+    ]
+  },
+  {
+    "slug": "unit-price-calculator",
+    "name": "Unit Price Comparison Calculator",
+    "title": "Unit Price Calculator - Compare Which Is Cheaper",
+    "description": "Compare two or more products by price per gram, liter or item to see which pack is the better value. Free, quick and private.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I calculate unit price?",
+        "a": "Divide the price by the quantity. A 750 g pack at 5.40 costs 0.72 per 100 g."
+      },
+      {
+        "q": "Which units can I use?",
+        "a": "g, kg, mg, oz, lb, ml, cl, l, fl oz (US) and items. All products in one comparison must use the same kind of unit."
+      },
+      {
+        "q": "How do I compare a multi-buy offer?",
+        "a": "Enter the total price you pay and the total quantity you receive."
+      }
+    ]
+  },
+  {
+    "slug": "electricity-cost-calculator",
+    "name": "Electricity Cost Calculator",
+    "title": "Electricity Cost Calculator - Appliance Running Cost",
+    "description": "Work out what an appliance costs to run per day, month and year from its watts, hours of use and your price per kWh. Free tool.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I calculate the cost of running an appliance?",
+        "a": "Multiply the watts by the hours used, divide by 1,000 to get kWh, and multiply by your price per kWh."
+      },
+      {
+        "q": "What is a kWh?",
+        "a": "A kilowatt-hour is the energy used by a 1,000-watt device running for one hour. It is the unit on your electricity bill."
+      },
+      {
+        "q": "Where do I find the price per kWh?",
+        "a": "On your electricity bill or your supplier's website, often called the unit rate."
+      }
+    ]
+  },
+  {
+    "slug": "fuel-cost-calculator",
+    "name": "Fuel Cost Calculator",
+    "title": "Fuel Cost Calculator - Trip Petrol & Gas Cost",
+    "description": "Estimate the fuel needed and cost of a trip from distance, mileage and fuel price, and split it between passengers. Free tool.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I calculate fuel cost for a trip?",
+        "a": "Divide the distance by your fuel economy to get the fuel needed, then multiply by the price."
+      },
+      {
+        "q": "How do I convert mpg to liters per 100 km?",
+        "a": "Divide 235.215 by the US mpg figure, or 282.481 by the UK figure."
+      },
+      {
+        "q": "Does it work for diesel and CNG?",
+        "a": "It works for diesel in the same way. For gas sold by weight, enter km per kg as km per liter and the price per kg as the price per liter."
+      }
+    ]
+  },
+  {
+    "slug": "calorie-calculator",
+    "name": "Calorie Calculator (BMR & TDEE)",
+    "title": "Calorie Calculator - BMR & Daily Calories (TDEE)",
+    "description": "Estimate your BMR and the calories you use each day from age, height, weight and activity, with the Mifflin-St Jeor formula. Free.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is the difference between BMR and TDEE?",
+        "a": "BMR is the energy you use at rest. TDEE is the total for a normal day, including movement and exercise."
+      },
+      {
+        "q": "Which formula does it use?",
+        "a": "The Mifflin-St Jeor equation, multiplied by a standard activity factor."
+      },
+      {
+        "q": "Is the result exact?",
+        "a": "No. It is an estimate for healthy adults, and individual needs can differ by a few hundred calories a day."
+      }
+    ]
+  },
+  {
+    "slug": "body-fat-calculator",
+    "name": "Body Fat Calculator",
+    "title": "Body Fat Calculator - US Navy Method",
+    "description": "Estimate body fat percentage from height, neck, waist and hip measurements with the US Navy method. Free, private, no sign-up.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How does the Navy body fat method work?",
+        "a": "It estimates body density from your height, neck and waist, plus hips for women, and converts that to a body fat percentage."
+      },
+      {
+        "q": "Is it more accurate than BMI?",
+        "a": "It measures something different. BMI uses only height and weight, while this method takes body shape into account, but both are estimates."
+      },
+      {
+        "q": "Where exactly do I measure my waist?",
+        "a": "At the level of the navel for men, and at the narrowest part for women."
+      }
+    ]
   }
 ]

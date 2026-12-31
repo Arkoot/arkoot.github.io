@@ -1,0 +1,63 @@
+<div class="tool">
+  <div class="row"><label for="f-w" style="flex:0 1 230px">Power (watts)</label><input type="number" id="f-w" value="100" step="any"></div>
+  <div class="row"><label for="f-h" style="flex:0 1 230px">Hours used per day</label><input type="number" id="f-h" value="5" step="any"></div>
+  <div class="row"><label for="f-d" style="flex:0 1 230px">Days used per month</label><input type="number" id="f-d" value="30" step="any"></div>
+  <div class="row"><label for="f-p" style="flex:0 1 230px">Price per kWh</label><input type="number" id="f-p" value="0.2" step="any"></div>
+  <div class="row"><label for="f-q" style="flex:0 1 230px">How many of them</label><input type="number" id="f-q" value="1" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to work out the running cost</h2>
+<p>Find the power rating in watts on the label or in the manual, estimate how many hours a day you use the appliance, and enter the price per unit from your electricity bill. One unit is one kilowatt-hour (kWh).</p>
+<p>The formula is <b>watts × hours ÷ 1,000 = kWh</b>, and then <b>kWh × price = cost</b>. A 100-watt device used for 5 hours a day over 30 days uses 15 kWh. At 0.20 per kWh, that costs 3.00 a month.</p>
+<h2>Typical power ratings</h2>
+<p>These are rough figures. Your own label is always better.</p>
+<p><table><tr><th>Appliance</th><th>Typical power</th></tr><tr><td>LED bulb</td><td>5 to 15 W</td></tr><tr><td>Laptop</td><td>30 to 90 W</td></tr><tr><td>Television</td><td>50 to 200 W</td></tr><tr><td>Microwave</td><td>800 to 1,500 W</td></tr><tr><td>Room air conditioner</td><td>900 to 2,000 W</td></tr><tr><td>Kettle or heater</td><td>1,500 to 3,000 W</td></tr></table></p>
+<h2>When the label is misleading</h2>
+<p>Fridges, freezers, air conditioners and ovens switch on and off to hold a temperature, so they do not draw full power all the time. For those, use the yearly kWh figure on the energy label, or measure with a plug-in meter. A label that shows volts and amps can be converted: volts × amps gives an approximate number of watts.</p>
+<h2>Cutting the bill</h2>
+<p>Heating and cooling use the most energy, so small changes there save more than unplugging chargers. If your tariff has cheaper hours, move washing and dishwashing to those times. Some tariffs charge more per unit once you pass a certain level of use, and fixed daily charges are not included here.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+function M(x){return Number(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"w","l":"Power (watts)","t":"n","gt":0},{"id":"h","l":"Hours used per day","t":"n","gt":0,"max":24},{"id":"d","l":"Days used per month","t":"n","gt":0,"max":31},{"id":"p","l":"Price per kWh","t":"n","min":0},{"id":"q","l":"How many of them","t":"n","int":true,"gt":0}], function(v){var day=v.w*v.q*v.h/1000,mo=day*v.d;return{stats:[['Energy per month',N(mo,3)+' kWh'],['Cost per day used',M(day*v.p)],['Cost per month',M(mo*v.p)],['Cost per year',M(mo*12*v.p)]],note:N(v.w*v.q)+' W × '+N(v.h)+' h ÷ 1,000 = '+N(day,3)+' kWh on each day it is used.'};}, {});
+})();
+</script>

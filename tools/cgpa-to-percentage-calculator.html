@@ -1,0 +1,65 @@
+<div class="tool">
+  <div class="row"><label for="f-d" style="flex:0 1 230px">Convert</label><select id="f-d"><option value="c" selected>CGPA to percentage</option><option value="p">Percentage to CGPA</option></select></div>
+  <div class="row"><label for="f-x" style="flex:0 1 230px">Value</label><input type="number" id="f-x" value="8.5" step="any"></div>
+  <div class="row"><label for="f-m" style="flex:0 1 230px">Multiplier</label><input type="number" id="f-m" value="9.5" step="any"></div>
+  <div class="row"><label for="f-k" style="flex:0 1 230px">Subtract (for formulas such as 10 × CGPA − 7.5)</label><input type="number" id="f-k" value="0" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to convert CGPA to percentage</h2>
+<p>On a 10-point scale, the widely used rule is <b>percentage = CGPA × 9.5</b>. A CGPA of 8.5 is therefore 80.75%. To go the other way, divide the percentage by 9.5. Enter your value, choose the direction and read the result. The table lists common CGPA values using the same formula.</p>
+<h2>Where 9.5 comes from</h2>
+<p>India's CBSE board published this multiplier for its former Class 10 grading system. It was based on the average marks of students in the top grade band. Many colleges and employers adopted it as a convenient shortcut, but it is not a universal rule.</p>
+<h2>Use your own university's formula</h2>
+<p>Universities are free to define their own conversion. Some use CGPA × 10. Others use (CGPA − 0.75) × 10, which is the same as 10 × CGPA − 7.5. For that one, set the multiplier to 10 and subtract 7.5. Look for the official formula on your mark sheet, your transcript or your university website, and use that one on application forms.</p>
+<h2>CGPA, SGPA and GPA</h2>
+<ul>
+<li><b>SGPA</b> is the grade point average for one semester.</li>
+<li><b>CGPA</b> is the average across all semesters so far, usually weighted by credits.</li>
+<li><b>GPA</b> in the United States normally uses a 4-point scale, so do not use 9.5 for it.</li>
+</ul>
+<h2>Applying abroad or for a job</h2>
+<p>Do not convert unless you are asked. Many foreign universities prefer the original grade together with an explanation of the scale, and some need an evaluation by a recognized service. If a form insists on a percentage, use your university's formula and keep proof of it, because a figure that does not match your documents can cause trouble later.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"d","l":"Convert","t":"s"},{"id":"x","l":"Value","t":"n","min":0,"max":100},{"id":"m","l":"Multiplier","t":"n","gt":0,"max":25},{"id":"k","l":"Subtract (for formulas such as 10 × CGPA − 7.5)","t":"n","min":0,"max":50}], function(v){if(v.d==='c'){if(v.x>10)return{err:'This tool uses the 10-point scale, so the CGPA must be 10 or less.'};var p=v.x*v.m-v.k;var t=[['CGPA','Percentage']];[6,6.5,7,7.5,8,8.5,9,9.5,10].forEach(function(c){t.push([c.toFixed(1),N(c*v.m-v.k,2)+'%']);});return{stats:[['Percentage',N(p,2)+'%']],table:t,note:v.x+' × '+v.m+(v.k?' − '+v.k:'')+' = '+N(p,2)+'%'};}var c=(v.x+v.k)/v.m;return{stats:[['CGPA',N(c,2)]],note:'('+v.x+(v.k?' + '+v.k:'')+') ÷ '+v.m+' = '+N(c,2)+(c>10?'. This is above 10, so check the formula.':''),warn:c>10};}, {});
+})();
+</script>
