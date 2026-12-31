@@ -246,14 +246,14 @@ def page(*, path, title, description, body, jsonld=(), og_type="website", kind="
 <header class="site-header"><div class="wrap">
   <a class="logo" href="{url()}"><span class="logo-mark" aria-hidden="true">&#9889;</span><span>{esc(NAME)}</span></a>
   <form class="hsearch" role="search" action="{url()}" method="get"><input type="search" name="q" placeholder="Search tools" aria-label="Search tools" autocomplete="off"></form>
-  <nav><a href="{url('connect/')}">AI connect</a><a href="{url(cat_path('Tax'))}">Tax</a><a href="{url('guides/')}">Visas</a><a href="{url()}#all-tools">All tools</a><a href="{url('about/')}">About</a><button type="button" id="theme" class="icon-btn" aria-label="Switch light or dark theme" title="Switch light or dark theme">&#9680;</button></nav>
+  <nav><a href="{url('connect/')}">MCP</a><a href="{url(cat_path('Tax'))}">Tax</a><a href="{url('guides/')}">Visas</a><a href="{url()}#all-tools">All tools</a><a href="{url('about/')}">About</a><button type="button" id="theme" class="icon-btn" aria-label="Switch light or dark theme" title="Switch light or dark theme">&#9680;</button></nav>
 </div></header>
 <main class="wrap">
 {body}
 </main>
 <footer class="site-footer"><div class="wrap">
   <nav class="foot-cats" aria-label="Tool categories">{category_links()}</nav>
-  <a href="{url()}">Home</a><a href="{url('guides/')}">Visa guides</a><a href="{url('connect/')}">Connect to AI (MCP)</a><a href="{url('about/')}">About</a><a href="{url('privacy/')}">Privacy</a>
+  <a href="{url()}">Home</a><a href="{url('guides/')}">Visa guides</a><a href="{url('connect/')}">MCP</a><a href="{url('about/')}">About</a><a href="{url('privacy/')}">Privacy</a>
   <p>&copy; {date.today().year} {esc(NAME)}. On this website, tools run in your browser and what you enter stays on your device.</p>
 </div></footer>
 <script src="{url('assets/app.js')}" defer></script>
