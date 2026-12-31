@@ -101,5 +101,6 @@
     "cron-expression-explainer",
     "json-diff",
     "curl-to-fetch"
-  ]
+  ],
+  "ga_measurement_id": "G-ERH2XMZ3R3"
 }
