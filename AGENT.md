@@ -9,6 +9,7 @@ Each run adds exactly ONE new util to UtilNest, then pushes. The work is split t
 
 The planner must NOT write the util itself, and must not read whole fragments except to skim for problems.
 Start the builder with the Agent tool: `subagent_type: general-purpose`, `model: "haiku"`.
+Run it in the foreground and wait for its result. Never end the run while the builder is working: the run is only finished after the push in step 5.
 
 ## Run procedure
 

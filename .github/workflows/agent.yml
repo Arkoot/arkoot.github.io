@@ -34,6 +34,9 @@ jobs:
   add-util:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # Subagents start in the background by default; the planner then ended its turn before the builder finished.
+      CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -77,6 +80,7 @@ jobs:
           OUT_DIR=_preflight SITE_URL=https://example.com/ python build.py
 
       - name: Run the agent (Sonnet plans, Haiku builds)
+        id: agent
         if: steps.auth.outputs.ok == 'true' && steps.gate.outputs.run == 'true' && github.event.inputs.dry_run != 'true'
         uses: anthropics/claude-code-action@v1
         with:
@@ -86,6 +90,7 @@ jobs:
           prompt: |
             Follow AGENT.md in this repository exactly and add ONE new util, then push to main.
             You are the planner. Delegate the build to a subagent with model "haiku" as AGENT.md says.
+            Wait for the subagent's result, then verify, commit and push. Do not finish before the push.
             Use `python` (not a Windows path) for build.py and scripts/*.py.
           claude_args: >-
             --model claude-sonnet-5-5
@@ -104,4 +109,13 @@ jobs:
           else
             echo "No new commit; nothing to deploy."
             echo "**Deploy:** not needed (no new commit)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Fail if the agent ran but pushed nothing
+        if: steps.agent.outcome == 'success'
+        run: |
+          git fetch origin main -q
+          if [ "$(git rev-parse origin/main)" = "${{ steps.before.outputs.sha }}" ]; then
+            echo "::error::The agent finished without pushing a commit."
+            exit 1
           fi
