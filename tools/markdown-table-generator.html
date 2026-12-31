@@ -1,0 +1,80 @@
+<div class="tool">
+  <label for="f-a">Data (paste from a spreadsheet, or CSV)</label>
+  <textarea id="f-a" rows="5" style="min-height:140px;height:140px" spellcheck="false">Name,Role,Score
+Anna,&quot;Designer, UX&quot;,92
+Ben,Developer,88</textarea>
+  <div class="row"><label for="f-d" style="flex:0 1 230px">Columns are separated by</label><select id="f-d"><option value="auto" selected>Detect automatically</option><option value="\t">Tab</option><option value=",">Comma</option><option value=";">Semicolon</option><option value="|">Vertical bar</option></select></div>
+  <div class="row"><label for="f-g" style="flex:0 1 230px">Align</label><select id="f-g"><option value="auto" selected>Numbers right, text left</option><option value="l">Left</option><option value="c">Center</option><option value="r">Right</option><option value="n">No alignment marks</option></select></div>
+  <div class="row"><label><input type="checkbox" id="f-h" checked> First row is the header</label></div>
+  <div class="row"><label for="f-o" style="flex:0 1 230px">Output</label><select id="f-o"><option value="md" selected>Markdown</option><option value="html">HTML</option></select></div>
+  <div class="stats" id="stats"></div>
+  <label for="out">Result</label>
+  <textarea id="out" readonly rows="5" style="min-height:200px;height:200px"></textarea>
+  <div class="row"><button type="button" id="copy">Copy</button></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to make a Markdown table</h2>
+<p>Select the cells in Excel, Google Sheets or Numbers, copy them and paste them here. CSV text works too. The separator is detected for you, quoted fields are understood, and the columns are lined up so that the source is easy to read. Copy the result into your README, wiki or note.</p>
+<p>You can also paste an existing, untidy Markdown table to straighten it.</p>
+<h2>Markdown table syntax</h2>
+<p><pre><code>| Name | Score |</p>
+<p>| ---- | ----: |</p>
+<p>| Anna |    92 |</code></pre></p>
+<p>The first line is the header. The second line is required and separates it from the data. Colons in it set the alignment: <code>:---</code> left, <code>:--:</code> center and <code>---:</code> right. The extra spaces are only for looks and do not change the result.</p>
+<h2>Special cases handled for you</h2>
+<ul>
+<li>A vertical bar inside a cell would start a new column, so it is written as <code>\|</code>.</li>
+<li>A line break inside a cell becomes <code>&lt;br&gt;</code>, because each row must stay on one line.</li>
+<li>Rows with missing cells are filled in.</li>
+<li>Without a header row, an empty one is added, since most Markdown programs need it.</li>
+</ul>
+<h2>Where it works</h2>
+<p>Tables are not part of the original Markdown, but nearly every modern program supports them: GitHub, GitLab, Notion, Obsidian, Reddit and most documentation tools. Slack and WhatsApp do not. There, send a picture or a plain list instead.</p>
+<h2>When to use HTML</h2>
+<p>Markdown cannot merge cells or set column widths. Choose HTML if you need those and add <code>colspan</code> or styles by hand. GitHub shows HTML tables but removes most styles.</p>
+<p>Very wide tables are hard to read on a phone. If you have more than five or six columns, consider splitting the table. Your data stays in the browser and is not uploaded.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+function rows(t,s){var o=[],r=[],c='',q=false,was=false;t=t.replace(/\r\n?/g,'\n').replace(/\n+$/,'');for(var i=0;i<t.length;i++){var x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++;}else q=false;}else c+=x;}else if(x==='"'&&!c&&!was){q=true;was=true;}else if(x===s){r.push(c);c='';was=false;}else if(x==='\n'){r.push(c);o.push(r);r=[];c='';was=false;}else c+=x;}if(q)throw new Error('A quote is opened but never closed.');r.push(c);o.push(r);return o.filter(function(z){return z.some(function(y){return y.trim();});});}
+function wid(s){var n=0;Array.from(s).forEach(function(c){var p=c.codePointAt(0);if(/\p{M}|\u200d|\ufe0f/u.test(c))return;n+=(p>=0x1100&&p<=0x115f)||(p>=0x2e80&&p<=0xa4cf)||(p>=0xac00&&p<=0xd7a3)||(p>=0xf900&&p<=0xfaff)||(p>=0xfe30&&p<=0xfe6f)||(p>=0xff00&&p<=0xff60)||p>=0x1f300&&p<=0x1faff?2:1;});return n;}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"a","l":"Data (paste from a spreadsheet, or CSV)","t":"a"},{"id":"d","l":"Columns are separated by","t":"s"},{"id":"g","l":"Align","t":"s"},{"id":"h","l":"First row is the header","t":"c"},{"id":"o","l":"Output","t":"s"}], function(v){if(!v.a.trim())return{hint:'Paste some rows.'};var s=v.d==='\\t'?'\t':v.d,L=v.a.split('\n')[0];if(s==='auto')s=['\t',';','|',','].map(function(x){return[x,L.split(x).length];}).sort(function(a,b){return b[1]-a[1];})[0][0];var A=rows(v.a,s);if(s==='|'){A=A.map(function(r){r=r.slice();if(!r[0].trim())r.shift();if(r.length&&!r[r.length-1].trim())r.pop();return r;}).filter(function(r){return!r.every(function(c){return/^\s*:?-+:?\s*$/.test(c);});});}var n=Math.max.apply(null,A.map(function(r){return r.length;})),un=A.some(function(r){return r.length!==n;});if(n>100||A.length>5000)return{err:'Please use up to 100 columns and 5,000 rows.'};A=A.map(function(r){r=r.map(function(c){return c.trim();});while(r.length<n)r.push('');return r;});if(!v.h)A.unshift(Array(n).fill(''));var al=[],i;for(i=0;i<n;i++){var B=A.slice(1).map(function(r){return r[i];}).filter(Boolean);al.push(v.g==='auto'?(B.length&&B.every(function(c){return/^[-+]?[$€£₹]?\s?[\d,. ]*\d\s?%?$/.test(c);})?'r':'l'):v.g);}var o;if(v.o==='html'){var E=function(x){return x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');},ST=function(k){return al[k]==='r'?' style="text-align:right"':al[k]==='c'?' style="text-align:center"':'';},R1=function(r,t){return'    <tr>'+r.map(function(c,k){return'<'+t+ST(k)+'>'+E(c)+'</'+t+'>';}).join('')+'</tr>';};o='<table>\n'+(v.h?'  <thead>\n'+R1(A[0],'th')+'\n  </thead>\n':'')+'  <tbody>\n'+A.slice(1).map(function(r){return R1(r,'td');}).join('\n')+'\n  </tbody>\n</table>';}else{A=A.map(function(r){return r.map(function(c){return c.replace(/\|/g,'\\|').replace(/\n/g,'<br>');});});var W=[];for(i=0;i<n;i++)W.push(Math.max.apply(null,[3].concat(A.map(function(r){return wid(r[i]);}))));var P=function(c,k){var g=W[k]-wid(c);return al[k]==='r'?' '.repeat(g)+c:al[k]==='c'?' '.repeat(Math.floor(g/2))+c+' '.repeat(Math.ceil(g/2)):c+' '.repeat(g);},F=function(r){return'| '+r.map(P).join(' | ')+' |';},Z='| '+W.map(function(w,k){return al[k]==='r'?'-'.repeat(w-1)+':':al[k]==='c'?':'+'-'.repeat(w-2)+':':'-'.repeat(w);}).join(' | ')+' |';o=[F(A[0]),Z].concat(A.slice(1).map(F)).join('\n');}return{stats:[['Columns',String(n)],['Data rows',N(A.length-1,0)]],out:o,note:un?'Some rows had fewer columns, so empty cells were added.':'',warn:un};}, {});
+})();
+</script>

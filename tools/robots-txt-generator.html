@@ -1,0 +1,77 @@
+<div class="tool">
+  <div class="row"><label for="f-m" style="flex:0 1 230px">Search engines</label><select id="f-m"><option value="a" selected>Allow the whole site</option><option value="f">Allow, except the folders below</option><option value="n">Block everything</option></select></div>
+  <label for="f-p">Folders or pages to block, one per line</label>
+  <textarea id="f-p" rows="5" style="min-height:90px;height:90px" spellcheck="false">/admin/
+/cart/
+/search</textarea>
+  <div class="row"><label for="f-s" style="flex:0 1 230px">Sitemap address (optional)</label><input type="text" id="f-s" value="" autocomplete="off" placeholder="https://example.com/sitemap.xml"></div>
+  <div class="row"><label><input type="checkbox" id="f-t"> Block AI training crawlers</label></div>
+  <div class="row"><label><input type="checkbox" id="f-r"> Block AI search and assistant crawlers too</label></div>
+  <div class="row"><label for="f-d" style="flex:0 1 230px">Crawl delay in seconds (optional)</label><input type="number" id="f-d" value="" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <label for="out">robots.txt</label>
+  <textarea id="out" readonly rows="5" style="min-height:220px;height:220px"></textarea>
+  <div class="row"><button type="button" id="copy">Copy</button></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to create a robots.txt file</h2>
+<p>Choose what search engines may visit, add folders to block and enter your sitemap address. Copy the result into a plain text file called <code>robots.txt</code> and put it in the main folder of your site, so that it opens at yoursite.com/robots.txt. It does not work in a subfolder, and each subdomain needs its own.</p>
+<h2>What the lines mean</h2>
+<ul>
+<li><b>User-agent</b> names the crawler the rules are for. A star means all of them.</li>
+<li><b>Disallow</b> lists a path that should not be visited. An empty value means nothing is blocked.</li>
+<li><b>Sitemap</b> tells crawlers where to find your list of pages.</li>
+</ul>
+<p>Paths are matched from the start, and capitals count. <code>/shop</code> blocks /shop, /shop/ and also /shopping, so add the final slash if you mean only the folder.</p>
+<h2>AI crawlers</h2>
+<p>Several AI companies say that their crawlers follow robots.txt. The first option covers crawlers that collect training data. The second covers those that fetch pages to answer questions in AI search and assistants, and blocking them can also remove your links from those answers. The names change over time, so check each company's documentation now and then.</p>
+<h2>What robots.txt cannot do</h2>
+<ul>
+<li><b>It is not security.</b> The file is public, and bad bots ignore it. Listing a secret folder only tells people where to look. Protect private pages with a login.</li>
+<li><b>It does not remove pages from Google.</b> A blocked page can still be listed if other sites link to it. To keep a page out, allow crawling and add a noindex tag to it.</li>
+<li><b>Do not block CSS or JavaScript.</b> Google needs them to see your page properly.</li>
+</ul>
+<p>Crawl-delay is ignored by Google, although some other search engines respect it. After uploading, check the file in the robots.txt report in Google Search Console.</p>
+</section>
+
+<script>
+(function () {
+
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"m","l":"Search engines","t":"s"},{"id":"p","l":"Folders or pages to block, one per line","t":"a"},{"id":"s","l":"Sitemap address (optional)","t":"t"},{"id":"t","l":"Block AI training crawlers","t":"c"},{"id":"r","l":"Block AI search and assistant crawlers too","t":"c"},{"id":"d","l":"Crawl delay in seconds (optional)","t":"n","opt":true,"min":1,"max":120}], function(v){var o=['User-agent: *'],w='',i;if(v.m==='n'){o.push('Disallow: /');w='This asks every search engine to stay away from the whole site.';}else if(v.m==='f'){var L=v.p.split('\n').map(function(x){return x.trim();}).filter(Boolean);if(!L.length)return{hint:'Add at least one folder to block, such as /admin/.'};for(i=0;i<L.length;i++){if(!/^[\/*]/.test(L[i]))return{err:'"'+L[i]+'" must start with a slash, such as /'+L[i].replace(/^\w+:\/*[^\/]*\//,'')+'.'};if(/\s|#/.test(L[i]))return{err:'"'+L[i]+'" contains a space or #. Write a space as %20.'};if(L[i]==='/')w='The line "/" blocks the whole site.';o.push('Disallow: '+L[i]);}}else o.push('Disallow:');if(v.d!==null)o.push('Crawl-delay: '+v.d);var B=[];if(v.t)B=B.concat(['GPTBot','ClaudeBot','Google-Extended','Applebot-Extended','CCBot','Meta-ExternalAgent','Bytespider']);if(v.r)B=B.concat(['OAI-SearchBot','ChatGPT-User','Claude-SearchBot','Claude-User','PerplexityBot']);if(B.length){o.push('');B.forEach(function(b){o.push('User-agent: '+b);});o.push('Disallow: /');}if(v.s.trim()){if(!/^https?:\/\/\S+$/i.test(v.s.trim()))return{err:'The sitemap address must be complete, starting with https.'};o.push('','Sitemap: '+v.s.trim());}return{out:o.join('\n')+'\n',note:w||'Save this as robots.txt in the main folder of your site.',warn:!!w};}, {});
+})();
+</script>

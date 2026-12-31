@@ -1,0 +1,37 @@
+<div class="tool">
+  <div style="text-align:center"><div id="bpm" style="font-size:64px;font-weight:700;font-variant-numeric:tabular-nums">100</div><div id="nm"></div></div>
+<label for="sl">Tempo (beats per minute)</label><input type="range" id="sl" min="30" max="300" value="100" style="width:100%">
+<div class="row" style="justify-content:center"><button type="button" id="m5">−5</button><button type="button" id="m1">−1</button><button type="button" class="primary" id="go">Start</button><button type="button" id="p1">+1</button><button type="button" id="p5">+5</button><button type="button" id="tap">Tap tempo</button></div>
+<div id="dots" style="display:flex;justify-content:center;gap:10px;margin:16px 0;min-height:24px;flex-wrap:wrap"></div>
+<div class="row"><label for="bt">Beats per bar</label><select id="bt"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>12</option></select><label for="sb">Clicks per beat</label><select id="sb"><option value="1">1</option><option value="2">2 (eighths)</option><option value="3">3 (triplets)</option><option value="4">4 (sixteenths)</option></select><label><input type="checkbox" id="ac" checked> Accent the first beat</label></div>
+<div class="row"><label for="vo">Volume</label><input type="range" id="vo" min="0" max="100" value="70"></div><div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the metronome</h2>
+<p>Set the tempo with the slider or the buttons and press Start. Choose the number of beats in a bar, and the first one is played at a higher pitch so that you can hear where each bar begins. The dots show the beat as well, which helps when you play loudly.</p>
+<p>If you do not know the tempo of a song, press <b>Tap tempo</b> in time with it. Four to eight taps give a good result.</p>
+<h2>Tempo names</h2>
+<p>Written music often uses Italian words instead of numbers. The ranges overlap and vary between sources, so treat them as a guide.</p>
+<p><table><tr><th>Name</th><th>Roughly</th><th>Feel</th></tr><tr><td>Largo</td><td>40 to 60</td><td>Very slow</td></tr><tr><td>Adagio</td><td>66 to 76</td><td>Slow and calm</td></tr><tr><td>Andante</td><td>76 to 108</td><td>Walking pace</td></tr><tr><td>Moderato</td><td>108 to 120</td><td>Medium</td></tr><tr><td>Allegro</td><td>120 to 156</td><td>Fast and bright</td></tr><tr><td>Presto</td><td>176 to 200</td><td>Very fast</td></tr></table></p>
+<h2>Is it accurate?</h2>
+<p>Yes. The clicks are planned ahead on the sound card's own clock and do not depend on the page keeping up, so the beat does not wander. Wireless headphones add a delay to everything you hear, but the time between clicks stays the same.</p>
+<h2>Practicing with a metronome</h2>
+<ul>
+<li>Start slowly enough to play without mistakes, and raise the tempo by 3 to 5 beats at a time.</li>
+<li>Use two or four clicks per beat at slow tempos. Long gaps are hard to fill evenly.</li>
+<li>When a passage is secure, halve the tempo and treat the clicks as beats two and four. It trains your own sense of time.</li>
+<li>Turn it off now and then. The aim is to keep time without it.</li>
+</ul>
+<p>The metronome stops when you switch to another tab, because browsers slow down hidden pages. Keep the page in front while you practice.</p>
+</section>
+
+<script>
+(function () {
+function $(i){return document.getElementById(i);}
+function say(m,k){$('status').textContent=m||'';$('status').className='status'+(k?' '+k:'');}
+function tname(b){var T=[[40,'Grave'],[60,'Largo'],[66,'Larghetto'],[76,'Adagio'],[108,'Andante'],[120,'Moderato'],[156,'Allegro'],[176,'Vivace'],[200,'Presto'],[999,'Prestissimo']];return T.find(function(t){return b<t[0];})[1];}
+function tapB(a){if(a.length<2)return null;var d=(a[a.length-1]-a[0])/(a.length-1);return Math.max(30,Math.min(300,Math.round(60000/d)));}
+(function(){var bpm=100,on=false,ctx=null,iv=null,nx=0,beat=0,sub=0,Q=[],taps=[],raf=0;function dots(){$('dots').textContent='';for(var i=0;i<+$('bt').value;i++){var d=document.createElement('span');d.style.cssText='width:22px;height:22px;border-radius:50%;border:2px solid currentColor;display:inline-block';$('dots').appendChild(d);}}function set(b){bpm=Math.max(30,Math.min(300,Math.round(b)));$('bpm').textContent=bpm;$('sl').value=bpm;$('nm').textContent=tname(bpm);}function click(t,f,g){var o=ctx.createOscillator(),a=ctx.createGain(),v=g*$('vo').value/100;o.frequency.value=f;o.connect(a);a.connect(ctx.destination);a.gain.setValueAtTime(Math.max(v,0.0001),t);a.gain.exponentialRampToValueAtTime(0.0001,t+0.05);o.start(t);o.stop(t+0.06);}function sched(){while(nx<ctx.currentTime+0.15){var B=+$('bt').value,S=+$('sb').value;if(beat>=B)beat=0;if(sub>=S)sub=0;if(sub===0){click(nx,beat===0&&$('ac').checked?1500:1000,1);Q.push([nx,beat]);}else click(nx,750,0.45);nx+=60/bpm/S;if(++sub>=S){sub=0;beat=(beat+1)%B;}}}function look(){if(!on)return;var n=null;while(Q.length&&Q[0][0]<=ctx.currentTime)n=Q.shift();if(n)Array.from($('dots').children).forEach(function(d,i){d.style.background=i===n[1]?(i===0?'#ec4899':'#4f46e5'):'';});raf=requestAnimationFrame(look);}function stop(){on=false;clearInterval(iv);cancelAnimationFrame(raf);if(ctx){ctx.close();ctx=null;}Q=[];$('go').textContent='Start';dots();}function start(){var A=window.AudioContext||window.webkitAudioContext;if(!A){say('This browser cannot play sound.','err');return;}ctx=new A();if(ctx.resume)ctx.resume();on=true;beat=sub=0;nx=ctx.currentTime+0.1;$('go').textContent='Stop';sched();iv=setInterval(sched,25);look();say('');}$('go').onclick=function(){on?stop():start();};$('sl').oninput=function(){set(+this.value);};[['m5',-5],['m1',-1],['p1',1],['p5',5]].forEach(function(p){$(p[0]).onclick=function(){set(bpm+p[1]);};});$('tap').onclick=function(){var n=performance.now();if(taps.length&&n-taps[taps.length-1]>2200)taps=[];taps.push(n);if(taps.length>8)taps.shift();var b=tapB(taps);if(b){set(b);say('Tempo from '+taps.length+' taps.','ok');}else say('Keep tapping in time.');};$('bt').onchange=function(){beat=0;dots();};document.addEventListener('keydown',function(e){if(e.code==='Space'&&!/^(BUTTON|INPUT|SELECT|TEXTAREA|A|SUMMARY)$/.test(e.target.tagName)){e.preventDefault();$('go').click();}});document.addEventListener('visibilitychange',function(){if(document.hidden&&on){stop();say('Stopped, because browsers slow down hidden tabs.');}});set(100);dots();})();
+})();
+</script>

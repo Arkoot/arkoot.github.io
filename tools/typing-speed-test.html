@@ -1,0 +1,40 @@
+<div class="tool">
+  <div class="row"><label for="len">Test length</label><select id="len"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60" selected>1 minute</option><option value="120">2 minutes</option></select><label><input type="checkbox" id="pn"> Capitals and punctuation</label></div>
+<div class="stats"><div class="stat"><b id="tl">60</b><span>Seconds left</span></div><div class="stat"><b id="wp">0</b><span>WPM</span></div><div class="stat"><b id="ac">100%</b><span>Accuracy</span></div></div>
+<div id="tx" aria-label="Text to type" style="font:20px/1.7 ui-monospace,Consolas,monospace;height:136px;overflow:hidden;margin:16px 0;overflow-wrap:break-word"></div>
+<label for="in">Type here. The clock starts with your first key.</label><textarea id="in" rows="3" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="min-height:90px;height:90px"></textarea>
+<div class="row"><button type="button" class="primary" id="re">New test</button></div><div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How the typing test works</h2>
+<p>Choose a length and start typing the words you see. The clock starts with your first key. Correct letters fade and mistakes turn red. You can go back and fix them with Backspace, but each wrong key still counts against your accuracy. When the time is up, your result appears below the box.</p>
+<h2>How the score is worked out</h2>
+<ul>
+<li><b>WPM</b> is correct characters divided by five, per minute. Five characters, including spaces, count as one word, so long and short words are treated fairly.</li>
+<li><b>Raw speed</b> counts every character in the box, right or wrong.</li>
+<li><b>Accuracy</b> is the share of keys you pressed correctly the first time.</li>
+</ul>
+<h2>What is a good speed?</h2>
+<p>Most adults type around 40 words per minute on a computer. Office jobs that involve a lot of writing often ask for 50 to 60. Professional typists reach 75 and more, and very fast people pass 100. On a phone, most people are slower, at roughly 35.</p>
+<p>Results vary by a few words from one test to the next, so take the average of three. The one-minute test is the most common for comparison.</p>
+<h2>How to type faster</h2>
+<ul>
+<li><b>Accuracy first.</b> Every mistake costs at least three keys: the wrong one, Backspace and the right one. Slow down until you are above 95%, and the speed will follow.</li>
+<li><b>Use all your fingers.</b> Rest them on ASDF and JKL; and feel for the small bumps on F and J.</li>
+<li><b>Look at the screen, not at your hands.</b> It feels slow for a week or two and then pays off.</li>
+<li><b>Practice little and often.</b> Ten minutes a day works better than an hour at the weekend.</li>
+<li><b>Sit well.</b> Keep your wrists straight and your shoulders loose. Stop if anything hurts.</li>
+</ul>
+<p>The words are chosen at random from common English words, so each test is different. Your typing is not recorded or sent anywhere.</p>
+</section>
+
+<script>
+(function () {
+function $(i){return document.getElementById(i);}
+function say(m,k){$('status').textContent=m||'';$('status').className='status'+(k?' '+k:'');}
+function R(n){var a=new Uint32Array(1),l=Math.floor(4294967296/n)*n;do{crypto.getRandomValues(a);}while(a[0]>=l);return a[0]%n;}
+function result(t,s,sec){var ok=0,bad=0;for(var i=0;i<s.length;i++)if(s[i]===t[i])ok++;else bad++;return{ok:ok,bad:bad,wpm:sec>0?Math.round(ok/5/(sec/60)):0,raw:sec>0?Math.round(s.length/5/(sec/60)):0};}
+(function(){var W='the of and to in is you that it he was for on are with as his they be at one have this from or had by hot but some what there we can out other were all your when up use word how said an each she which do their time if will way about many then them would write like so these her long make thing see him two has look more day could go come did my sound no most number who over know water than call first people may down side been now find any new work part take get place made live where after back little only round man year came show every good me give our under name very through just form much great think say help low line before turn cause same mean differ move right boy old too does tell sentence set three want air well also play small end put home read hand port large spell add even land here must big high such follow act why ask men change went light kind off need house picture try again animal point mother world near build self earth father head stand own page should country found answer school grow study still learn plant cover food sun four thought let keep eye never last door between city tree cross since hard start might story saw far sea draw left late run while press close night real life few stop'.split(' '),t='',t0=0,on=false,end=false,iv=null,err=0,keys=0,prev='';function make(){var o=[],cap=true;for(var i=0;i<400;i++){var w=W[R(W.length)];if($('pn').checked){if(cap)w=w[0].toUpperCase()+w.slice(1);cap=false;var q=R(12);if(q===0)w+=',';else if(q===1||i===399){w+=['.','.','?','!'][R(4)];cap=true;}}o.push(w);}t=o.join(' ');var d=$('tx');d.textContent='';var f=document.createDocumentFragment();for(i=0;i<t.length;i++){var s=document.createElement('span');s.textContent=t[i];f.appendChild(s);}d.appendChild(f);mark();}function mark(){var s=$('in').value,c=$('tx').children;for(var i=Math.max(0,Math.min(s.length,prev.length)-60);i<=Math.max(s.length,prev.length)&&i<c.length;i++){var e=c[i].style;e.background=i===s.length&&!end?'rgba(99,102,241,.4)':i<s.length&&s[i]!==t[i]?'rgba(220,38,38,.35)':'';e.opacity=i<s.length&&s[i]===t[i]?'.45':'1';}var a=c[Math.min(s.length,c.length-1)];if(a)$('tx').scrollTop=Math.max(0,a.offsetTop-$('tx').offsetTop-34);}function acc(){return keys?Math.max(0,Math.round((1-err/keys)*1000)/10):100;}function reset(){clearInterval(iv);on=end=false;err=keys=0;prev='';$('in').value='';$('in').disabled=false;$('tl').textContent=$('len').value;$('wp').textContent='0';$('ac').textContent='100%';say('');make();}function tick(){var L=+$('len').value,s=(Date.now()-t0)/1000;if(s>=L)return stop(L);$('tl').textContent=Math.ceil(L-s);if(s>1)$('wp').textContent=result(t,$('in').value,s).wpm;$('ac').textContent=acc()+'%';}function stop(L){clearInterval(iv);on=false;end=true;$('in').disabled=true;var r=result(t,$('in').value,L);$('tl').textContent='0';$('wp').textContent=r.wpm;$('ac').textContent=acc()+'%';mark();say('Finished: '+r.wpm+' WPM with '+acc()+'% accuracy. Raw speed '+r.raw+' WPM, '+r.bad+' wrong characters left in the text.','ok');}$('in').onpaste=$('in').ondrop=function(e){e.preventDefault();};$('in').oninput=function(){if(end)return;var s=this.value.replace(/\n/g,' ');if(s!==this.value)this.value=s;if(!on&&s){on=true;t0=Date.now();iv=setInterval(tick,200);}for(var i=prev.length;i<s.length;i++){keys++;if(s[i]!==t[i])err++;}mark();prev=s;};$('re').onclick=function(){reset();$('in').focus();};$('len').onchange=$('pn').onchange=reset;reset();})();
+})();
+</script>

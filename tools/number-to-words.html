@@ -1,0 +1,74 @@
+<div class="tool">
+  <div class="row"><label for="f-a" style="flex:0 1 230px">Number</label><input type="text" id="f-a" value="1234567.89" autocomplete="off"></div>
+  <div class="row"><label for="f-s" style="flex:0 1 230px">System</label><select id="f-s"><option value="i" selected>International (million, billion)</option><option value="n">Indian (lakh, crore)</option></select></div>
+  <div class="row"><label for="f-c" style="flex:0 1 230px">Write as</label><select id="f-c"><option value="" selected>Plain number</option><option value="rupee|rupees|paisa|paise">Rupees and paise</option><option value="dollar|dollars|cent|cents">Dollars and cents</option><option value="pound|pounds|penny|pence">Pounds and pence</option><option value="euro|euros|cent|cents">Euros and cents</option></select></div>
+  <div class="row"><label for="f-l" style="flex:0 1 230px">Letters</label><select id="f-l"><option value="s" selected>Sentence case</option><option value="t">Title Case</option><option value="u">CAPITALS</option><option value="l">small letters</option></select></div>
+  <div class="row"><label><input type="checkbox" id="f-d" checked> Use &quot;and&quot; (one hundred and five)</label></div>
+  <div class="stats" id="stats"></div>
+  <label for="out">In words</label>
+  <textarea id="out" readonly rows="5" style="min-height:100px;height:100px"></textarea>
+  <div class="row"><button type="button" id="copy">Copy</button></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to write a number in words</h2>
+<p>Type the number with or without commas and choose a system. You can also pick a currency for a cheque or invoice, which adds "only" at the end so that nothing can be written after it.</p>
+<p>1,234,567 is "one million two hundred and thirty-four thousand five hundred and sixty-seven" in the international system. In the Indian system the same number is written 12,34,567, or "twelve lakh thirty-four thousand five hundred and sixty-seven".</p>
+<h2>Indian and international systems</h2>
+<p><table><tr><th>Digits</th><th>Indian</th><th>International</th></tr><tr><td>1,00,000</td><td>one lakh</td><td>one hundred thousand</td></tr><tr><td>10,00,000</td><td>ten lakh</td><td>one million</td></tr><tr><td>1,00,00,000</td><td>one crore</td><td>ten million</td></tr><tr><td>100,00,00,000</td><td>one hundred crore</td><td>one billion</td></tr></table></p>
+<p>The Indian system groups the last three digits and then pairs of two. The international system uses groups of three throughout.</p>
+<h2>Spelling rules</h2>
+<ul>
+<li>Use a hyphen in numbers from twenty-one to ninety-nine.</li>
+<li>It is "forty", without a u.</li>
+<li>Do not add an s: two million, not two millions.</li>
+<li>British and Indian English say "one hundred and five". American English usually leaves out the "and". Untick the box for that style.</li>
+<li>Digits after a decimal point are read one at a time: 3.14 is "three point one four".</li>
+</ul>
+<h2>Writing cheques</h2>
+<p>The amount in words normally decides if it does not match the figures, so check both. Start at the far left, leave no gaps and draw a line through any space left over. Amounts with a currency are rounded to two decimal places.</p>
+<h2>Large numbers</h2>
+<p>The tool accepts up to 33 digits before the decimal point and uses exact arithmetic, so no digit is lost. It follows the short scale, where a billion is a thousand million.</p>
+</section>
+
+<script>
+(function () {
+function w3(n,and){var A='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '),B=',,twenty,thirty,forty,fifty,sixty,seventy,eighty,ninety'.split(','),h=Math.floor(n/100),r=n%100,o=h?A[h]+' hundred':'';if(r)o+=(h?and?' and ':' ':'')+(r<20?A[r]:B[Math.floor(r/10)]+(r%10?'-'+A[r%10]:''));return o;}
+function words(s,ind,and){s=s.replace(/^0+/,'')||'0';if(s==='0')return'zero';var p=[],last=+s.slice(-3),rest=s.slice(0,-3);if(ind){if(rest){var cr=rest.length>4?rest.slice(0,-4):'',m=rest.slice(-4),lk=+m.slice(0,-2)||0,th=+m.slice(-2);if(cr&&+cr)p.push(words(cr,true,and)+' crore');if(lk)p.push(w3(lk,and)+' lakh');if(th)p.push(w3(th,and)+' thousand');}}else{var U='thousand million billion trillion quadrillion quintillion sextillion septillion octillion nonillion'.split(' '),q=[],k=0;while(rest){var g=+rest.slice(-3);if(g)q.unshift(w3(g,and)+' '+U[k]);k++;rest=rest.slice(0,-3);}p=q;}if(last)p.push((and&&p.length&&last<100?'and ':'')+w3(last,and));return p.join(' ');}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"a","l":"Number","t":"t"},{"id":"s","l":"System","t":"s"},{"id":"c","l":"Write as","t":"s"},{"id":"l","l":"Letters","t":"s"},{"id":"d","l":"Use \"and\" (one hundred and five)","t":"c"}], function(v){var s=v.a.trim().replace(/[,\s_]/g,'').replace(/^[₹$£€]/,'').replace(/−/g,'-');if(!s)return{hint:'Enter a number.'};var m=/^([+-]?)(\d*)(?:\.(\d*))?$/.exec(s);if(!m||!(m[2]||m[3]))return{err:'Enter digits only, such as 1234567.89.'};var I=(m[2]||'0').replace(/^0+(?=\d)/,''),F=m[3]||'',ind=v.s==='n',o,nt='';if(I.length>33)return{err:'Please use up to 33 digits before the decimal point.'};if(v.c){var c=v.c.split('|'),f=(F+'000').slice(0,3),n=BigInt(I)*100n+BigInt(f.slice(0,2))+(+f[2]>=5?1n:0n);if(F.length>2)nt='Rounded to two decimal places.';I=String(n/100n);var x=Number(n%100n);o=I==='0'&&x?'':words(I,ind,v.d)+' '+(I==='1'?c[0]:c[1]);if(x)o+=(o?' and ':'')+w3(x,v.d)+' '+(x===1?c[2]:c[3]);o+=' only';}else{o=words(I,ind,v.d);if(F)o+=' point '+F.split('').map(function(d){return words(d,false,false);}).join(' ');}if(m[1]==='-'&&/[1-9]/.test(s))o='minus '+o;if(v.l==='s')o=o[0].toUpperCase()+o.slice(1);else if(v.l==='u')o=o.toUpperCase();else if(v.l==='t')o=o.replace(/(^|[\s-])([a-z])/g,function(q,a,b){return a+b.toUpperCase();}).replace(/ And /g,' and ');var g=ind?I.replace(/(\d)(?=(\d\d)+\d$)/g,'$1,'):I.replace(/\B(?=(\d{3})+$)/g,',');return{stats:[['With commas',(m[1]==='-'?'-':'')+g+(F&&!v.c?'.'+F:'')]],out:o,note:nt};}, {});
+})();
+</script>

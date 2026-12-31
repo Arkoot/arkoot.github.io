@@ -1,0 +1,82 @@
+<div class="tool">
+  <div class="row"><label for="f-u" style="flex:0 1 230px">Unit</label><select id="f-u"><option value="px" selected>px</option><option value="%">%</option><option value="rem">rem</option></select></div>
+  <div class="row"><label for="f-a" style="flex:0 1 230px">Top left</label><input type="number" id="f-a" value="24" step="any"></div>
+  <div class="row"><label for="f-b" style="flex:0 1 230px">Top right</label><input type="number" id="f-b" value="24" step="any"></div>
+  <div class="row"><label for="f-c" style="flex:0 1 230px">Bottom right</label><input type="number" id="f-c" value="24" step="any"></div>
+  <div class="row"><label for="f-d" style="flex:0 1 230px">Bottom left</label><input type="number" id="f-d" value="24" step="any"></div>
+  <div class="row"><label><input type="checkbox" id="f-e"> Different vertical radii (blob shapes)</label></div>
+  <div class="row"><label for="f-a2" style="flex:0 1 230px">Top left, vertical</label><input type="number" id="f-a2" value="60" step="any"></div>
+  <div class="row"><label for="f-b2" style="flex:0 1 230px">Top right, vertical</label><input type="number" id="f-b2" value="30" step="any"></div>
+  <div class="row"><label for="f-c2" style="flex:0 1 230px">Bottom right, vertical</label><input type="number" id="f-c2" value="70" step="any"></div>
+  <div class="row"><label for="f-d2" style="flex:0 1 230px">Bottom left, vertical</label><input type="number" id="f-d2" value="40" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div style="padding:24px;overflow:hidden"><div id="prev" data-base="height:180px;max-width:280px;margin:10px auto;background:linear-gradient(135deg,#4f46e5,#ec4899);" style="height:180px;max-width:280px;margin:10px auto;background:linear-gradient(135deg,#4f46e5,#ec4899);"></div></div>
+  <label for="out">CSS code</label>
+  <textarea id="out" readonly rows="5" style="min-height:80px;height:80px"></textarea>
+  <div class="row"><button type="button" id="copy">Copy</button></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to round corners in CSS</h2>
+<p>Enter a value for each corner and watch the shape change. The generator writes the shortest correct CSS, so four equal corners become a single value.</p>
+<p>When there are several values, the order is top left, top right, bottom right, bottom left. It goes clockwise from the top left. With two values, the first is for the top left and bottom right corners and the second is for the other two.</p>
+<h2>Useful shapes</h2>
+<ul>
+<li><b>Soft card:</b> 8 to 16 px on every corner.</li>
+<li><b>Pill button:</b> a value larger than half the height, such as 999 px. The browser reduces it to fit.</li>
+<li><b>Circle:</b> 50% on an element with the same width and height. If they differ, you get an ellipse.</li>
+<li><b>Tab:</b> round the top two corners and leave the bottom at 0.</li>
+<li><b>Chat bubble:</b> three round corners and one small one, where the bubble points to the speaker.</li>
+</ul>
+<h2>Blob shapes</h2>
+<p>Each corner is really a quarter of an ellipse with a horizontal and a vertical radius. Tick the box to set them separately, and choose the % unit. Uneven values make an organic shape, for example <code>30% 70% 70% 30% / 30% 30% 70% 70%</code>. The numbers after the slash are the vertical radii.</p>
+<h2>Pixels, percent or rem?</h2>
+<p>Use px or rem for corners that should look the same on every box. Percentages depend on the size of the element, so a wide box gets stretched corners.</p>
+<h2>Common problems</h2>
+<ul>
+<li><b>An image pokes out of the corners.</b> Add <code>overflow: hidden</code> to the container or round the image too.</li>
+<li><b>Nested boxes look wrong.</b> The inner radius should be the outer radius minus the padding between them.</li>
+<li><b>A table ignores it.</b> Set <code>border-collapse: separate</code>.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"u","l":"Unit","t":"s"},{"id":"a","l":"Top left","t":"n","min":0,"max":1000},{"id":"b","l":"Top right","t":"n","min":0,"max":1000},{"id":"c","l":"Bottom right","t":"n","min":0,"max":1000},{"id":"d","l":"Bottom left","t":"n","min":0,"max":1000},{"id":"e","l":"Different vertical radii (blob shapes)","t":"c"},{"id":"a2","l":"Top left, vertical","t":"n","min":0,"max":1000},{"id":"b2","l":"Top right, vertical","t":"n","min":0,"max":1000},{"id":"c2","l":"Bottom right, vertical","t":"n","min":0,"max":1000},{"id":"d2","l":"Bottom left, vertical","t":"n","min":0,"max":1000}], function(v){var S=function(l){l=l.map(function(n){return n?n+v.u:'0';});if(l[1]===l[3]){l.pop();if(l[0]===l[2]){l.pop();if(l[0]===l[1])l.pop();}}return l.join(' ');},s=S([v.a,v.b,v.c,v.d]);if(v.e)s+=' / '+S([v.a2,v.b2,v.c2,v.d2]);return{css:'border-radius:'+s,out:'border-radius: '+s+';'};}, {});
+})();
+</script>

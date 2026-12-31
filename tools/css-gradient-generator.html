@@ -1,0 +1,81 @@
+<div class="tool">
+  <div class="row"><label for="f-t" style="flex:0 1 230px">Type</label><select id="f-t"><option value="linear" selected>Linear</option><option value="radial">Radial</option><option value="conic">Conic</option></select></div>
+  <div class="row"><label for="f-a" style="flex:0 1 230px">Angle (degrees)</label><input type="number" id="f-a" value="135" step="any"></div>
+  <div class="row"><label for="f-c1" style="flex:0 1 230px">First color</label><input type="color" id="f-c1" value="#4f46e5" autocomplete="off"></div>
+  <div class="row"><label for="f-p1" style="flex:0 1 230px">First stop (%)</label><input type="number" id="f-p1" value="0" step="any"></div>
+  <div class="row"><label for="f-c2" style="flex:0 1 230px">Second color</label><input type="color" id="f-c2" value="#ec4899" autocomplete="off"></div>
+  <div class="row"><label for="f-p2" style="flex:0 1 230px">Second stop (%)</label><input type="number" id="f-p2" value="100" step="any"></div>
+  <div class="row"><label><input type="checkbox" id="f-m"> Use a third color</label></div>
+  <div class="row"><label for="f-c3" style="flex:0 1 230px">Third color</label><input type="color" id="f-c3" value="#f59e0b" autocomplete="off"></div>
+  <div class="row"><label for="f-p3" style="flex:0 1 230px">Third stop (%)</label><input type="number" id="f-p3" value="50" step="any"></div>
+  <div class="row"><label><input type="checkbox" id="f-r"> Repeat</label></div>
+  <div class="stats" id="stats"></div>
+  <div style="padding:24px;overflow:hidden"><div id="prev" data-base="height:200px;border-radius:12px;" style="height:200px;border-radius:12px;"></div></div>
+  <label for="out">CSS code</label>
+  <textarea id="out" readonly rows="5" style="min-height:90px;height:90px"></textarea>
+  <div class="row"><button type="button" id="copy">Copy</button></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to make a CSS gradient</h2>
+<p>Choose the type, pick two or three colors and set where each one sits. The preview changes as you go. When you are happy, copy the code and paste it into the rule for your element. The first line is a plain color for the rare case where a gradient cannot be drawn.</p>
+<h2>The three types</h2>
+<ul>
+<li><b>Linear</b> blends along a straight line. The angle sets the direction: 0° points up, 90° points right and 180° points down.</li>
+<li><b>Radial</b> spreads out from the center in a circle.</li>
+<li><b>Conic</b> sweeps around the center like the hand of a clock. It is useful for color wheels and simple pie charts.</li>
+</ul>
+<h2>Color stops</h2>
+<p>A stop says where a color is at full strength. With stops at 0% and 100%, the blend fills the whole box. Move them closer together for a sharper change. Put two stops at the same percentage and the blend disappears, leaving a hard edge.</p>
+<p>Tick <b>Repeat</b> and bring the stops close together, for example 0% and 10%, to make stripes.</p>
+<h2>Design tips</h2>
+<ul>
+<li>Colors that are near each other on the color wheel, such as blue and purple, blend cleanly. Opposites, such as blue and orange, can turn gray in the middle. Add a third color between them to fix this.</li>
+<li>Subtle gradients age better than strong ones. Try two shades of the same color.</li>
+<li>If there is text on top, check the contrast against both the lightest and the darkest part.</li>
+<li>Large, soft gradients can show visible bands on some screens. A slightly stronger color difference usually hides them.</li>
+</ul>
+<h2>Browser support</h2>
+<p>Linear and radial gradients work in every browser in use today, and conic gradients have worked in all the main ones since 2020. No vendor prefixes are needed. A gradient counts as an image, so it goes in <code>background-image</code> and not in <code>background-color</code>.</p>
+</section>
+
+<script>
+(function () {
+
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"t","l":"Type","t":"s"},{"id":"a","l":"Angle (degrees)","t":"n","min":0,"max":360},{"id":"c1","l":"First color","t":"col"},{"id":"p1","l":"First stop (%)","t":"n","min":0,"max":100},{"id":"c2","l":"Second color","t":"col"},{"id":"p2","l":"Second stop (%)","t":"n","min":0,"max":100},{"id":"m","l":"Use a third color","t":"c"},{"id":"c3","l":"Third color","t":"col"},{"id":"p3","l":"Third stop (%)","t":"n","min":0,"max":100},{"id":"r","l":"Repeat","t":"c"}], function(v){var s=[[v.c1,v.p1],[v.c2,v.p2]];if(v.m)s.push([v.c3,v.p3]);s=s.map(function(x,i){return[x[0],x[1],i];}).sort(function(x,y){return x[1]-y[1]||x[2]-y[2];});var g=(v.r?'repeating-':'')+v.t+'-gradient('+(v.t==='linear'?v.a+'deg':v.t==='radial'?'circle at center':'from '+v.a+'deg at center')+', '+s.map(function(x){return x[0]+' '+x[1]+'%';}).join(', ')+')';return{css:'background:'+g,out:'background-color: '+s[0][0]+';\nbackground-image: '+g+';'};}, {});
+})();
+</script>

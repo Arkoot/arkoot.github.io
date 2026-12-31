@@ -1,0 +1,66 @@
+<div class="tool">
+  <label for="f-a">Word, phrase or number</label>
+  <textarea id="f-a" rows="5" style="min-height:80px;height:80px" spellcheck="false">A man, a plan, a canal: Panama!</textarea>
+  <div class="row"><label><input type="checkbox" id="f-s"> Strict: count spaces, punctuation, capitals and accents</label></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>What a palindrome is</h2>
+<p>A palindrome reads the same forwards and backwards. Single words such as "level", "radar" and "noon" are the simplest. In longer phrases, spaces, punctuation and capitals are normally ignored, so "A man, a plan, a canal: Panama!" counts.</p>
+<p>Type anything above to check it. If it is not a palindrome, the tool shows the first pair of letters that do not match, which helps when you are trying to write one. It also finds the longest palindrome hidden inside your text.</p>
+<h2>Normal and strict checks</h2>
+<p>The normal check keeps only letters and numbers and treats É and e as the same. Tick <b>Strict</b> to compare every character exactly as typed. In strict mode "Noon" fails, because a capital N is not the same as a small one.</p>
+<h2>Numbers and dates</h2>
+<p>A number such as 12321 is a palindrome too. Dates can work as well: 02/02/2020 reads as 02022020 both ways, and it works in both the day-first and month-first formats, which is rare.</p>
+<p>There is an old number puzzle to try. Take a number, reverse it and add the two. Repeat until you get a palindrome: 57 + 75 = 132, and 132 + 231 = 363. Most numbers get there quickly, but nobody has proved whether 196 ever does.</p>
+<h2>Writing your own</h2>
+<ul>
+<li>Start in the middle and work outwards, adding one letter to each side.</li>
+<li>Collect words that make another word when reversed, such as "stressed" and "desserts".</li>
+<li>Short words such as "a", "on" and "no" make good glue.</li>
+</ul>
+<h2>For programmers</h2>
+<p>A simple check compares the first and last characters and moves inwards, stopping at the first difference. That needs only half as many comparisons as there are characters.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"a","l":"Word, phrase or number","t":"a"},{"id":"s","l":"Strict: count spaces, punctuation, capitals and accents","t":"c"}], function(v){var a=v.a.trim();if(!a)return{hint:'Type something to check.'};var c=Array.from(v.s?a:a.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,''));if(!c.length)return{hint:'Type at least one letter or number.'};if(c.length>20000)return{err:'Please use up to 20,000 characters.'};var r=c.slice().reverse(),ok=c.join('')===r.join(''),b=[0,1],i,l,h;for(i=0;i<c.length;i++)for(var e=0;e<2;e++){l=i;h=i+e;while(l>=0&&h<c.length&&c[l]===c[h]){l--;h++;}if(h-l-1>b[1])b=[l+1,h-l-1];}var x=-1;for(i=0;i<c.length/2;i++)if(c[i]!==c[c.length-1-i]){x=i;break;}return{stats:[['Palindrome?',ok?'Yes':'No'],['Characters compared',N(c.length,0)],['Longest palindrome inside',c.slice(b[0],b[0]+Math.min(b[1],60)).join('')+(b[1]>60?'…':'')]],table:[['Forwards','Backwards'],[c.slice(0,200).join(''),r.slice(0,200).join('')]],note:ok?'It reads the same in both directions.':'First difference: "'+c[x]+'" at position '+(x+1)+' does not match "'+c[c.length-1-x]+'" from the end.',warn:!ok};}, {});
+})();
+</script>

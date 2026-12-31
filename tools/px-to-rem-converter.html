@@ -1,0 +1,67 @@
+<div class="tool">
+  <div class="row"><label for="f-x" style="flex:0 1 230px">Value</label><input type="number" id="f-x" value="24" step="any"></div>
+  <div class="row"><label for="f-u" style="flex:0 1 230px">From</label><select id="f-u"><option value="px" selected>px</option><option value="rem">rem</option><option value="pt">pt</option><option value="%">%</option></select></div>
+  <div class="row"><label for="f-b" style="flex:0 1 230px">Root font size (px)</label><input type="number" id="f-b" value="16" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to convert px to rem</h2>
+<p>Divide the pixel value by the root font size, which is 16 px in every major browser unless it has been changed. 24 px is 24 ÷ 16 = 1.5rem. To go back, multiply: 1.5 × 16 = 24 px.</p>
+<p>Type a value and choose the unit you are starting from. If your site sets a different size on the <code>html</code> element, change the root font size and the table updates too.</p>
+<h2>What rem means</h2>
+<p>Rem stands for "root em". It is relative to the font size of the root element, so 1rem is the same everywhere on a page. The related unit <b>em</b> is relative to the font size of the element itself or its parent. Ems multiply when elements are nested, which makes them harder to predict.</p>
+<h2>Why use rem at all?</h2>
+<p>Some people set a larger default text size in their browser because they find small text hard to read. Text sized in rem grows with that setting. Text in px ignores it. Page zoom affects both, but the font size setting only helps if you use relative units.</p>
+<h2>Where each unit fits</h2>
+<ul>
+<li><b>rem:</b> font sizes, spacing and media queries.</li>
+<li><b>em:</b> padding on a button that should grow with its own text.</li>
+<li><b>px:</b> borders, shadows and other fine details.</li>
+<li><b>%:</b> widths that depend on the parent.</li>
+<li><b>pt:</b> print only. One point is 1/72 of an inch, or 4/3 of a CSS pixel.</li>
+</ul>
+<h2>The 62.5% trick</h2>
+<p>Some stylesheets set <code>html { font-size: 62.5%; }</code>, so that 1rem is 10 px and the sums are easier. It still respects the user's setting, because it is a percentage. Remember to set the body text back to 1.6rem, and be aware that third-party components may look too small.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"x","l":"Value","t":"n"},{"id":"u","l":"From","t":"s"},{"id":"b","l":"Root font size (px)","t":"n","gt":0}], function(v){var p=v.u==='px'?v.x:v.u==='rem'?v.x*v.b:v.u==='pt'?v.x*4/3:v.x*v.b/100,t=[['px','rem','pt']];[8,10,12,14,15,16,18,20,24,28,32,36,40,48,56,64,72,80,96].forEach(function(q){t.push([q+'px',N(q/v.b,4)+'rem',N(q*0.75,2)+'pt']);});var r=String(Math.round(p/v.b*1e4)/1e4);return{stats:[['rem',r+'rem'],['px',N(p,4)+'px'],['pt',N(p*0.75,4)+'pt'],['Percent',N(p/v.b*100,2)+'%']],table:t,note:N(p,4)+' ÷ '+v.b+' = '+r};}, {});
+})();
+</script>

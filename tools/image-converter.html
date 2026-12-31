@@ -1,0 +1,43 @@
+<div class="tool">
+  <div id="drop" style="border:2px dashed currentColor;border-radius:12px;padding:22px;text-align:center"><label for="file"><b>Choose one or more images</b> or drop them here</label><br><input type="file" id="file" accept="image/*" multiple style="margin-top:10px;max-width:100%"></div>
+<div class="row"><label for="fmt">Convert to</label><select id="fmt"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option></select><label for="q">Quality (JPG and WebP)</label><input type="range" id="q" min="10" max="100" value="90"><span id="qv">90</span></div>
+<div class="row"><label for="bg">Color behind transparent areas in JPG</label><input type="color" id="bg" value="#ffffff"></div>
+<div class="row"><button type="button" class="primary" id="all" disabled>Download all</button></div>
+<div class="status" id="status" role="status" aria-live="polite"></div><div id="list" style="overflow-x:auto"></div>
+</div>
+
+<section class="content">
+<h2>How to convert images</h2>
+<p>Choose one or more pictures, pick the format you want and download them one at a time or all together. You can convert up to 50 files in one go. The table shows the size of each file before and after.</p>
+<p>It can open anything your browser can show: JPG, PNG, WebP, GIF, BMP, SVG and, in recent browsers, AVIF. It saves as JPG, PNG or WebP.</p>
+<h2>Which format do you need?</h2>
+<p><table><tr><th>Format</th><th>Best for</th><th>Transparency</th></tr><tr><td>JPG</td><td>Photos, uploads, email</td><td>No</td></tr><tr><td>PNG</td><td>Logos, screenshots, text</td><td>Yes</td></tr><tr><td>WebP</td><td>Websites</td><td>Yes</td></tr></table></p>
+<h2>Common conversions</h2>
+<ul>
+<li><b>WebP to JPG or PNG:</b> for a picture saved from a website that an older program will not open.</li>
+<li><b>PNG to JPG:</b> makes photos much smaller. Transparent areas are filled with the color you choose.</li>
+<li><b>JPG to PNG:</b> useful before editing, because saving again will not lose more quality. It does not bring back detail that the JPG has already lost, and the file will be larger.</li>
+<li><b>SVG to PNG:</b> works, but use the SVG to PNG tool if you want to choose the size.</li>
+</ul>
+<h2>Limits</h2>
+<ul>
+<li>iPhone photos in HEIC format open only in Safari. On other browsers, change the phone's camera setting to "Most Compatible" or export the photo as JPG first.</li>
+<li>An animated GIF or WebP becomes a still picture of the first frame.</li>
+<li>Camera details and color profiles are not kept.</li>
+<li>If your browser asks for permission to download several files, allow it, or save them one by one.</li>
+</ul>
+<h2>Privacy</h2>
+<p>The files are never uploaded. The conversion happens on your device, so it also works for documents and private photos.</p>
+</section>
+
+<script>
+(function () {
+function $(i){return document.getElementById(i);}
+function say(m,k){$('status').textContent=m||'';$('status').className='status'+(k?' '+k:'');}
+function kb(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';}
+function save(b,n){var a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},5000);}
+function stem(n){return(n||'image').replace(/\.[^.]*$/,'').replace(/[\\/:*?"<>|]/g,'_')||'image';}
+function ext(t){return t.split('/')[1].replace('jpeg','jpg');}
+(function(){var files=[],res=[],job=0,tm=null;function one(f){return new Promise(function(ok){var u=URL.createObjectURL(f),i=new Image();i.onerror=function(){URL.revokeObjectURL(u);ok({f:f,e:'Cannot be opened by this browser'});};i.onload=function(){var w=i.naturalWidth||512,h=i.naturalHeight||512,t=$('fmt').value,c=document.createElement('canvas'),x=c.getContext('2d');if(w*h>120e6){URL.revokeObjectURL(u);return ok({f:f,e:'Too many pixels'});}c.width=w;c.height=h;if(t==='image/jpeg'){x.fillStyle=$('bg').value;x.fillRect(0,0,w,h);}x.drawImage(i,0,0,w,h);URL.revokeObjectURL(u);c.toBlob(function(b){ok(!b?{f:f,e:'Could not be converted'}:b.type!==t?{f:f,e:'This browser cannot save '+ext(t).toUpperCase()}:{f:f,b:b,w:w,h:h});},t,+$('q').value/100);};i.src=u;});}function run(){var my=++job,done=[];if(!files.length)return;$('all').disabled=true;(function next(k){if(my!==job)return;if(k===files.length){res=done;paint();return;}say('Converting '+(k+1)+' of '+files.length+'…');one(files[k]).then(function(r){done.push(r);next(k+1);});})(0);}function nm(r){return stem(r.f.name)+'.'+ext(r.b.type);}function paint(){var t=document.createElement('table'),ok=res.filter(function(r){return r.b;});t.style.width='100%';res.forEach(function(r){var tr=document.createElement('tr');[r.f.name,r.b?r.w+' × '+r.h:'',kb(r.f.size)+(r.b?' → '+kb(r.b.size):'')].forEach(function(s){var d=document.createElement('td');d.textContent=s;d.style.overflowWrap='anywhere';tr.appendChild(d);});var d=document.createElement('td');if(r.b){var b=document.createElement('button');b.type='button';b.textContent='Download';b.onclick=function(){save(r.b,nm(r));};d.appendChild(b);}else d.textContent=r.e;tr.appendChild(d);t.appendChild(tr);});$('list').textContent='';$('list').appendChild(t);$('all').disabled=!ok.length;say(ok.length+' of '+res.length+' converted.',ok.length===res.length?'ok':'err');}function take(l){files=Array.from(l).filter(function(f){return/^image\//.test(f.type);}).slice(0,50);if(!files.length){say('Please choose image files.','err');return;}run();}$('file').onchange=function(){take(this.files);};var z=$('drop');z.addEventListener('dragover',function(e){e.preventDefault();});z.addEventListener('drop',function(e){e.preventDefault();take(e.dataTransfer.files);});$('fmt').onchange=run;$('bg').onchange=run;$('q').oninput=function(){$('qv').textContent=this.value;clearTimeout(tm);tm=setTimeout(run,250);};$('all').onclick=function(){res.filter(function(r){return r.b;}).forEach(function(r,i){setTimeout(function(){save(r.b,nm(r));},i*300);});};})();
+})();
+</script>

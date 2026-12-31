@@ -1,0 +1,43 @@
+<div class="tool">
+  <div id="drop" style="border:2px dashed currentColor;border-radius:12px;padding:22px;text-align:center"><label for="file"><b>Choose an SVG file</b> or drop it here</label><br><input type="file" id="file" accept=".svg,image/svg+xml" style="margin-top:10px;max-width:100%"></div>
+<label for="src">Or paste SVG code</label><textarea id="src" rows="6" spellcheck="false" style="min-height:130px;height:130px">&lt;svg viewBox="0 0 24 24"&gt;&lt;circle cx="12" cy="12" r="11" fill="#4f46e5"/&gt;&lt;path d="M7 12l3.5 3.5L17 9" stroke="#fff" stroke-width="2.5" fill="none"/&gt;&lt;/svg&gt;</textarea>
+<div class="row"><label for="w">Width (px)</label><input type="number" id="w" value="512" min="1" max="8192" step="1"><span id="hh"></span></div>
+<div class="row"><label for="fmt">Save as</label><select id="fmt"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option></select><label><input type="checkbox" id="tr" checked> Transparent background</label><input type="color" id="bg" value="#ffffff" aria-label="Background color"></div>
+<div class="row"><button type="button" class="primary" id="dl" disabled>Download</button></div><div class="stats" id="info"></div><div class="status" id="status" role="status" aria-live="polite"></div><img id="pv" alt="Preview of the result" hidden style="max-width:100%;max-height:360px;display:block;margin:14px auto">
+</div>
+
+<section class="content">
+<h2>How to convert SVG to PNG</h2>
+<p>Choose an SVG file or paste its code, type the width you need and download the picture. The height follows from the shape of the drawing. PNG and WebP keep transparent areas, and JPG always gets a background color.</p>
+<h2>Why convert at the right size?</h2>
+<p>SVG describes shapes with numbers, so it can be drawn at any size and stay sharp. PNG is made of pixels, and enlarging one makes it blurry. Set the final size here and do not scale the PNG later.</p>
+<ul>
+<li>For a normal screen, use the size at which it will be shown.</li>
+<li>For high-resolution phones and laptops, use two or three times that size.</li>
+<li>For printing, multiply the size in inches by 300. A 3 inch logo needs 900 pixels.</li>
+</ul>
+<h2>When you need a PNG</h2>
+<p>Many places do not accept SVG: most social networks, email programs, office documents and app stores. For your own website, keep the SVG. It is usually smaller and always sharp.</p>
+<h2>If something is missing in the result</h2>
+<ul>
+<li><b>Fonts:</b> text uses a font from your device. If the right one is not installed, another is used. Convert text to outlines in your drawing program before exporting.</li>
+<li><b>Outside images:</b> for safety, a browser does not load linked files while drawing an SVG. Embed them in the file first.</li>
+<li><b>Styles from a web page:</b> an icon copied from a site may get its color from the page's CSS. Add a <code>fill</code> value to the code.</li>
+<li><b>Cut-off edges:</b> the viewBox may be too small for the drawing. Its four numbers are left, top, width and height.</li>
+</ul>
+<p>Scripts and animations inside the SVG do not run, so you get a still picture. The file is processed on your device and never uploaded.</p>
+</section>
+
+<script>
+(function () {
+function $(i){return document.getElementById(i);}
+function say(m,k){$('status').textContent=m||'';$('status').className='status'+(k?' '+k:'');}
+function kb(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';}
+function save(b,n){var a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},5000);}
+function stem(n){return(n||'image').replace(/\.[^.]*$/,'').replace(/[\\/:*?"<>|]/g,'_')||'image';}
+function picker(cb,accept){var z=$('drop'),f=$('file');function take(x){if(!x)return;if(!(accept||/^image\//).test(x.type)){say('Please choose an image file.','err');return;}if(x.size>60*1048576){say('This file is larger than 60 MB. Please choose a smaller one.','err');return;}cb(x);}f.onchange=function(){take(f.files[0]);};['dragenter','dragover'].forEach(function(e){z.addEventListener(e,function(v){v.preventDefault();z.style.borderStyle='solid';});});['dragleave','drop'].forEach(function(e){z.addEventListener(e,function(v){v.preventDefault();z.style.borderStyle='dashed';});});z.addEventListener('drop',function(v){take(v.dataTransfer.files[0]);});document.addEventListener('paste',function(v){var i=v.clipboardData&&v.clipboardData.files[0];if(i)take(i);});}
+function info(a){$('info').textContent='';a.forEach(function(p){var d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');d.className='stat';b.textContent=p[1];s.textContent=p[0];d.appendChild(b);d.appendChild(s);$('info').appendChild(d);});}
+function box(vb,w,h){function n(s){var m=/^\s*(\d*\.?\d+)\s*(px|pt|mm|cm|in|em|rem)?\s*$/i.exec(s||'');return m?+m[1]*({pt:4/3,mm:96/25.4,cm:96/2.54,in:96,em:16,rem:16}[(m[2]||'').toLowerCase()]||1):0;}var v=(vb||'').trim().split(/[\s,]+/).map(Number),a=n(w),b=n(h);if(a&&b)return[a,b];if(v.length===4&&v[2]>0&&v[3]>0)return a?[a,a*v[3]/v[2]]:b?[b*v[2]/v[3],b]:[v[2],v[3]];return[a||300,b||150];}
+(function(){var out=null,name='image',url='',tm=null,job=0;function run(){var my=++job,s=$('src').value.trim();out=null;$('dl').disabled=true;if(!s){$('pv').hidden=true;info([]);$('hh').textContent='';say('Choose a file or paste SVG code.');return;}var i=s.search(/<svg[\s>]/i);if(i<0){say('There is no svg element in this code.','err');return;}var tag=/<svg[^>]*>/i.exec(s.slice(i));if(tag&&!/\sxmlns\s*=/.test(tag[0]))s=s.slice(0,i)+'<svg xmlns="http:'+'//www.w3.org/2000/svg"'+s.slice(i+4);var d=new DOMParser().parseFromString(s,'image/svg+xml'),r=d.documentElement;if(d.querySelector('parsererror')||r.nodeName.toLowerCase()!=='svg'){say('The SVG code has an error, such as a missing closing tag.','err');return;}var w=Math.floor(+$('w').value);if(!(w>=1&&w<=8192)){say('Choose a width between 1 and 8,192.','err');return;}var b=box(r.getAttribute('viewBox'),r.getAttribute('width'),r.getAttribute('height')),h=Math.max(1,Math.round(w*b[1]/b[0]));if(h>8192||w*h>50e6){say('The result would be too large. Choose a smaller width.','err');return;}if(!r.getAttribute('viewBox'))r.setAttribute('viewBox','0 0 '+b[0]+' '+b[1]);r.setAttribute('width',w);r.setAttribute('height',h);$('hh').textContent='× '+h+' px';var ext=/(?:href|src)\s*=\s*["']\s*(?:https?:)?\/\/|url\(\s*["']?(?:https?:)?\/\//i.test(s),u=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(d)],{type:'image/svg+xml'})),im=new Image();im.onerror=function(){URL.revokeObjectURL(u);if(my===job)say('The browser could not draw this SVG.','err');};im.onload=function(){if(my!==job){URL.revokeObjectURL(u);return;}var c=document.createElement('canvas'),x=c.getContext('2d'),t=$('fmt').value;c.width=w;c.height=h;if(!$('tr').checked||t==='image/jpeg'){x.fillStyle=$('bg').value;x.fillRect(0,0,w,h);}x.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);c.toBlob(function(q){if(my!==job)return;if(!q){say('The browser could not create the file.','err');return;}out=q;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(q);$('pv').src=url;$('pv').hidden=false;$('dl').disabled=false;info([['Size',w+' × '+h],['File size',kb(q.size)]]);say(ext?'This SVG links to outside images or fonts, which are left out.':q.type!==t?'Your browser cannot save this format, so it made a PNG.':'Ready to download.',ext||q.type!==t?'err':'ok');},t,0.92);};im.src=u;}function soon(){clearTimeout(tm);tm=setTimeout(run,200);}picker(function(f){name=f.name;var r=new FileReader();r.onload=function(){$('src').value=r.result;run();};r.readAsText(f);},/svg/);['src','w','bg'].forEach(function(i){$(i).oninput=soon;});$('fmt').onchange=$('tr').onchange=run;$('dl').onclick=function(){if(out)save(out,stem(name)+'-'+$('w').value+'.'+out.type.split('/')[1].replace('jpeg','jpg'));};run();})();
+})();
+</script>

@@ -1,0 +1,76 @@
+<div class="tool">
+  <div class="row"><label for="f-t" style="flex:0 1 230px">Page title</label><input type="text" id="f-t" value="Handmade Oak Tables | Northwood" autocomplete="off"></div>
+  <label for="f-d">Description</label>
+  <textarea id="f-d" rows="5" style="min-height:80px;height:80px" spellcheck="false">Solid oak dining tables made to order in our workshop. Choose your size and finish, with free delivery on every table.</textarea>
+  <div class="row"><label for="f-u" style="flex:0 1 230px">Page address (URL)</label><input type="text" id="f-u" value="https://example.com/tables" autocomplete="off"></div>
+  <div class="row"><label for="f-i" style="flex:0 1 230px">Image address (1200 × 630 px)</label><input type="text" id="f-i" value="https://example.com/table.jpg" autocomplete="off"></div>
+  <div class="row"><label for="f-n" style="flex:0 1 230px">Site name</label><input type="text" id="f-n" value="Northwood" autocomplete="off"></div>
+  <div class="row"><label for="f-y" style="flex:0 1 230px">Type</label><select id="f-y"><option value="website" selected>Website</option><option value="article">Article</option><option value="product">Product</option></select></div>
+  <div class="row"><label><input type="checkbox" id="f-r"> Hide this page from search engines</label></div>
+  <div class="stats" id="stats"></div>
+  <label for="out">HTML to paste inside &lt;head&gt;</label>
+  <textarea id="out" readonly rows="5" style="min-height:260px;height:260px"></textarea>
+  <div class="row"><button type="button" id="copy">Copy</button></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the generator</h2>
+<p>Fill in the details of one page and copy the result into the <code>&lt;head&gt;</code> of its HTML. Make a separate set for each page, because the title, description and address should all be unique.</p>
+<p>Special characters such as quotes and & are escaped for you, so they cannot break the page.</p>
+<h2>What the tags do</h2>
+<ul>
+<li><b>Title:</b> the text in the browser tab and usually the headline in search results. Aim for about 50 to 60 characters.</li>
+<li><b>Description:</b> often shown under the headline. It does not raise your ranking directly, but a clear one brings more clicks. Aim for 120 to 160 characters.</li>
+<li><b>Canonical link:</b> tells search engines which address is the main one when a page can be reached in several ways.</li>
+<li><b>Open Graph tags:</b> used by Facebook, LinkedIn, WhatsApp, Slack and others to build the preview card for a shared link.</li>
+<li><b>Twitter card:</b> tells X to show a large picture. X reads the title and description from the Open Graph tags.</li>
+</ul>
+<h2>The sharing image</h2>
+<p>Use 1200 × 630 pixels and keep important text away from the edges. The address must be complete, starting with https. A path such as /image.jpg does not work, because the other site has no idea where to look.</p>
+<h2>If the old preview will not go away</h2>
+<p>Social sites store previews for days. After an update, enter your address in Facebook's Sharing Debugger or LinkedIn's Post Inspector to refresh it.</p>
+<h2>Use noindex with care</h2>
+<p>The option to hide a page adds a robots tag that asks search engines to leave it out of their results. It is right for thank-you pages and tests. Adding it to your home page by accident will remove your site from search, so check twice.</p>
+<p>The keywords meta tag is missing on purpose. Google has ignored it for many years.</p>
+</section>
+
+<script>
+(function () {
+
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"t","l":"Page title","t":"t"},{"id":"d","l":"Description","t":"a"},{"id":"u","l":"Page address (URL)","t":"t"},{"id":"i","l":"Image address (1200 × 630 px)","t":"t"},{"id":"n","l":"Site name","t":"t"},{"id":"y","l":"Type","t":"s"},{"id":"r","l":"Hide this page from search engines","t":"c"}], function(v){if(!v.t.trim())return{hint:'Enter a page title.'};var E=function(s){return s.trim().replace(/\s+/g,' ').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');},w=[],U=/^https?:\/\/[^\s]+\.[^\s]+$/i;if(v.u.trim()&&!U.test(v.u.trim()))return{err:'The page address must be complete, starting with https.'};if(v.i.trim()&&!U.test(v.i.trim()))return{err:'The image address must be complete, starting with https. Relative paths do not work when a page is shared.'};var tl=v.t.trim().length,dl=v.d.trim().length;if(tl>60)w.push('the title may be cut off');if(dl>160)w.push('the description may be cut off');if(!v.i.trim())w.push('shares will have no image');var o=['<title>'+E(v.t)+'</title>'],m=function(a,n,c){if(c.trim())o.push('<meta '+a+'="'+n+'" content="'+E(c)+'">');};m('name','description',v.d);if(v.r)o.push('<meta name="robots" content="noindex">');if(v.u.trim())o.push('<link rel="canonical" href="'+E(v.u)+'">');o.push('');m('property','og:type',v.y);m('property','og:title',v.t);m('property','og:description',v.d);m('property','og:url',v.u);m('property','og:image',v.i);m('property','og:site_name',v.n);o.push('');m('name','twitter:card',v.i.trim()?'summary_large_image':'summary');return{stats:[['Title length',tl+' of about 60'],['Description length',dl+' of about 160']],out:o.join('\n'),note:w.length?'Check: '+w.join(', ')+'.':'',warn:true};}, {});
+})();
+</script>

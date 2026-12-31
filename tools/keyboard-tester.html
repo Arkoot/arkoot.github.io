@@ -1,0 +1,41 @@
+<div class="tool">
+  <p>Press the keys one at a time. Working keys turn green. <span id="tc"></span></p><div style="overflow-x:auto"><div id="kb" style="min-width:680px;padding:6px 0"></div></div>
+<div class="stats" id="info"></div><div class="row"><button type="button" id="rs">Reset</button><label><input type="checkbox" id="bl" checked> Stop keys such as Tab and F5 from acting on the page (Esc turns this off)</label></div><div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to test your keyboard</h2>
+<p>Click on the page once and press each key in turn. A key turns blue while it is held and green once it has been released. When you have finished, any key that is still plain did not register. Keys that are not in the picture, such as the number pad and media keys, are named below when you press them.</p>
+<p>On a phone or tablet, connect a real keyboard. On-screen keyboards do not send the same signals.</p>
+<h2>What to look for</h2>
+<ul>
+<li><b>Dead key:</b> it never turns blue. Dirt or a worn switch is the usual cause.</li>
+<li><b>Stuck key:</b> it stays blue after you let go.</li>
+<li><b>Double typing:</b> type the same letter ten times in a text editor. Extra letters mean a worn switch.</li>
+<li><b>Wrong key:</b> if another key lights up, your system may be set to a different layout.</li>
+</ul>
+<p>The picture shows the US layout by position. On a French keyboard, for example, the key marked A lights up as Q here, because it is in the same place.</p>
+<h2>Key rollover</h2>
+<p>Hold several keys at once and check "Most at once". Cheap keyboards often manage only two or three in some combinations, and others are blocked. That can matter for games and fast typing. Good gaming keyboards register six or more.</p>
+<h2>Keys that a web page cannot see</h2>
+<p>The Fn key is handled inside the keyboard. Windows and macOS keep some shortcuts for themselves, such as Ctrl+Alt+Delete, and Print Screen may be reported only when it is released.</p>
+<h2>First aid for a bad key</h2>
+<ul>
+<li>Turn the keyboard over and tap it gently, then use compressed air.</li>
+<li>Try another USB port, a new battery or another computer to rule those out.</li>
+<li>Restart the computer and check the language settings.</li>
+<li>For a spill, unplug it at once and let it dry fully before you use it again.</li>
+</ul>
+<h2>For developers</h2>
+<p>The panel shows the values of <code>key</code> and <code>code</code>. Use <code>key</code> for the character and <code>code</code> for the physical position, for example WASD controls. Nothing you press is recorded or sent.</p>
+</section>
+
+<script>
+(function () {
+function $(i){return document.getElementById(i);}
+function say(m,k){$('status').textContent=m||'';$('status').className='status'+(k?' '+k:'');}
+function info(a){$('info').textContent='';a.forEach(function(p){var d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');d.className='stat';b.textContent=p[1];s.textContent=p[0];d.appendChild(b);d.appendChild(s);$('info').appendChild(d);});}
+function LAY(){return['Escape:Esc F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 Delete:Del','Backquote:` Digit1:1 Digit2:2 Digit3:3 Digit4:4 Digit5:5 Digit6:6 Digit7:7 Digit8:8 Digit9:9 Digit0:0 Minus:- Equal:= Backspace:Back:2','Tab:Tab:1.5 KeyQ:Q KeyW:W KeyE:E KeyR:R KeyT:T KeyY:Y KeyU:U KeyI:I KeyO:O KeyP:P BracketLeft:[ BracketRight:] Backslash:\\:1.5','CapsLock:Caps:1.8 KeyA:A KeyS:S KeyD:D KeyF:F KeyG:G KeyH:H KeyJ:J KeyK:K KeyL:L Semicolon:; Quote:\' Enter:Enter:2.2','ShiftLeft:Shift:2.3 KeyZ:Z KeyX:X KeyC:C KeyV:V KeyB:B KeyN:N KeyM:M Comma:, Period:. Slash:/ ShiftRight:Shift:2.7','ControlLeft:Ctrl:1.4 MetaLeft:Win:1.2 AltLeft:Alt:1.2 Space:Space:5 AltRight:Alt:1.2 ControlRight:Ctrl:1.4 ArrowLeft:← ArrowUp:↑ ArrowDown:↓ ArrowRight:→'].map(function(r){return r.split(' ').map(function(k){var p=k.split(':');return{c:p[0],l:p[1]||p[0],w:+p[2]||1};});});}
+(function(){var E={},down={},seen={},most=0;LAY().forEach(function(r){var d=document.createElement('div');d.style.cssText='display:flex;gap:4px;margin-bottom:4px';r.forEach(function(k){var s=document.createElement('span');s.textContent=k.l;s.style.cssText='flex:'+k.w+' 1 0;min-width:0;padding:10px 2px;text-align:center;border:1px solid currentColor;border-radius:6px;font-size:13px;overflow:hidden';E[k.c]=s;d.appendChild(s);});$('kb').appendChild(d);});var total=Object.keys(E).length;function count(){$('tc').textContent=Object.keys(seen).filter(function(c){return E[c];}).length+' of '+total+' tested.';}function paint(c){var e=E[c];if(!e)return;e.style.background=down[c]?'#4f46e5':seen[c]?'#15803d':'';e.style.color=down[c]||seen[c]?'#fff':'';}function up(){Object.keys(down).forEach(function(c){delete down[c];paint(c);});}window.addEventListener('keydown',function(e){if(e.key==='Escape')$('bl').checked=false;var c=e.code||e.key;if($('bl').checked&&!e.isComposing)e.preventDefault();if(e.repeat)return;down[c]=1;seen[c]=1;var n=Object.keys(down).length;most=Math.max(most,n);paint(c);count();info([['key',e.key===' '?'(space)':e.key],['code',e.code||'(none)'],['Held now',String(n)],['Most at once',String(most)]]);say(E[c]?'':(e.code||e.key)+' works. It is not in the picture.','ok');});window.addEventListener('keyup',function(e){var c=e.code||e.key;delete down[c];seen[c]=1;if(e.key==='Meta')up();paint(c);count();});window.addEventListener('blur',up);$('rs').onclick=function(){seen={};up();most=0;Object.keys(E).forEach(paint);info([]);count();say('');this.blur();};count();})();
+})();
+</script>

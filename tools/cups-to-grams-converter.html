@@ -1,0 +1,70 @@
+<div class="tool">
+  <div class="row"><label for="f-i" style="flex:0 1 230px">Ingredient</label><select id="f-i"><option value="120|Flour, plain (all-purpose)" selected>Flour, plain (all-purpose)</option><option value="113|Flour, whole wheat">Flour, whole wheat</option><option value="120|Flour, bread">Flour, bread</option><option value="120|Cornflour (cornstarch)">Cornflour (cornstarch)</option><option value="96|Almond flour">Almond flour</option><option value="200|Sugar, white">Sugar, white</option><option value="213|Sugar, brown (packed)">Sugar, brown (packed)</option><option value="114|Sugar, icing (powdered)">Sugar, icing (powdered)</option><option value="227|Butter">Butter</option><option value="200|Oil">Oil</option><option value="336|Honey">Honey</option><option value="312|Maple syrup">Maple syrup</option><option value="237|Water">Water</option><option value="240|Milk">Milk</option><option value="227|Yogurt">Yogurt</option><option value="227|Cream">Cream</option><option value="84|Cocoa powder">Cocoa powder</option><option value="170|Chocolate chips">Chocolate chips</option><option value="90|Oats, rolled">Oats, rolled</option><option value="185|Rice, uncooked white">Rice, uncooked white</option><option value="190|Lentils, dry">Lentils, dry</option><option value="270|Peanut butter">Peanut butter</option><option value="113|Cheese, grated">Cheese, grated</option><option value="142|Almonds, whole">Almonds, whole</option><option value="113|Walnuts, chopped">Walnuts, chopped</option><option value="145|Raisins">Raisins</option><option value="85|Coconut, shredded">Coconut, shredded</option><option value="288|Salt, table">Salt, table</option></select></div>
+  <div class="row"><label for="f-a" style="flex:0 1 230px">Amount</label><input type="text" id="f-a" value="1 1/2" autocomplete="off"></div>
+  <div class="row"><label for="f-u" style="flex:0 1 230px">Unit</label><select id="f-u"><option value="16" selected>cups</option><option value="1">tablespoons</option><option value="0.3333333333333333">teaspoons</option><option value="g">grams</option><option value="oz">ounces</option></select></div>
+  <div class="row"><label for="f-c" style="flex:0 1 230px">Cup size</label><select id="f-c"><option value="236.588" selected>US cup (237 ml)</option><option value="250">Metric cup (250 ml)</option></select></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to convert cups to grams</h2>
+<p>Choose the ingredient, type the amount and pick the unit. Fractions such as 1 1/2 are fine. You can also start from grams or ounces to find the number of cups. The table gives the usual cup measures for that ingredient.</p>
+<h2>Why every ingredient is different</h2>
+<p>A cup measures volume, and grams measure weight. A cup of honey weighs almost three times as much as a cup of flour, because honey is far denser. There is no single number that converts cups to grams.</p>
+<h2>Quick reference for one US cup</h2>
+<ul>
+<li>Plain flour: 120 g</li>
+<li>White sugar: 200 g</li>
+<li>Brown sugar, packed: 213 g</li>
+<li>Butter: 227 g, or two American sticks</li>
+<li>Milk: 240 g</li>
+</ul>
+<h2>Weighing is more reliable</h2>
+<p>Scooping flour straight from the bag packs it down, and a cup can then weigh 150 g instead of 120. That is enough to make a cake dry. If you have to use a cup, stir the flour, spoon it in lightly and level it with a knife. A cheap kitchen scale solves the problem and leaves less washing up.</p>
+<h2>Which cup?</h2>
+<p>American recipes use a cup of about 237 ml. Australia, New Zealand and Canada use 250 ml, and old British recipes may use an imperial cup of 284 ml. The difference between the first two is about 6%, which rarely matters in a stew but can in baking. Choose the size at the bottom of the form.</p>
+<p>A tablespoon here is 14.8 ml and a teaspoon is 4.9 ml. An Australian tablespoon is larger, at 20 ml.</p>
+<h2>How exact are the figures?</h2>
+<p>They are typical values used by baking companies and food tables. Brands, moisture and how finely something is chopped all change the weight by a few percent. If your recipe gives grams, trust the recipe.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"i","l":"Ingredient","t":"s"},{"id":"a","l":"Amount","t":"t"},{"id":"u","l":"Unit","t":"s"},{"id":"c","l":"Cup size","t":"s"}], function(v){var s=v.a.trim().replace(',','.'),m=/^(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/.exec(s),x=m?(+m[3]?(+m[1]||0)+m[2]/m[3]:NaN):/^\d*\.?\d+$/.test(s)?+s:NaN;if(!s)return{hint:'Enter an amount, such as 1 1/2.'};if(isNaN(x))return{err:'Enter an amount such as 2, 0.5 or 1 1/2.'};var g=+v.i.split('|')[0],k=v.c/236.588,ml=v.u==='16'?x*v.c:v.u==='1'?x*14.78675:v.u==='g'?x/g*236.588:v.u==='oz'?x*28.349523/g*236.588:x*4.928917,G=ml*g/236.588,t=[['Cups','Grams','Ounces']];[[0.25,'1/4'],[1/3,'1/3'],[0.5,'1/2'],[2/3,'2/3'],[0.75,'3/4'],[1,'1'],[2,'2'],[3,'3']].forEach(function(q){t.push([q[1],N(q[0]*g*k,0),N(q[0]*g*k/28.349523,1)]);});return{stats:[['Grams',N(G,G<20?1:0)+' g'],['Ounces',N(G/28.349523,2)+' oz'],['Cups',N(ml/v.c,2)],['Tablespoons',N(ml/14.78675,1)],['Milliliters',N(ml,0)+' ml']],table:t,note:v.i.split('|')[1]+': about '+N(g*k,0)+' g per cup.'};}, {});
+})();
+</script>

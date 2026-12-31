@@ -1,0 +1,68 @@
+<div class="tool">
+  <div class="row"><label for="f-q" style="flex:0 1 230px">Dice (such as 2d6+3 or 1d20 + 2d4)</label><input type="text" id="f-q" value="2d6" autocomplete="off"></div>
+  <div class="row"><label for="f-m" style="flex:0 1 230px">Roll type</label><select id="f-m"><option value="n" selected>Normal</option><option value="a">Advantage (roll twice, keep the higher)</option><option value="d">Disadvantage (roll twice, keep the lower)</option></select></div>
+  <div class="row"><button type="button" class="primary" id="go">Roll</button></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to roll</h2>
+<p>Type the dice you want and press Roll. The usual notation is the number of dice, the letter d and the number of sides: <code>2d6</code> means two six-sided dice. Add or subtract a fixed number with <code>1d20+5</code>, or combine several kinds, such as <code>1d8 + 2d6 + 3</code>. Use <code>d%</code> for a percentage roll from 1 to 100.</p>
+<p>You see the total, each separate die and the lowest, average and highest totals possible.</p>
+<h2>Common dice</h2>
+<ul>
+<li><b>D6</b> for board games</li>
+<li><b>D4, D8, D10, D12 and D20</b> for tabletop role-playing games</li>
+<li><b>D100</b> for percentage chances</li>
+</ul>
+<h2>Advantage and disadvantage</h2>
+<p>Some games ask you to roll twice and keep the better or the worse result. Choose it from the list and both totals are shown. With one D20, advantage raises the average from 10.5 to about 13.8.</p>
+<h2>Are the rolls fair?</h2>
+<p>Each roll uses the secure random generator built into your browser, adjusted so that every face has exactly the same chance. Physical dice are often slightly uneven, so a good digital roll is at least as fair.</p>
+<p>Dice have no memory. After three sixes in a row, the chance of another is still 1 in 6.</p>
+<h2>Why seven is special</h2>
+<p>With two D6 there are 36 combinations, and six of them make 7, more than any other total. The chance is about 16.7%, while 2 and 12 come up only once in 36 rolls each. A single die is flat, but the more dice you add, the more the totals gather around the middle.</p>
+<p>Rolls are not saved, so write down important results. You can roll up to 1,000 dice at once, with up to a million sides.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+function R(n){var lim=Math.floor(4294967296/n)*n,a=new Uint32Array(1);do{crypto.getRandomValues(a);}while(a[0]>=lim);return a[0]%n;}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"q","l":"Dice (such as 2d6+3 or 1d20 + 2d4)","t":"t"},{"id":"m","l":"Roll type","t":"s"}], function(v){var s=v.q.toLowerCase().replace(/\s+/g,'').replace(/−/g,'-');if(!s)return{hint:'Type some dice, such as 2d6+3.'};if(!/^[+-]?(\d*d(\d+|%)|\d+)([+-](\d*d(\d+|%)|\d+))*$/.test(s))return{err:'I cannot read that. Try 1d20, 2d6+3 or 4d8-1.'};var P=s.match(/[+-]?(?:\d*d(?:\d+|%)|\d+)/g),tot=0,mn=0,mx=0,cnt=0;P=P.map(function(p){var g=p[0]==='-'?-1:1,b=p.replace(/^[+-]/,''),m=/^(\d*)d(\d+|%)$/.exec(b);return m?{g:g,n:m[1]===''?1:+m[1],f:m[2]==='%'?100:+m[2],b:b}:{g:g,k:+b};});for(var i=0;i<P.length;i++){var x=P[i];if(x.f!==undefined){cnt+=x.n;if(x.f<2||x.f>1e6)return{err:'Dice need between 2 and 1,000,000 sides.'};if(x.n<1||cnt>1000)return{err:'Roll between 1 and 1,000 dice at once.'};mn+=x.g>0?x.n:-x.n*x.f;mx+=x.g>0?x.n*x.f:-x.n;}else{if(x.k>1e9)return{err:'That number is too large.'};mn+=x.g*x.k;mx+=x.g*x.k;}}var roll=function(){var t=0,r=[];P.forEach(function(x){if(x.f===undefined){t+=x.g*x.k;return;}var a=[],q=0;for(var j=0;j<x.n;j++){var y=R(x.f)+1;a.push(y);q+=y;}t+=x.g*q;r.push([(x.g<0?'−':'')+x.b,a.slice(0,200).join(', ')+(a.length>200?' …':''),N(q,0)]);});return{t:t,r:r};},A=roll(),n='';if(v.m!=='n'){var B=roll(),keep=(v.m==='a')===(B.t>A.t)?B:A;if(A.t===B.t)keep=A;n='Rolled '+A.t+' and '+B.t+', kept '+keep.t+'.';A=keep;}return{stats:[['Total',N(A.t,0)],['Lowest possible',N(mn,0)],['Average',N((mn+mx)/2,1)],['Highest possible',N(mx,0)]],table:[['Dice','Rolls','Sum']].concat(A.r),note:n};}, {});
+})();
+</script>

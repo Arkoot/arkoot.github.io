@@ -1,0 +1,43 @@
+<div class="tool">
+  <div class="row"><label for="dir">Direction</label><select id="dir"><option value="e">Text to Morse</option><option value="d">Morse to text</option></select></div>
+<label for="a">Input</label><textarea id="a" rows="3" style="min-height:100px;height:100px" spellcheck="false">SOS help</textarea>
+<label for="out">Result</label><textarea id="out" rows="3" readonly style="min-height:100px;height:100px"></textarea>
+<div class="row"><button type="button" class="primary" id="play">Play sound</button><button type="button" id="stop">Stop</button><button type="button" id="copy">Copy</button></div>
+<div class="row"><label for="wpm">Speed (words per minute)</label><input type="range" id="wpm" min="5" max="30" value="15"><span id="wv">15</span></div>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+<div id="chart" style="columns:5 90px;margin-top:14px;font-family:monospace"></div>
+</div>
+
+<section class="content">
+<h2>How to use the translator</h2>
+<p>Type text to see it in Morse code, or switch the direction and paste Morse to read it. Use a dot and a dash (or hyphen) for the signals, one space between letters and a slash between words. "SOS help" becomes <code>... --- ... / .... . .-.. .--.</code></p>
+<p>Press Play to hear it. The speed slider covers a slow learner's pace up to a quick operator's.</p>
+<h2>How Morse code works</h2>
+<p>Each letter is a pattern of short and long signals. Common letters have the shortest codes: E is a single dot and T is a single dash. The timing follows fixed rules:</p>
+<ul>
+<li>A dash lasts as long as three dots.</li>
+<li>The gap between signals in one letter is one dot long.</li>
+<li>The gap between letters is three dots long.</li>
+<li>The gap between words is seven dots long.</li>
+</ul>
+<p>Speed is measured in words per minute, using the word PARIS as the standard. At 15 words per minute, one dot lasts 80 milliseconds.</p>
+<h2>SOS</h2>
+<p>The distress signal is three dots, three dashes and three dots, sent as one run without letter gaps. It was chosen because it is easy to recognize, not because the letters stand for a phrase. You can also flash it with a light. Use it only in a real emergency.</p>
+<h2>Tips for learning</h2>
+<ul>
+<li>Learn the sounds and not the dots on paper. Say "dit" and "dah".</li>
+<li>Start with a few letters, such as E, T, A, N, I and M.</li>
+<li>Keep the letters fast and leave longer gaps between them, so each one becomes a single sound.</li>
+</ul>
+<h2>What is supported</h2>
+<p>The tool uses International Morse Code for A to Z, 0 to 9 and common punctuation. Accents are dropped, so é is sent as E. Characters with no code are listed below the result.</p>
+</section>
+
+<script>
+(function () {
+function MORSE(){var M={},s='A.- B-... C-.-. D-.. E. F..-. G--. H.... I.. J.--- K-.- L.-.. M-- N-. O--- P.--. Q--.- R.-. S... T- U..- V...- W.-- X-..- Y-.-- Z--.. 0----- 1.---- 2..--- 3...-- 4....- 5..... 6-.... 7--... 8---.. 9----. ? ..--.. ! -.-.-- / -..-. ( -.--. ) -.--.- & .-... : ---... ; -.-.-. = -...- + .-.-. " .-..-. $ ...-..- @ .--.-.'.split(' ');for(var i=0;i<s.length;i++){if(s[i].length===1&&!/[A-Z0-9]/.test(s[i])){M[s[i]]=s[++i];}else M[s[i][0]]=s[i].slice(1);}M['.']='.-.-.-';M[',']='--..--';M["'"]='.----.';M['-']='-....-';M['_']='..--.-';return M;}
+function toMorse(t){var M=MORSE(),bad=[];var o=t.toUpperCase().replace(/[’‘]/g,"'").split('\n').map(function(l){return l.trim().split(/\s+/).map(function(w){return Array.from(w).map(function(c){var b=M[c]||M[c.normalize('NFD')[0]];if(!b&&bad.indexOf(c)<0)bad.push(c);return b||'';}).filter(Boolean).join(' ');}).filter(Boolean).join(' / ');}).join('\n');return{o:o,bad:bad};}
+function fromMorse(t){var M=MORSE(),R={},bad=[];Object.keys(M).forEach(function(k){R[M[k]]=k;});var o=t.replace(/[–—−_]/g,'-').replace(/[·•*]/g,'.').split('\n').map(function(l){return l.trim().split(/\s*[\/|]\s*|\s{3,}/).map(function(w){return w.split(/\s+/).filter(Boolean).map(function(c){if(R[c])return R[c];if(bad.indexOf(c)<0)bad.push(c);return'�';}).join('');}).join(' ');}).join('\n');return{o:o,bad:bad};}
+(function(){var $=function(i){return document.getElementById(i);},ctx=null,end=null;function run(){var r=($('dir').value==='e'?toMorse:fromMorse)($('a').value);$('out').value=r.o;$('status').textContent=r.bad.length?'Not in Morse code: '+r.bad.slice(0,10).join(' '):'';$('status').className='status'+(r.bad.length?' err':'');}function stop(){if(ctx){ctx.close();ctx=null;}clearTimeout(end);$('play').disabled=false;}$('dir').onchange=function(){var o=$('out').value;stop();$('a').value=o;run();};$('a').oninput=run;$('wpm').oninput=function(){$('wv').textContent=this.value;};$('stop').onclick=stop;$('play').onclick=function(){stop();var m=$('dir').value==='e'?$('out').value:toMorse($('out').value).o;if(!m.trim())return;var A=window.AudioContext||window.webkitAudioContext;if(!A){$('status').textContent='This browser cannot play sound.';return;}ctx=new A();var o=ctx.createOscillator(),g=ctx.createGain(),u=1.2/+$('wpm').value,t=ctx.currentTime+0.1;o.frequency.value=600;g.gain.value=0;o.connect(g);g.connect(ctx.destination);o.start();m.replace(/\n/g,' / ').split(' ').forEach(function(c){if(c==='/'){t+=4*u;return;}c.split('').forEach(function(x){var d=x==='-'?3*u:u;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.4,t+0.005);g.gain.setValueAtTime(0.4,t+d-0.005);g.gain.linearRampToValueAtTime(0,t+d);t+=d+u;});t+=2*u;});$('play').disabled=true;end=setTimeout(stop,(t-ctx.currentTime)*1000+200);};$('copy').onclick=function(){navigator.clipboard.writeText($('out').value).then(function(){$('status').textContent='Copied.';$('status').className='status ok';},function(){$('out').select();});};var M=MORSE();Object.keys(M).sort().forEach(function(k){if(/[A-Z0-9]/.test(k)){var d=document.createElement('div');d.textContent=k+'  '+M[k];$('chart').appendChild(d);}});run();})();
+})();
+</script>

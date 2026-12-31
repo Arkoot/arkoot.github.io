@@ -1,0 +1,72 @@
+<div class="tool">
+  <label for="f-a">Text to repeat</label>
+  <textarea id="f-a" rows="5" style="min-height:80px;height:80px" spellcheck="false">Hello 👋</textarea>
+  <div class="row"><label for="f-n" style="flex:0 1 230px">How many times</label><input type="number" id="f-n" value="10" step="any"></div>
+  <div class="row"><label for="f-s" style="flex:0 1 230px">Put between</label><select id="f-s"><option value=" " selected>A space</option><option value="\n">A new line</option><option value=", ">A comma</option><option value="">Nothing</option></select></div>
+  <div class="row"><label><input type="checkbox" id="f-k"> Number each copy</label></div>
+  <div class="stats" id="stats"></div>
+  <label for="out">Repeated text</label>
+  <textarea id="out" readonly rows="5" style="min-height:160px;height:160px"></textarea>
+  <div class="row"><button type="button" id="copy">Copy</button></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to repeat text</h2>
+<p>Type a word, a sentence or an emoji, choose how many copies you need and what goes between them. Press Copy to put the whole result on your clipboard. You can make up to 10,000 copies, with a limit of two million characters so that the page stays fast.</p>
+<p>Choose <b>A new line</b> to put each copy on its own row, and tick the numbering box to add 1, 2, 3 in front.</p>
+<h2>What people use it for</h2>
+<ul>
+<li><b>Messages:</b> a row of hearts or a birthday greeting with fifty cakes.</li>
+<li><b>Testing:</b> filling a form field or a page with a known amount of text to see how it copes with long input.</li>
+<li><b>Spreadsheets:</b> making a column with the same value many times. Copy the lines and paste them into the first cell.</li>
+<li><b>Code and data:</b> creating repeated placeholders, such as twenty question marks for a database query.</li>
+<li><b>Practice sheets:</b> repeating a word that a child is learning to write.</li>
+</ul>
+<h2>Character limits to remember</h2>
+<p>Many apps cut long messages. A standard text message holds 160 characters, or only 70 when it contains an emoji, and longer ones are split into parts. Posts on X are limited to 280 characters for most accounts. The character count above helps you stay inside a limit.</p>
+<p>Emoji may count as two or more characters in some apps, because they are stored as several units. This page counts each code point.</p>
+<h2>Please be considerate</h2>
+<p>Sending hundreds of messages to someone who does not want them is harassment, and most services will block an account for flooding. Very long messages can also freeze an older phone.</p>
+<p>Everything is made in your browser, so nothing you type is sent to us. For a test string with an exact length, use the string length generator instead.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"a","l":"Text to repeat","t":"a"},{"id":"n","l":"How many times","t":"n","int":true,"min":1,"max":10000},{"id":"s","l":"Put between","t":"s"},{"id":"k","l":"Number each copy","t":"c"}], function(v){if(!v.a)return{hint:'Type some text to repeat.'};if(v.a.length*v.n>2e6)return{err:'That would be more than 2 million characters. Use a shorter text or fewer copies.'};var s=v.s==='\\n'?'\n':v.s,o=[];for(var i=1;i<=v.n;i++)o.push((v.k?i+'. ':'')+v.a);o=o.join(s);return{stats:[['Copies',N(v.n,0)],['Characters',N(Array.from(o).length,0)],['Words',N((o.match(/\S+/g)||[]).length,0)]],out:o};}, {});
+})();
+</script>

@@ -1,0 +1,72 @@
+<div class="tool">
+  <label for="f-u">URL</label>
+  <textarea id="f-u" rows="5" style="min-height:80px;height:80px" spellcheck="false">https://user@shop.example.com:8080/books/new%20arrivals?q=caf%C3%A9&amp;page=2&amp;utm_source=mail&amp;tag=a&amp;tag=b#reviews</textarea>
+  <div class="row"><label><input type="checkbox" id="f-c" checked> Remove tracking parameters from the clean URL</label></div>
+  <div class="row"><label><input type="checkbox" id="f-s"> Sort parameters by name</label></div>
+  <div class="stats" id="stats"></div>
+  <label for="out">Clean URL</label>
+  <textarea id="out" readonly rows="5" style="min-height:80px;height:80px"></textarea>
+  <div class="row"><button type="button" id="copy">Copy</button></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to read a URL</h2>
+<p>Paste a web address to see each part on its own line. Values are decoded, so <code>caf%C3%A9</code> appears as café and %20 as a space. Every query parameter gets its own row, and a name that is used twice is listed twice.</p>
+<p>The box below gives a clean version of the address, with common tracking tags taken out if you wish.</p>
+<h2>The parts of a URL</h2>
+<ul>
+<li><b>Protocol:</b> how to connect. It is usually https.</li>
+<li><b>Host:</b> the server name. In shop.example.com, "shop" is a subdomain of example.com.</li>
+<li><b>Port:</b> normally hidden, because 443 is the default for https and 80 for http.</li>
+<li><b>Path:</b> the page or file on the server.</li>
+<li><b>Query:</b> name and value pairs after the question mark, separated by &.</li>
+<li><b>Hash:</b> a place within the page. It is not sent to the server.</li>
+</ul>
+<h2>Removing tracking tags</h2>
+<p>Links from newsletters and social apps often carry long codes such as utm_source, fbclid or gclid. They tell the site where you came from, and the page nearly always works without them. Removing them makes the link shorter and avoids passing on data about yourself when you share it.</p>
+<h2>Spotting a suspicious link</h2>
+<p>Look at the host and read it from right to left. In <code>paypal.com.account-check.example</code>, the real site is account-check.example and not PayPal. Be careful as well with a name before an @ sign, because everything in front of the @ is only a user name. This page never opens the link, so it is a safe way to look at one.</p>
+<h2>For developers</h2>
+<p>The tool uses the browser's own URL parser, so it follows the same rules as <code>new URL()</code> in JavaScript. A plus sign in a query is read as a space. Passwords in an address are hidden in the table, but they remain in the clean URL, so remove them before sharing.</p>
+</section>
+
+<script>
+(function () {
+
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"u","l":"URL","t":"a"},{"id":"c","l":"Remove tracking parameters from the clean URL","t":"c"},{"id":"s","l":"Sort parameters by name","t":"c"}], function(v){var a=v.u.trim(),U,nt='';if(!a)return{hint:'Paste a URL.'};if(!/^[a-z][a-z0-9+.-]*:/i.test(a)||/^[\w.-]+:\d+(\/|$)/.test(a)){a='https:'+'//'+a;nt='No protocol was given, so https was assumed.';}try{U=new URL(a);}catch(e){return{err:'That is not a valid URL.'};}var D=function(s){try{return decodeURIComponent(s);}catch(e){return s;}},t=[['Part','Value']],A=function(k,x){if(x)t.push([k,x]);};A('Protocol',U.protocol.replace(':',''));A('User name',D(U.username));A('Password',U.password?'(hidden)':'');A('Host',U.hostname);A('Port',U.port||({'https:':'443 (default)','http:':'80 (default)','ftp:':'21 (default)'})[U.protocol]);A('Path',D(U.pathname));A('Hash',D(U.hash.slice(1)));var P=Array.from(U.searchParams),T=/^(utm_\w+|fbclid|gclid|gbraid|wbraid|dclid|msclkid|yclid|igsh|igshid|mc_cid|mc_eid|_hsenc|_hsmi|ttclid|twclid|li_fat_id|vero_id|oly_\w+_id|srsltid)$/i,n=0;P.forEach(function(p){t.push(['? '+p[0],p[1]===''?'(empty)':p[1]]);});if(v.c){var K=P.filter(function(p){return!T.test(p[0]);});n=P.length-K.length;if(n){U.search='';K.forEach(function(p){U.searchParams.append(p[0],p[1]);});}}if(v.s)U.searchParams.sort();return{stats:[['Parameters',String(P.length)],['Tracking tags removed',String(n)],['Length',a.length+' characters']],table:t,out:U.href,note:nt};}, {});
+})();
+</script>

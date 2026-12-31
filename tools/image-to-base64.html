@@ -1,0 +1,42 @@
+<div class="tool">
+  <div id="drop" style="border:2px dashed currentColor;border-radius:12px;padding:22px;text-align:center"><label for="file"><b>Choose an image</b>, drop it here or paste it</label><br><input type="file" id="file" accept="image/*" style="margin-top:10px;max-width:100%"></div><div class="row"><label for="fmt">Output</label><select id="fmt"><option value="uri">Data URI</option><option value="raw">Base64 only</option><option value="html">HTML img tag</option><option value="css">CSS background</option></select></div>
+<label for="out">Base64 text (or paste some here to see the image)</label><textarea id="out" rows="6" spellcheck="false" style="min-height:150px;height:150px"></textarea>
+<div class="row"><button type="button" class="primary" id="copy">Copy</button><button type="button" id="dl">Download as image</button></div><div class="stats" id="info"></div><div class="status" id="status" role="status" aria-live="polite"></div><img id="pv" alt="Preview of the result" hidden style="max-width:100%;max-height:360px;display:block;margin:14px auto">
+</div>
+
+<section class="content">
+<h2>How to convert an image to Base64</h2>
+<p>Choose a file, drop it on the box or paste a screenshot. Pick the output you need and press Copy.</p>
+<ul>
+<li><b>Data URI</b> works anywhere a web address for an image is accepted.</li>
+<li><b>Base64 only</b> is for APIs and JSON that want just the encoded text.</li>
+<li><b>HTML img tag</b> and <b>CSS background</b> are ready to paste into a page or stylesheet.</li>
+</ul>
+<p>To go the other way, paste Base64 text or a data URI into the box. The picture appears below, and you can download it as a normal file.</p>
+<h2>What Base64 is</h2>
+<p>Base64 writes binary data with 64 plain characters: letters, digits, + and /. That makes it safe to put inside HTML, CSS, JSON or email. Every 3 bytes become 4 characters, so the result is about 33% larger than the original file.</p>
+<h2>When to embed an image</h2>
+<p>It makes sense for small icons, for email signatures, for a single HTML file that must work offline, and for APIs that accept images as text.</p>
+<p>It is a poor choice for photos. Embedded images cannot be cached on their own, they delay the text around them and they make the code hard to read. As a rough limit, keep embedded files under 10 KB and link to anything larger.</p>
+<h2>SVG files</h2>
+<p>SVG is already text, so Base64 makes it longer for no benefit. In CSS you can use a URL-encoded SVG instead, which is usually smaller.</p>
+<h2>Privacy</h2>
+<p>The file is read by your browser and is never uploaded. Remember that Base64 is not encryption: anyone who has the text can turn it back into the picture. A photo may also contain hidden details such as the place it was taken, and those stay in the Base64 text.</p>
+</section>
+
+<script>
+(function () {
+function $(i){return document.getElementById(i);}
+function say(m,k){$('status').textContent=m||'';$('status').className='status'+(k?' '+k:'');}
+function kb(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';}
+function save(b,n){var a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},5000);}
+function stem(n){return(n||'image').replace(/\.[^.]*$/,'').replace(/[\\/:*?"<>|]/g,'_')||'image';}
+function picker(cb,accept){var z=$('drop'),f=$('file');function take(x){if(!x)return;if(!(accept||/^image\//).test(x.type)){say('Please choose an image file.','err');return;}if(x.size>60*1048576){say('This file is larger than 60 MB. Please choose a smaller one.','err');return;}cb(x);}f.onchange=function(){take(f.files[0]);};['dragenter','dragover'].forEach(function(e){z.addEventListener(e,function(v){v.preventDefault();z.style.borderStyle='solid';});});['dragleave','drop'].forEach(function(e){z.addEventListener(e,function(v){v.preventDefault();z.style.borderStyle='dashed';});});z.addEventListener('drop',function(v){take(v.dataTransfer.files[0]);});document.addEventListener('paste',function(v){var i=v.clipboardData&&v.clipboardData.files[0];if(i)take(i);});}
+function decode(file,ok){var u=URL.createObjectURL(file),i=new Image();i.onload=function(){if(!i.naturalWidth){say('This image has no size, so it cannot be opened.','err');return;}if(i.naturalWidth*i.naturalHeight>120e6){say('This image has too many pixels for a browser to handle.','err');return;}ok(i,u);};i.onerror=function(){URL.revokeObjectURL(u);say('Your browser cannot open this image. The file may be damaged or in a format such as HEIC.','err');};i.src=u;}
+function draw(img,w,h,type){var c=document.createElement('canvas'),x=c.getContext('2d');c.width=w;c.height=h;if(type==='image/jpeg'){x.fillStyle='#fff';x.fillRect(0,0,w,h);}x.imageSmoothingQuality='high';var sw=img.naturalWidth||img.width,sh=img.naturalHeight||img.height,src=img;while(sw/2>w&&sh/2>h&&sw>2&&sh>2){var n=document.createElement('canvas');n.width=Math.max(1,Math.round(sw/2));n.height=Math.max(1,Math.round(sh/2));var y=n.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(src,0,0,sw,sh,0,0,n.width,n.height);src=n;sw=n.width;sh=n.height;}x.drawImage(src,0,0,sw,sh,0,0,w,h);return c;}
+function copyText(t){navigator.clipboard.writeText(t).then(function(){say('Copied.','ok');},function(){say('Copying was blocked. Select the text and press Ctrl+C.','err');});}
+function info(a){$('info').textContent='';a.forEach(function(p){var d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');d.className='stat';b.textContent=p[1];s.textContent=p[0];d.appendChild(b);d.appendChild(s);$('info').appendChild(d);});}
+function parseUri(t){t=t.trim();var m=/data:(image\/[a-z0-9.+-]+)(?:;[a-z-]+=[^;,]+)*;base64,([A-Za-z0-9+\/=\s_-]+)/i.exec(t),b=m?m[2]:t;b=b.replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/');if(!b||/[^A-Za-z0-9+\/=]/.test(b)||b.replace(/=+$/,'').length%4===1)return null;var ty=m?m[1].toLowerCase():/^iVBOR/.test(b)?'image/png':/^\/9j\//.test(b)?'image/jpeg':/^R0lGOD/.test(b)?'image/gif':/^UklGR/.test(b)?'image/webp':/^(PHN2Zy|PD94bW)/.test(b)?'image/svg+xml':/^Qk/.test(b)?'image/bmp':null;return ty?{type:ty,b64:b.replace(/=+$/,'')}:null;}
+(function(){var uri='',name='image',size=0;function pad(b){while(b.length%4)b+='=';return b;}function show(){var f=$('fmt').value,raw=uri.slice(uri.indexOf(',')+1);$('out').value=!uri?'':f==='uri'?uri:f==='raw'?raw:f==='html'?'<img src="'+uri+'" alt="">':'background-image: url("'+uri+'");';}function img(){$('pv').hidden=false;$('pv').src=uri;}picker(function(f){name=f.name;size=f.size;var r=new FileReader();r.onload=function(){uri=r.result;show();img();info([['Type',f.type],['Original size',kb(f.size)],['As Base64',kb(uri.length)],['Increase','+'+Math.round((uri.length/f.size-1)*100)+'%']]);say(f.size>50000?'This is large for an inline image. A normal file is usually faster above about 10 KB.':'Ready.',f.size>50000?'':'ok');};r.onerror=function(){say('The file could not be read.','err');};r.readAsDataURL(f);});$('fmt').onchange=show;$('out').oninput=function(){if(!this.value.trim()){uri='';$('pv').hidden=true;info([]);say('');return;}var p=parseUri(this.value);if(!p){$('pv').hidden=true;uri='';info([]);say('This does not look like a Base64 image.','err');return;}uri='data:'+p.type+';base64,'+pad(p.b64);img();size=Math.floor(p.b64.length*3/4);info([['Type',p.type],['Image size',kb(size)]]);say('Image found in the text.','ok');};$('pv').onerror=function(){if(uri){$('pv').hidden=true;say('The Base64 text is valid, but it is not a complete image.','err');}};$('copy').onclick=function(){if($('out').value)copyText($('out').value);};$('dl').onclick=function(){if(!uri){say('Choose an image or paste Base64 first.','err');return;}var s=atob(uri.slice(uri.indexOf(',')+1)),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);var t=uri.slice(5,uri.indexOf(';'));save(new Blob([a],{type:t}),stem(name)+'.'+(t.split('/')[1].replace('jpeg','jpg').replace('svg+xml','svg').replace(/^x-/,'')));};})();
+})();
+</script>

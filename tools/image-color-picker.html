@@ -1,0 +1,49 @@
+<div class="tool">
+  <div id="drop" style="border:2px dashed currentColor;border-radius:12px;padding:22px;text-align:center"><label for="file"><b>Choose an image</b>, drop it here or paste it</label><br><input type="file" id="file" accept="image/*" style="margin-top:10px;max-width:100%"></div><div style="overflow:auto;max-height:480px;margin-top:14px"><canvas id="cv" width="640" height="240" tabindex="0" aria-label="Image to pick colors from. Click, or use the arrow keys and Enter." style="cursor:crosshair;max-width:100%;display:block;margin:auto"></canvas></div>
+<div class="row"><span id="chip" style="display:inline-block;width:56px;height:56px;border-radius:8px;border:1px solid #888"></span><code id="hex" style="font-size:20px"></code><button type="button" id="copy">Copy HEX</button></div>
+<div class="stats" id="info"></div><div class="status" id="status" role="status" aria-live="polite"></div><h3>Main colors</h3><div id="pal" style="display:flex;flex-wrap:wrap;gap:8px"></div><h3>Picked colors</h3><div id="hist" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+</div>
+
+<section class="content">
+<h2>How to pick a color from an image</h2>
+<p>Choose a photo, drop it on the box or paste a screenshot, then click anywhere on it. The color of that exact pixel appears as HEX, RGB and HSL, and it is added to your list of picked colors. Click any chip to copy its code.</p>
+<p>You can also use the keyboard. Select the image with Tab, move with the arrow keys (hold Shift for bigger steps) and press Enter to save a color.</p>
+<h2>Main colors</h2>
+<p>The tool also finds the colors that cover most of the picture, with their rough share. Similar shades are grouped together. Use them as a starting point for a palette that matches a photo or a logo.</p>
+<h2>The three color codes</h2>
+<ul>
+<li><b>HEX</b>, such as #3b82f6, is the usual choice for web pages and design programs.</li>
+<li><b>RGB</b> gives the amount of red, green and blue from 0 to 255.</li>
+<li><b>HSL</b> describes hue, saturation and lightness, which makes it easy to create a lighter or darker version.</li>
+</ul>
+<h2>Why the color may not match what you see</h2>
+<ul>
+<li>Photos are noisy. Two neighboring pixels on a plain wall can differ, so click a few times and compare.</li>
+<li>JPG compression smears color near sharp edges. Pick from the middle of an area.</li>
+<li>Lighting changes everything. A white shirt in the shade may really be blue-gray in the file.</li>
+<li>Your eyes judge a color by what surrounds it, so it can look different on its own.</li>
+<li>Images with a wide color profile are converted to standard web colors.</li>
+</ul>
+<p>Very large pictures are scaled down to 2400 pixels on the longest side for picking.</p>
+<h2>Privacy</h2>
+<p>The picture stays on your device and is not uploaded. If you want the exact brand color of a company, look for its brand guide, because a picture of a logo is often slightly off.</p>
+</section>
+
+<script>
+(function () {
+function $(i){return document.getElementById(i);}
+function say(m,k){$('status').textContent=m||'';$('status').className='status'+(k?' '+k:'');}
+function kb(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';}
+function save(b,n){var a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},5000);}
+function stem(n){return(n||'image').replace(/\.[^.]*$/,'').replace(/[\\/:*?"<>|]/g,'_')||'image';}
+function picker(cb,accept){var z=$('drop'),f=$('file');function take(x){if(!x)return;if(!(accept||/^image\//).test(x.type)){say('Please choose an image file.','err');return;}if(x.size>60*1048576){say('This file is larger than 60 MB. Please choose a smaller one.','err');return;}cb(x);}f.onchange=function(){take(f.files[0]);};['dragenter','dragover'].forEach(function(e){z.addEventListener(e,function(v){v.preventDefault();z.style.borderStyle='solid';});});['dragleave','drop'].forEach(function(e){z.addEventListener(e,function(v){v.preventDefault();z.style.borderStyle='dashed';});});z.addEventListener('drop',function(v){take(v.dataTransfer.files[0]);});document.addEventListener('paste',function(v){var i=v.clipboardData&&v.clipboardData.files[0];if(i)take(i);});}
+function decode(file,ok){var u=URL.createObjectURL(file),i=new Image();i.onload=function(){if(!i.naturalWidth){say('This image has no size, so it cannot be opened.','err');return;}if(i.naturalWidth*i.naturalHeight>120e6){say('This image has too many pixels for a browser to handle.','err');return;}ok(i,u);};i.onerror=function(){URL.revokeObjectURL(u);say('Your browser cannot open this image. The file may be damaged or in a format such as HEIC.','err');};i.src=u;}
+function draw(img,w,h,type){var c=document.createElement('canvas'),x=c.getContext('2d');c.width=w;c.height=h;if(type==='image/jpeg'){x.fillStyle='#fff';x.fillRect(0,0,w,h);}x.imageSmoothingQuality='high';var sw=img.naturalWidth||img.width,sh=img.naturalHeight||img.height,src=img;while(sw/2>w&&sh/2>h&&sw>2&&sh>2){var n=document.createElement('canvas');n.width=Math.max(1,Math.round(sw/2));n.height=Math.max(1,Math.round(sh/2));var y=n.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(src,0,0,sw,sh,0,0,n.width,n.height);src=n;sw=n.width;sh=n.height;}x.drawImage(src,0,0,sw,sh,0,0,w,h);return c;}
+function copyText(t){navigator.clipboard.writeText(t).then(function(){say('Copied.','ok');},function(){say('Copying was blocked. Select the text and press Ctrl+C.','err');});}
+function info(a){$('info').textContent='';a.forEach(function(p){var d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');d.className='stat';b.textContent=p[1];s.textContent=p[0];d.appendChild(b);d.appendChild(s);$('info').appendChild(d);});}
+function toHex(r,g,b){return'#'+[r,g,b].map(function(n){return n.toString(16).padStart(2,'0');}).join('');}
+function toHsl(r,g,b){r/=255;g/=255;b/=255;var M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m,l=(M+m)/2,h=0;if(d)h=M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4;return'hsl('+Math.round(h*60)%360+', '+Math.round(d?d/(1-Math.abs(2*l-1))*100:0)+'%, '+Math.round(l*100)+'%)';}
+function mainColors(p,n){var B={};for(var i=0;i<p.length;i+=4){if(p[i+3]<128)continue;var k=(p[i]>>4)+','+(p[i+1]>>4)+','+(p[i+2]>>4),b=B[k]||(B[k]=[0,0,0,0]);b[0]++;b[1]+=p[i];b[2]+=p[i+1];b[3]+=p[i+2];}var L=Object.keys(B).map(function(k){var b=B[k];return[b[0],Math.round(b[1]/b[0]),Math.round(b[2]/b[0]),Math.round(b[3]/b[0])];}).sort(function(a,b){return b[0]-a[0];}),o=[],t=L.reduce(function(s,x){return s+x[0];},0);L.forEach(function(c){var near=o.find(function(q){return Math.abs(q[1]-c[1])+Math.abs(q[2]-c[2])+Math.abs(q[3]-c[3])<72;});if(near)near[0]+=c[0];else if(o.length<n)o.push(c);});return o.sort(function(a,b){return b[0]-a[0];}).map(function(c){return[c[1],c[2],c[3],c[0]/t];});}
+(function(){var c=$('cv'),x=c.getContext('2d',{willReadFrequently:true}),cur='',px=0,py=0,g=x.createLinearGradient(0,0,640,0);['#ef4444','#f59e0b','#22c55e','#3b82f6','#a855f7'].forEach(function(k,i){g.addColorStop(i/4,k);});x.fillStyle=g;x.fillRect(0,0,640,240);function at(X,Y,keep){px=Math.max(0,Math.min(c.width-1,X));py=Math.max(0,Math.min(c.height-1,Y));var d=x.getImageData(px,py,1,1).data;if(!d[3]){say('This point is fully transparent.');return;}cur=toHex(d[0],d[1],d[2]);$('chip').style.background=cur;$('hex').textContent=cur;info([['RGB','rgb('+d[0]+', '+d[1]+', '+d[2]+')'],['HSL',toHsl(d[0],d[1],d[2])],['Position',px+', '+py]]);if(keep){chip($('hist'),cur,'',true);while($('hist').children.length>16)$('hist').lastChild.remove();}}function chip(p,h,t,first){var b=document.createElement('button');b.type='button';b.textContent=h+(t?' '+t:'');b.title='Copy '+h;b.style.borderLeft='28px solid '+h;b.onclick=function(){copyText(h);};if(first)p.insertBefore(b,p.firstChild);else p.appendChild(b);}function pal(){$('pal').textContent='';var s=document.createElement('canvas'),k=Math.min(1,200/Math.max(c.width,c.height));s.width=Math.max(1,Math.round(c.width*k));s.height=Math.max(1,Math.round(c.height*k));var y=s.getContext('2d');y.drawImage(c,0,0,s.width,s.height);mainColors(y.getImageData(0,0,s.width,s.height).data,8).forEach(function(q){chip($('pal'),toHex(q[0],q[1],q[2]),Math.round(q[3]*100)+'%');});}c.onclick=function(e){var r=c.getBoundingClientRect();at(Math.floor((e.clientX-r.left)*c.width/r.width),Math.floor((e.clientY-r.top)*c.height/r.height),true);say('Color picked.','ok');};c.onkeydown=function(e){var s=e.shiftKey?10:1,m={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];if(m){e.preventDefault();at(px+m[0],py+m[1]);}else if(e.key==='Enter')at(px,py,true);};picker(function(f){decode(f,function(i,u){var k=Math.min(1,2400/Math.max(i.naturalWidth,i.naturalHeight));c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);at(c.width>>1,c.height>>1);pal();say('Click the image to pick a color.','ok');});});$('copy').onclick=function(){if(cur)copyText(cur);};at(320,120);pal();})();
+})();
+</script>

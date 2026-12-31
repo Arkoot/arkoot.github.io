@@ -1,0 +1,78 @@
+<div class="tool">
+  <div class="row"><label for="f-w" style="flex:0 1 230px">Your name or a word (optional)</label><input type="text" id="f-w" value="" autocomplete="off" placeholder="maya"></div>
+  <div class="row"><label for="f-s" style="flex:0 1 230px">Separator</label><select id="f-s"><option value="" selected>None</option><option value="_">Underscore _</option><option value=".">Dot .</option><option value="-">Hyphen -</option></select></div>
+  <div class="row"><label for="f-d" style="flex:0 1 230px">Digits at the end</label><select id="f-d"><option value="0">None</option><option value="2" selected>2 digits</option><option value="4">4 digits</option></select></div>
+  <div class="row"><label for="f-x" style="flex:0 1 230px">Longest length</label><input type="number" id="f-x" value="20" step="any"></div>
+  <div class="row"><label><input type="checkbox" id="f-c" checked> Capitalize each word</label></div>
+  <div class="row"><label for="f-n" style="flex:0 1 230px">How many</label><input type="number" id="f-n" value="12" step="any"></div>
+  <div class="row"><button type="button" class="primary" id="go">Generate more</button></div>
+  <div class="stats" id="stats"></div>
+  <label for="out">Usernames</label>
+  <textarea id="out" readonly rows="5" style="min-height:230px;height:230px"></textarea>
+  <div class="row"><button type="button" id="copy">Copy</button></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to get username ideas</h2>
+<p>Leave the first box empty for random pairs such as SwiftOtter42, or type your name or a favorite word to build ideas around it. Choose a separator, the number of digits and the longest length allowed. Press the button for a fresh set.</p>
+<p>The tool only makes suggestions. It cannot check whether a name is free, because that would mean contacting each website, so try your favorites on the site itself.</p>
+<h2>Length limits on popular services</h2>
+<p>Limits change, so check the sign-up page. As a guide, X allows up to 15 characters, and Instagram and GitHub allow more than 30. Many sites accept only letters, numbers and an underscore, so a dot or hyphen may be refused.</p>
+<h2>Choosing a good username</h2>
+<ul>
+<li><b>Easy to say.</b> If you have to spell it out loud every time, pick another one.</li>
+<li><b>Hard to confuse.</b> Avoid mixing the letter O with zero, or l with 1.</li>
+<li><b>Made to last.</b> A year, a job title or a favorite band can date quickly.</li>
+<li><b>The same everywhere.</b> If you want people to find you, check that it is free on every site you use before you commit.</li>
+</ul>
+<h2>Staying private</h2>
+<p>For games, forums and dating sites, a random name is safer than a personal one.</p>
+<ul>
+<li>Do not use your full name, birth year, town or school.</li>
+<li>Do not reuse the name from your work or family accounts. Searching for one username is an easy way to link accounts together.</li>
+<li>Never use part of a password.</li>
+</ul>
+<p>For professional profiles the opposite applies: a version of your real name looks better and is easier to remember.</p>
+<p>Names are made in your browser with secure random numbers and are not stored.</p>
+</section>
+
+<script>
+(function () {
+function R(n){var lim=Math.floor(4294967296/n)*n,a=new Uint32Array(1);do{crypto.getRandomValues(a);}while(a[0]>=lim);return a[0]%n;}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"w","l":"Your name or a word (optional)","t":"t"},{"id":"s","l":"Separator","t":"s"},{"id":"d","l":"Digits at the end","t":"s"},{"id":"x","l":"Longest length","t":"n","int":true,"min":6,"max":40},{"id":"c","l":"Capitalize each word","t":"c"},{"id":"n","l":"How many","t":"n","int":true,"min":1,"max":100}], function(v){var A='amber brave bright calm clever cosmic crimson daring eager frosty gentle golden happy hidden humble jolly keen lively lucky lunar mellow mighty misty nimble noble polar quick quiet rapid royal rustic silent silver sleepy smooth solar steady stormy sunny swift tidy tiny vivid wild wise witty zesty'.split(' '),B='badger beacon birch breeze brook cedar cliff cloud comet coral crane creek dawn delta ember falcon fern finch forest fox harbor hawk island jaguar lark leaf lynx maple meadow moon moose otter owl panda pebble pine planet raven reef ridge river robin rocket sage sparrow star stone tiger trail tulip wave willow wolf wren'.split(' '),w=v.w.normalize('NFD').replace(/[^A-Za-z0-9]/g,''),cap=function(s){return v.c?s[0].toUpperCase()+s.slice(1):s.toLowerCase();},o=[],seen={},k=0;if(v.w.trim()&&!w)return{err:'Use letters A to Z or numbers in the name.'};while(o.length<v.n&&k++<8000){var p=w?(R(2)?[A[R(A.length)],w]:[w,B[R(B.length)]]):[A[R(A.length)],B[R(B.length)]],u=p.map(cap).join(v.s);for(var i=0,d='';i<+v.d;i++)d+=R(10);u+=d&&v.s?v.s+d:d;if(u.length<=v.x&&!seen[u]){seen[u]=1;o.push(u);}}if(!o.length)return{err:'Nothing fits in '+v.x+' characters. Raise the limit or use a shorter word.'};return{out:o.join('\n'),stats:[['Ideas',String(o.length)]],note:o.length<v.n?'Only '+o.length+' different names fit these settings.':''};}, {});
+})();
+</script>

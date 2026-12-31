@@ -1,0 +1,65 @@
+<div class="tool">
+  <div class="row"><label for="f-a" style="flex:0 1 230px">Permissions (755, 0644, rwxr-xr-x or u=rw,g=r)</label><input type="text" id="f-a" value="755" autocomplete="off"></div>
+  <div class="row"><label for="f-f" style="flex:0 1 230px">File or folder name (optional)</label><input type="text" id="f-f" value="" autocomplete="off" placeholder="script.sh"></div>
+  <div class="row"><label><input type="checkbox" id="f-r"> Apply to everything inside the folder (-R)</label></div>
+  <div class="stats" id="stats"></div>
+  <label for="out">Command</label>
+  <textarea id="out" readonly rows="5" style="min-height:60px;height:60px"></textarea>
+  <div class="row"><button type="button" id="copy">Copy</button></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to read Linux permissions</h2>
+<p>Every file and folder has three sets of permissions: for its owner, for its group and for everyone else. Each set can allow reading (r), writing (w) and executing (x). Type a number such as 755, a string from <code>ls -l</code> such as <code>-rwxr-xr-x</code>, or a form such as <code>u=rwx,go=rx</code>, and the calculator converts it to the others.</p>
+<h2>How the numbers work</h2>
+<p>Add the values for what is allowed: read is 4, write is 2 and execute is 1. For 755, the owner has 4 + 2 + 1 = 7, and the group and everyone else have 4 + 1 = 5.</p>
+<h2>Common settings</h2>
+<p><table><tr><th>Number</th><th>Symbols</th><th>Typical use</th></tr><tr><td>644</td><td>rw-r--r--</td><td>Ordinary files and web pages</td></tr><tr><td>755</td><td>rwxr-xr-x</td><td>Folders, programs and scripts</td></tr><tr><td>600</td><td>rw-------</td><td>Private files such as SSH keys</td></tr><tr><td>700</td><td>rwx------</td><td>Private folders</td></tr><tr><td>775</td><td>rwxrwxr-x</td><td>Folders shared by a group</td></tr></table></p>
+<h2>Folders are different</h2>
+<p>On a folder, execute means permission to enter it. A folder with read but no execute lets you see names but not open anything. That is why folders usually need 755 and not 644.</p>
+<h2>Avoid 777</h2>
+<p>It lets every user and every program on the machine change the file. People use it to make an error go away, but the real cause is nearly always the wrong owner. Check with <code>ls -l</code> and fix it with <code>chown</code>.</p>
+<h2>Special bits</h2>
+<p>A fourth digit in front sets extra behavior. 4 is setuid, which runs a program as its owner. 2 is setgid, which makes new files in a folder keep its group. 1 is the sticky bit, used on /tmp so that people can delete only their own files.</p>
+</section>
+
+<script>
+(function () {
+
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"a","l":"Permissions (755, 0644, rwxr-xr-x or u=rw,g=r)","t":"t"},{"id":"f","l":"File or folder name (optional)","t":"t"},{"id":"r","l":"Apply to everything inside the folder (-R)","t":"c"}], function(v){var a=v.a.trim(),n,m;if(!a)return{hint:'Enter permissions such as 755 or rwxr-xr-x.'};if(/^[0-7]{3,4}$/.test(a))n=parseInt(a,8);else if((m=/^[-dlbcps]?([r-][w-][xsS-])([r-][w-][xsS-])([r-][w-][xtT-])[.+@]?$/.exec(a))){n=0;[m[1],m[2],m[3]].forEach(function(t,i){var b=(t[0]==='r'?4:0)+(t[1]==='w'?2:0)+(/[xst]/.test(t[2])?1:0);n|=b<<(6-3*i);if(/[sStT]/.test(t[2]))n|=[2048,1024,512][i];});}else if(/^[ugoa]+=[rwx]*(,[ugoa]+=[rwx]*)*$/.test(a)){n=0;a.split(',').forEach(function(p){var q=p.split('='),b=(/r/.test(q[1])?4:0)+(/w/.test(q[1])?2:0)+(/x/.test(q[1])?1:0),w=/a/.test(q[0])?'ugo':q[0];w.split('').forEach(function(c){var s={u:6,g:3,o:0}[c];n=(n&~(7<<s))|(b<<s);});});}else return{err:'I cannot read that. Use three or four digits from 0 to 7, or nine letters such as rwxr-xr-x.'};var S='',W=[['Owner',6],['Group',3],['Everyone else',0]],t=[['Who','Read','Write','Execute','Digit']],sp=n>>9;W.forEach(function(w,i){var b=(n>>w[1])&7,s=sp&(4>>i),x=b&1;S+=(b&4?'r':'-')+(b&2?'w':'-')+(s?(i===2?(x?'t':'T'):(x?'s':'S')):(x?'x':'-'));t.push([w[0],b&4?'Yes':'No',b&2?'Yes':'No',x?'Yes':'No',String(b)]);});var o=(sp?String(sp):'')+(n&511).toString(8).padStart(3,'0'),f=v.f.trim(),q=f?(/^[\w.\/~-]+$/.test(f)?f:"'"+f.replace(/'/g,"'\\''")+"'"):'filename';if(f[0]==='-')q='./'+q;var w='';if(n&2)w='Everyone on the system can change this file. That is rarely a good idea.';else if(v.r&&(n&73))w='With -R, this also marks ordinary files as executable. Consider chmod -R u=rwX,go=rX instead.';var e=[];if(sp&4)e.push('setuid');if(sp&2)e.push('setgid');if(sp&1)e.push('sticky bit');return{stats:[['Number',o],['Symbols',S],['Special bits',e.join(', ')||'none']],table:t,out:'chmod '+(v.r?'-R ':'')+o+' '+q,note:w,warn:true};}, {});
+})();
+</script>

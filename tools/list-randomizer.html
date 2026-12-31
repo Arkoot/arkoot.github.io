@@ -1,0 +1,83 @@
+<div class="tool">
+  <label for="f-a">Your list, one item per line</label>
+  <textarea id="f-a" rows="5" style="min-height:150px;height:150px" spellcheck="false">Anna
+Ben
+Chloe
+David
+Ella
+Farid</textarea>
+  <div class="row"><label for="f-m" style="flex:0 1 230px">What to do</label><select id="f-m"><option value="sh" selected>Shuffle the list</option><option value="tm">Split into this many teams</option><option value="sz">Split into teams of this size</option><option value="pk">Pick this many items</option></select></div>
+  <div class="row"><label for="f-n" style="flex:0 1 230px">Number (teams, size or picks)</label><input type="number" id="f-n" value="2" step="any"></div>
+  <div class="row"><label><input type="checkbox" id="f-k" checked> Number the results</label></div>
+  <div class="row"><button type="button" class="primary" id="go">Shuffle again</button></div>
+  <div class="stats" id="stats"></div>
+  <label for="out">Result</label>
+  <textarea id="out" readonly rows="5" style="min-height:200px;height:200px"></textarea>
+  <div class="row"><button type="button" id="copy">Copy</button></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the list randomizer</h2>
+<p>Put one name or item on each line. The list is shuffled straight away, and every press of the button gives a new order. Empty lines are ignored.</p>
+<p>Choose what you need:</p>
+<ul>
+<li><b>Shuffle</b> puts the whole list in random order. Use it for a speaking order, a playlist or a quiz.</li>
+<li><b>Split into teams</b> shares everyone out by the number of teams or by team size. Teams are kept as even as possible, so the sizes never differ by more than one.</li>
+<li><b>Pick</b> draws a few items without choosing the same one twice.</li>
+</ul>
+<h2>Is it really fair?</h2>
+<p>Yes. It uses the Fisher-Yates shuffle, which gives every possible order the same chance, together with the secure random numbers built into your browser. Many quick solutions, such as sorting by a random value in a careless way, favor some positions over others.</p>
+<p>Random does not mean evenly mixed. In a truly random order, the first name can stay first, or two friends can land in the same team. That happens by chance and is not a fault.</p>
+<h2>Getting an accepted result</h2>
+<p>When something depends on the draw, agree on the rules first: how many draws there will be and what happens if someone is missing. Press the button once in front of everyone. Pressing again until people like the answer is no longer random.</p>
+<h2>Ideas</h2>
+<ul>
+<li>Choose who presents first in class.</li>
+<li>Make balanced practice groups, then change them each week.</li>
+<li>Draw winners for a small giveaway. Check the laws and platform rules first if the prize is valuable.</li>
+<li>Decide who does which chore.</li>
+</ul>
+<p>Names stay in your browser and are not uploaded, so class lists are safe to use here.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+function R(n){var lim=Math.floor(4294967296/n)*n,a=new Uint32Array(1);do{crypto.getRandomValues(a);}while(a[0]>=lim);return a[0]%n;}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"a","l":"Your list, one item per line","t":"a"},{"id":"m","l":"What to do","t":"s"},{"id":"n","l":"Number (teams, size or picks)","t":"n","int":true,"min":1,"max":1000},{"id":"k","l":"Number the results","t":"c"}], function(v){var L=v.a.split('\n').map(function(s){return s.trim();}).filter(Boolean),i,j,t;if(L.length<2)return{hint:'Enter at least two items, one per line.'};for(i=L.length-1;i>0;i--){j=R(i+1);t=L[i];L[i]=L[j];L[j]=t;}var num=function(a){return a.map(function(s,q){return(v.k?q+1+'. ':'')+s;}).join('\n');};if(v.m==='sh')return{out:num(L),stats:[['Items',N(L.length,0)]]};if(v.m==='pk'){if(v.n>L.length)return{err:'You asked for '+v.n+' items, but the list has '+L.length+'.'};return{out:num(L.slice(0,v.n)),stats:[['Picked',v.n+' of '+L.length]]};}var g=v.m==='tm'?v.n:Math.ceil(L.length/v.n);if(g>L.length)return{err:'There are more teams than items.'};var T=[];for(i=0;i<g;i++)T.push([]);L.forEach(function(s,q){T[q%g].push(s);});return{stats:[['Items',N(L.length,0)],['Teams',N(g,0)]],out:T.map(function(x,q){return'Team '+(q+1)+'\n'+num(x);}).join('\n\n')};}, {});
+})();
+</script>

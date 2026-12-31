@@ -3013,5 +3013,1105 @@
         "a": "For most adults it is not. Health bodies recommend at least 7 hours a night."
       }
     ]
+  },
+  {
+    "slug": "reverse-text-generator",
+    "name": "Reverse Text Generator",
+    "title": "Reverse Text Generator - Flip Letters or Words",
+    "description": "Reverse the letters, words or lines of any text instantly, or flip each word on its own. Works with emoji and accents. Free tool.",
+    "category": "Text",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I write text backwards?",
+        "a": "Paste it above and choose All letters. Copy the result with the button."
+      },
+      {
+        "q": "Does it work with emoji?",
+        "a": "Yes. In current browsers, emoji and accented letters are kept whole when the text is reversed."
+      },
+      {
+        "q": "Can I reverse the order of words only?",
+        "a": "Yes. Choose Word order to keep each word readable but reverse the sequence."
+      }
+    ]
+  },
+  {
+    "slug": "find-and-replace-text",
+    "name": "Find and Replace Text Online",
+    "title": "Find and Replace Text Online - Free, with Regex",
+    "description": "Find and replace words or characters in any text, with match case, whole word and regular expression options. Free and private.",
+    "category": "Text",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I delete a word everywhere?",
+        "a": "Type the word in Find and leave Replace with empty."
+      },
+      {
+        "q": "How do I replace only whole words?",
+        "a": "Tick Whole words only, so a search for cat does not change catalog."
+      },
+      {
+        "q": "Can I use capture groups?",
+        "a": "Yes. Turn on regular expressions and use $1, $2 and so on in the replacement."
+      }
+    ]
+  },
+  {
+    "slug": "remove-line-breaks",
+    "name": "Remove Line Breaks",
+    "title": "Remove Line Breaks from Text Online",
+    "description": "Remove line breaks and extra spaces from text copied from PDFs or emails, with an option to keep paragraphs. Free and private.",
+    "category": "Text",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I remove line breaks from PDF text?",
+        "a": "Paste the text, keep the first mode selected and copy the result. Paragraphs stay separate."
+      },
+      {
+        "q": "Can I turn a column into a comma-separated list?",
+        "a": "Yes. Choose the one-line mode and set the separator to a comma."
+      },
+      {
+        "q": "How do I remove only blank lines?",
+        "a": "Choose Only remove empty lines."
+      }
+    ]
+  },
+  {
+    "slug": "character-frequency-counter",
+    "name": "Character Frequency Counter",
+    "title": "Character Frequency Counter - Letter Count",
+    "description": "Count how often each letter, character or word appears in your text, with percentages in a sorted table. Free and private.",
+    "category": "Text",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is the most common letter in English?",
+        "a": "E, which makes up about 12 to 13% of the letters in ordinary text."
+      },
+      {
+        "q": "Does it count spaces?",
+        "a": "Only if you choose All characters. The Letters option ignores spaces, digits and punctuation."
+      },
+      {
+        "q": "Can it count words too?",
+        "a": "Yes. Choose Words to see how often each word appears."
+      }
+    ]
+  },
+  {
+    "slug": "text-to-binary-converter",
+    "name": "Text to Binary Converter",
+    "title": "Text to Binary Converter - Binary, Hex & Decimal",
+    "description": "Convert text to binary, hexadecimal, octal or decimal bytes and back again, using UTF-8 so every language works. Free tool.",
+    "category": "Converters",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is \"Hello\" in binary?",
+        "a": "01001000 01100101 01101100 01101100 01101111."
+      },
+      {
+        "q": "Why does one character sometimes give several bytes?",
+        "a": "UTF-8 uses one byte for basic English characters and two to four for others."
+      },
+      {
+        "q": "Is binary a form of encryption?",
+        "a": "No. It is only another way of writing the same data, and anyone can convert it back."
+      }
+    ]
+  },
+  {
+    "slug": "caesar-cipher",
+    "name": "Caesar Cipher Encoder & Decoder",
+    "title": "Caesar Cipher & ROT13 - Encode, Decode, Crack",
+    "description": "Encode or decode a Caesar cipher with any shift, use ROT13, or list all 25 shifts to crack a message. Free and private.",
+    "category": "Text",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I decode a Caesar cipher without the shift?",
+        "a": "Choose Show every shift. There are only 25 possibilities, and one of them will be readable."
+      },
+      {
+        "q": "What is ROT13?",
+        "a": "It is a Caesar cipher with a shift of 13. Applying it twice gives back the original text."
+      },
+      {
+        "q": "Is the Caesar cipher safe for passwords?",
+        "a": "No. Anyone can break it in seconds. Use real encryption instead."
+      }
+    ]
+  },
+  {
+    "slug": "morse-code-translator",
+    "name": "Morse Code Translator",
+    "title": "Morse Code Translator - Text to Morse with Sound",
+    "description": "Translate text to Morse code and Morse code to text, and play it as sound at any speed. Includes a full A to Z chart. Free tool.",
+    "category": "Converters",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is SOS in Morse code?",
+        "a": "Three dots, three dashes and three dots: ... --- ..."
+      },
+      {
+        "q": "How do I separate words?",
+        "a": "Put one space between letters and a slash between words."
+      },
+      {
+        "q": "How fast is normal Morse code?",
+        "a": "Beginners often start around 5 words per minute, while experienced operators send 20 or more."
+      }
+    ]
+  },
+  {
+    "slug": "text-repeater",
+    "name": "Text Repeater",
+    "title": "Text Repeater - Repeat Text or Emoji Many Times",
+    "description": "Repeat any text, word or emoji up to 10,000 times with spaces, commas or new lines between, then copy it. Free and instant.",
+    "category": "Generators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I repeat a word 100 times?",
+        "a": "Type the word, enter 100 and press Copy."
+      },
+      {
+        "q": "Can I put every copy on a new line?",
+        "a": "Yes. Choose A new line as the separator."
+      },
+      {
+        "q": "Is there a limit?",
+        "a": "Up to 10,000 copies and two million characters in total."
+      }
+    ]
+  },
+  {
+    "slug": "invisible-character-remover",
+    "name": "Invisible Character Remover",
+    "title": "Invisible Character Remover & Unicode Detector",
+    "description": "Find and remove hidden characters such as zero-width spaces, non-breaking spaces and direction marks from text. Free and private.",
+    "category": "Text",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I find hidden characters in text?",
+        "a": "Paste the text above. The table lists every hidden character found, with its code and name."
+      },
+      {
+        "q": "What is a zero-width space?",
+        "a": "It is a character with no width that allows a line break inside a word. It is invisible but still counts as a character."
+      },
+      {
+        "q": "Will it break my emoji?",
+        "a": "Not with the first option on, because the joiners inside emoji are kept."
+      }
+    ]
+  },
+  {
+    "slug": "palindrome-checker",
+    "name": "Palindrome Checker",
+    "title": "Palindrome Checker - Words, Phrases & Numbers",
+    "description": "Check if a word, sentence or number reads the same backwards, ignoring spaces and punctuation, and find the longest one inside.",
+    "category": "Text",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Do spaces and punctuation count?",
+        "a": "Not normally, so they are ignored here. Tick Strict to count them."
+      },
+      {
+        "q": "Is 12321 a palindrome?",
+        "a": "Yes. Numbers that read the same in both directions are palindromes."
+      },
+      {
+        "q": "What is the longest common English palindrome?",
+        "a": "Everyday examples are short, such as \"racecar\" and \"rotator\". Longer ones are mostly technical or invented words."
+      }
+    ]
+  },
+  {
+    "slug": "list-randomizer",
+    "name": "List Randomizer",
+    "title": "List Randomizer - Shuffle Names or Items",
+    "description": "Shuffle a list of names or items into random order, or split it into fair random teams. Secure randomness, free and private.",
+    "category": "Generators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Is the shuffle truly random?",
+        "a": "It uses the browser's secure random numbers and the Fisher-Yates method, so every order is equally likely."
+      },
+      {
+        "q": "Can I make random teams?",
+        "a": "Yes. Choose the number of teams or the team size, and everyone is shared out as evenly as possible."
+      },
+      {
+        "q": "Will it pick the same name twice?",
+        "a": "No. Each line is used once per draw. If a name appears on two lines, it has two chances."
+      }
+    ]
+  },
+  {
+    "slug": "username-generator",
+    "name": "Username Generator",
+    "title": "Username Generator - Random & Personal Ideas",
+    "description": "Generate username ideas from your name or random words, with numbers and separators, checked against length limits. Free tool.",
+    "category": "Generators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Does it check whether a username is available?",
+        "a": "No. Checking would mean contacting other websites. Try the names you like on the site where you want to sign up."
+      },
+      {
+        "q": "Should my username include my birth year?",
+        "a": "It is better not to, because it gives away personal information that can be used to guess security answers."
+      },
+      {
+        "q": "What makes a username safe?",
+        "a": "One that does not reveal your real name, location or age, and that you do not reuse on accounts you want to keep separate."
+      }
+    ]
+  },
+  {
+    "slug": "dice-roller",
+    "name": "Dice Roller",
+    "title": "Dice Roller - Roll D4, D6, D8, D20 & Any Dice",
+    "description": "Roll virtual dice online: D4, D6, D8, D10, D12, D20, D100 or custom, with modifiers and advantage. Fair, free and instant.",
+    "category": "Generators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What does 2d6+3 mean?",
+        "a": "Roll two six-sided dice, add them together and then add 3."
+      },
+      {
+        "q": "Are online dice rolls fair?",
+        "a": "Yes. The roller uses your browser's secure random numbers and gives every face the same chance."
+      },
+      {
+        "q": "What is the most likely total with two dice?",
+        "a": "Seven, with a chance of 1 in 6."
+      }
+    ]
+  },
+  {
+    "slug": "coin-flip",
+    "name": "Coin Flip Simulator",
+    "title": "Coin Flip - Flip a Coin Online, Heads or Tails",
+    "description": "Flip a fair virtual coin for heads or tails, or flip up to 100,000 coins at once and see the totals and streaks. Free tool.",
+    "category": "Generators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Is an online coin flip really random?",
+        "a": "This one uses your browser's secure random generator, which gives each side a 50% chance."
+      },
+      {
+        "q": "What are the odds of 10 heads in a row?",
+        "a": "1 in 1,024, or just under 0.1%."
+      },
+      {
+        "q": "Can I change heads and tails to other words?",
+        "a": "Yes. Type your own names for the two sides."
+      }
+    ]
+  },
+  {
+    "slug": "random-name-picker",
+    "name": "Random Name Picker",
+    "title": "Random Name Picker - Draw a Winner from a List",
+    "description": "Paste a list of names and pick one or more random winners, with an option to remove each name after it is drawn. Free, private.",
+    "category": "Generators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Does every name have the same chance?",
+        "a": "Yes. Each line is equally likely. A name on two lines has two chances unless you count repeats once."
+      },
+      {
+        "q": "Can I pick several winners at once?",
+        "a": "Yes. Enter the number of winners per draw, and nobody is picked twice from the same line."
+      },
+      {
+        "q": "Are my names stored?",
+        "a": "No. The list stays in your browser and is gone when you close the page."
+      }
+    ]
+  },
+  {
+    "slug": "stopwatch-timer",
+    "name": "Online Stopwatch & Countdown Timer",
+    "title": "Online Stopwatch & Countdown Timer with Laps",
+    "description": "A free online stopwatch with lap times and a countdown timer with an alarm sound. Stays accurate in background tabs. No sign-up.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Does the timer keep running in another tab?",
+        "a": "Yes. It works from the device clock, so the time stays correct in a background tab, as long as the tab stays open."
+      },
+      {
+        "q": "Why did I not hear the alarm?",
+        "a": "Check the volume, that the tab is not muted and that the device was not asleep. The sound box also has to be ticked."
+      },
+      {
+        "q": "How exact is the stopwatch?",
+        "a": "It shows hundredths of a second, but your own reaction time in pressing the button adds more error than the clock does."
+      }
+    ]
+  },
+  {
+    "slug": "color-contrast-checker",
+    "name": "Color Contrast Checker",
+    "title": "Color Contrast Checker - WCAG AA & AAA Ratio",
+    "description": "Check the contrast ratio between text and background colors against WCAG AA and AAA, with a preview and a suggested fix. Free.",
+    "category": "Developer",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What contrast ratio do I need?",
+        "a": "At least 4.5:1 for normal text and 3:1 for large text to meet WCAG level AA."
+      },
+      {
+        "q": "What counts as large text?",
+        "a": "24 px and above, or about 18.66 px and above if it is bold."
+      },
+      {
+        "q": "Is black on white always best?",
+        "a": "It has the highest ratio at 21:1, but some readers prefer a slightly softer pair. Any pair that passes 4.5:1 meets AA."
+      }
+    ]
+  },
+  {
+    "slug": "css-gradient-generator",
+    "name": "CSS Gradient Generator",
+    "title": "CSS Gradient Generator - Linear, Radial & Conic",
+    "description": "Create linear, radial or conic CSS gradients with up to three colors, see a live preview and copy the code. Free, no sign-up.",
+    "category": "Developer",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I make a horizontal gradient?",
+        "a": "Choose Linear and set the angle to 90 degrees to go from left to right."
+      },
+      {
+        "q": "Can I use a gradient on text?",
+        "a": "Yes. Add background-clip: text and make the text color transparent, and keep a solid color as a fallback."
+      },
+      {
+        "q": "Why does my gradient look gray in the middle?",
+        "a": "Opposite colors mix to gray. Add a third color in between or pick colors that are closer together."
+      }
+    ]
+  },
+  {
+    "slug": "box-shadow-generator",
+    "name": "CSS Box Shadow Generator",
+    "title": "CSS Box Shadow Generator - Live Preview & Code",
+    "description": "Design CSS box shadows with offset, blur, spread, color and opacity, see a live preview and copy the code. Free, no sign-up.",
+    "category": "Developer",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is the order of values in box-shadow?",
+        "a": "Horizontal offset, vertical offset, blur, spread and color, with the word inset at the start if you need it."
+      },
+      {
+        "q": "How do I add a shadow on one side only?",
+        "a": "Offset it in that direction and use a negative spread about equal to the blur, so the other sides stay hidden."
+      },
+      {
+        "q": "Can I use more than one shadow?",
+        "a": "Yes. Separate them with commas. The first one is drawn on top."
+      }
+    ]
+  },
+  {
+    "slug": "border-radius-generator",
+    "name": "CSS Border Radius Generator",
+    "title": "CSS Border Radius Generator - Rounded Corners",
+    "description": "Set each corner separately, create circles, pills and organic blob shapes, preview them live and copy the CSS. Free, no sign-up.",
+    "category": "Developer",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I make a circle with CSS?",
+        "a": "Give the element the same width and height and set border-radius to 50%."
+      },
+      {
+        "q": "What is the order of the corners?",
+        "a": "Top left, top right, bottom right and bottom left, going clockwise."
+      },
+      {
+        "q": "What does the slash mean?",
+        "a": "Values before it are the horizontal radii and values after it are the vertical radii."
+      }
+    ]
+  },
+  {
+    "slug": "color-palette-generator",
+    "name": "Color Palette Generator",
+    "title": "Color Palette Generator - Harmonies & Shades",
+    "description": "Build a color palette from one base color: complementary, analogous, triadic, shades and tints, with hex codes to copy. Free.",
+    "category": "Generators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is a complementary color?",
+        "a": "The color on the opposite side of the color wheel, such as orange for blue. The pair gives strong contrast."
+      },
+      {
+        "q": "How many colors should a website use?",
+        "a": "One main color, one accent and a range of neutral shades is enough for most sites."
+      },
+      {
+        "q": "Can I use these colors commercially?",
+        "a": "Yes. A color code itself is free to use, although some brand color combinations are protected as trademarks in their own industry."
+      }
+    ]
+  },
+  {
+    "slug": "aspect-ratio-calculator",
+    "name": "Aspect Ratio Calculator",
+    "title": "Aspect Ratio Calculator - 16:9, 4:3, 1:1 & More",
+    "description": "Find the aspect ratio of any image or video, or resize it to a new width or height without stretching. Free and instant.",
+    "category": "Developer",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is the aspect ratio of 1920 × 1080?",
+        "a": "16:9, because both numbers divide by 120."
+      },
+      {
+        "q": "How do I resize an image without distortion?",
+        "a": "Change the width and height by the same factor. Enter one new side here to get the other."
+      },
+      {
+        "q": "What ratio should a phone video have?",
+        "a": "9:16 for full-screen vertical video such as Reels, Shorts and TikTok."
+      }
+    ]
+  },
+  {
+    "slug": "px-to-rem-converter",
+    "name": "PX to REM Converter",
+    "title": "PX to REM Converter - REM, EM, PT & Percent",
+    "description": "Convert px to rem and rem to px with any root font size, plus em, pt and percent, with a full reference table. Free and fast.",
+    "category": "Converters",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How many px is 1rem?",
+        "a": "16 px by default. It changes if the page or the user sets a different root font size."
+      },
+      {
+        "q": "What is 24px in rem?",
+        "a": "1.5rem with a 16 px root."
+      },
+      {
+        "q": "What is the difference between em and rem?",
+        "a": "Rem is based on the root font size, while em is based on the font size of the element or its parent."
+      }
+    ]
+  },
+  {
+    "slug": "open-graph-generator",
+    "name": "Meta Tag & Open Graph Generator",
+    "title": "Meta Tag Generator - SEO, Open Graph & X Cards",
+    "description": "Generate title, description, Open Graph and X card meta tags with length checks, ready to paste into your page. Free tool.",
+    "category": "Developer",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What size should an Open Graph image be?",
+        "a": "1200 × 630 pixels works well on most platforms."
+      },
+      {
+        "q": "Do meta descriptions affect ranking?",
+        "a": "Not directly. They affect how many people click your result."
+      },
+      {
+        "q": "Why is there no keywords tag?",
+        "a": "Google does not use it, so it only adds clutter."
+      }
+    ]
+  },
+  {
+    "slug": "image-to-base64",
+    "name": "Image to Base64 Converter",
+    "title": "Image to Base64 Converter - Data URI, HTML & CSS",
+    "description": "Convert an image to Base64, a data URI, an HTML tag or CSS, or turn Base64 back into an image. Nothing is uploaded. Free tool.",
+    "category": "Converters",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I convert Base64 back to an image?",
+        "a": "Paste the text into the box. If it is a valid image it appears below, and you can download it."
+      },
+      {
+        "q": "Why is Base64 larger than the file?",
+        "a": "It uses four characters for every three bytes, which adds about 33%."
+      },
+      {
+        "q": "Is my image uploaded?",
+        "a": "No. The conversion happens entirely in your browser."
+      }
+    ]
+  },
+  {
+    "slug": "image-compressor",
+    "name": "Image Compressor",
+    "title": "Image Compressor - Reduce JPG, PNG & WebP Size",
+    "description": "Make image files smaller in your browser: set the quality and maximum size, compare before and after, then download. No upload.",
+    "category": "Converters",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Are my photos uploaded?",
+        "a": "No. The compression runs in your browser, and the images stay on your device."
+      },
+      {
+        "q": "What quality should I use?",
+        "a": "Between 70 and 80 is a good balance for photos. Compare the preview with the original."
+      },
+      {
+        "q": "Why did my PNG not get smaller?",
+        "a": "PNG keeps every pixel. Reduce the pixel size, or save a photo as JPG or WebP."
+      }
+    ]
+  },
+  {
+    "slug": "image-resizer",
+    "name": "Image Resizer",
+    "title": "Image Resizer - Resize JPG, PNG & WebP in Pixels",
+    "description": "Resize an image to exact pixels or a percentage, keep its proportions, crop or fit it to a preset size, then download. No upload.",
+    "category": "Converters",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I resize without distortion?",
+        "a": "Leave Keep proportions ticked and enter only the width or the height."
+      },
+      {
+        "q": "Can I make a small image larger without losing quality?",
+        "a": "Not really. Enlarging makes it softer, because the missing detail has to be guessed."
+      },
+      {
+        "q": "Are my images uploaded to a server?",
+        "a": "No. Everything runs in your browser."
+      }
+    ]
+  },
+  {
+    "slug": "image-converter",
+    "name": "Image Converter (JPG, PNG, WebP)",
+    "title": "Image Converter - JPG, PNG & WebP Online",
+    "description": "Convert images between JPG, PNG and WebP, several at once, right in your browser. Also opens GIF, BMP, SVG and AVIF. No upload.",
+    "category": "Converters",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I convert WebP to JPG?",
+        "a": "Choose the WebP file, set the format to JPG and press Download."
+      },
+      {
+        "q": "Can I convert several images at once?",
+        "a": "Yes, up to 50 at a time."
+      },
+      {
+        "q": "Why can it not open my HEIC photo?",
+        "a": "Most browsers other than Safari cannot read HEIC. Export the photo as JPG on your phone first."
+      }
+    ]
+  },
+  {
+    "slug": "image-color-picker",
+    "name": "Image Color Picker",
+    "title": "Image Color Picker - Get HEX & RGB from a Photo",
+    "description": "Click any point in an image to get its HEX, RGB and HSL color code, and see the main colors in the picture. Free, no upload.",
+    "category": "Developer",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I find the HEX code of a color in a picture?",
+        "a": "Open the picture here and click the color. The HEX code is shown and can be copied."
+      },
+      {
+        "q": "Can I pick a color from my screen?",
+        "a": "Take a screenshot and paste it into the page, then click the color."
+      },
+      {
+        "q": "Is my image uploaded?",
+        "a": "No. It is read by your browser only."
+      }
+    ]
+  },
+  {
+    "slug": "svg-to-png-converter",
+    "name": "SVG to PNG Converter",
+    "title": "SVG to PNG Converter - Any Size, Transparent",
+    "description": "Turn an SVG file or code into a sharp PNG, JPG or WebP at any size, with a transparent or colored background. No upload.",
+    "category": "Converters",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What size should I choose?",
+        "a": "Two or three times the size at which it will be shown, so that it looks sharp on high-resolution screens."
+      },
+      {
+        "q": "Does the PNG keep transparency?",
+        "a": "Yes, if Transparent background is ticked and you save as PNG or WebP."
+      },
+      {
+        "q": "Why does my text look different?",
+        "a": "The font in the SVG is not installed on your device. Convert the text to outlines before you export the SVG."
+      }
+    ]
+  },
+  {
+    "slug": "favicon-generator",
+    "name": "Favicon Generator",
+    "title": "Favicon Generator - ICO & PNG from Image or Emoji",
+    "description": "Make a favicon from an image, a letter or an emoji. Download favicon.ico and every PNG size, with the HTML code to paste. Free.",
+    "category": "Generators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What size should a favicon be?",
+        "a": "An .ico file with 16, 32 and 48 pixel versions covers browsers, plus a 180 pixel PNG for Apple devices."
+      },
+      {
+        "q": "Where do I put favicon.ico?",
+        "a": "In the main folder of your website, so that it loads from yoursite.com/favicon.ico."
+      },
+      {
+        "q": "Why is my new favicon not showing?",
+        "a": "Browsers cache icons for a long time. Open the icon file directly, reload it, and try a private window."
+      }
+    ]
+  },
+  {
+    "slug": "robots-txt-generator",
+    "name": "Robots.txt Generator",
+    "title": "Robots.txt Generator - Block Folders & AI Bots",
+    "description": "Create a valid robots.txt file: allow or block search engines, folders and AI crawlers, and add your sitemap. Free, no sign-up.",
+    "category": "Developer",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Where do I put robots.txt?",
+        "a": "In the main folder of your site, so it opens at yoursite.com/robots.txt."
+      },
+      {
+        "q": "Does robots.txt remove a page from Google?",
+        "a": "No. It stops crawling, not indexing. Use a noindex tag on a page that can be crawled."
+      },
+      {
+        "q": "Can it block AI bots?",
+        "a": "It asks them not to visit. The large companies say they respect it, but it is not enforced."
+      }
+    ]
+  },
+  {
+    "slug": "utm-builder",
+    "name": "UTM Link Builder",
+    "title": "UTM Builder - Campaign URL Generator",
+    "description": "Add UTM tags to a link so Google Analytics shows which campaign, email or post sent each visitor. Free, clean and private.",
+    "category": "Product & Business",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What are UTM parameters?",
+        "a": "They are tags added to the end of a link that tell your analytics tool where a visitor came from."
+      },
+      {
+        "q": "Are UTM tags case sensitive?",
+        "a": "Yes. Facebook and facebook are counted separately, so stick to small letters."
+      },
+      {
+        "q": "Do UTM tags hurt SEO?",
+        "a": "Not if your pages have a canonical tag, and as long as you do not use them on internal links."
+      }
+    ]
+  },
+  {
+    "slug": "chmod-calculator",
+    "name": "Chmod Calculator",
+    "title": "Chmod Calculator - Linux File Permissions",
+    "description": "Convert Linux permissions between numbers like 755 and symbols like rwxr-xr-x, with a plain explanation and the command. Free.",
+    "category": "Developer",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What does chmod 755 mean?",
+        "a": "The owner can read, write and execute. The group and everyone else can read and execute, but not write."
+      },
+      {
+        "q": "What is the difference between 644 and 755?",
+        "a": "755 adds execute permission. Use it for folders and programs, and 644 for ordinary files."
+      },
+      {
+        "q": "Why is chmod 777 dangerous?",
+        "a": "Any user or program on the system can change the file, including malicious ones."
+      }
+    ]
+  },
+  {
+    "slug": "subnet-calculator",
+    "name": "IPv4 Subnet Calculator",
+    "title": "Subnet Calculator - CIDR, Mask & Host Range",
+    "description": "Work out the network address, broadcast, host range and mask for any IPv4 CIDR block, and split it into smaller subnets. Free.",
+    "category": "Developer",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How many hosts are in a /24?",
+        "a": "254 usable addresses, out of 256 in total."
+      },
+      {
+        "q": "What is CIDR notation?",
+        "a": "It writes a network as an address followed by a slash and the number of network bits, such as 10.0.0.0/8."
+      },
+      {
+        "q": "Why are two addresses not usable?",
+        "a": "The first identifies the network and the last is the broadcast address."
+      }
+    ]
+  },
+  {
+    "slug": "url-parser",
+    "name": "URL Parser & Query String Editor",
+    "title": "URL Parser - Split a URL & Read Query Strings",
+    "description": "Break any URL into protocol, host, port, path, query parameters and hash, with decoded values and tracking tags removed. Free.",
+    "category": "Developer",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is a query string?",
+        "a": "It is the part of a URL after the question mark, made of name and value pairs."
+      },
+      {
+        "q": "Is it safe to remove utm and fbclid tags?",
+        "a": "Yes. They are only for tracking, and the page works without them in almost every case."
+      },
+      {
+        "q": "Is my link sent anywhere?",
+        "a": "No. It is read in your browser, and the address is never opened."
+      }
+    ]
+  },
+  {
+    "slug": "barcode-generator",
+    "name": "Barcode Generator",
+    "title": "Barcode Generator - Code 128, EAN-13 & UPC-A",
+    "description": "Create Code 128, EAN-13 and UPC-A barcodes with the check digit worked out for you. Download as PNG or SVG. Free, no sign-up.",
+    "category": "Generators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Can I use these barcodes on products I sell?",
+        "a": "The image is fine, but EAN and UPC numbers must be assigned to you by GS1. For internal use, Code 128 needs no registration."
+      },
+      {
+        "q": "What is the last digit for?",
+        "a": "It is a check digit worked out from the others, which lets scanners detect mistakes."
+      },
+      {
+        "q": "Should I download PNG or SVG?",
+        "a": "SVG for printing, because it stays sharp at any size. PNG for documents and screens."
+      }
+    ]
+  },
+  {
+    "slug": "password-strength-checker",
+    "name": "Password Strength Checker",
+    "title": "Password Strength Checker - How Secure Is It?",
+    "description": "See how strong a password is, how long guessing it could take and what makes it weak. Checked in your browser, never sent. Free.",
+    "category": "Security",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Is it safe to type my password here?",
+        "a": "It is checked only in your browser and is not sent or saved. As a good habit, test a similar one instead of the real one."
+      },
+      {
+        "q": "How long should a password be?",
+        "a": "At least 12 characters, and 16 or more for important accounts such as email."
+      },
+      {
+        "q": "Is a passphrase better than a complex password?",
+        "a": "Usually. Four or five randomly chosen words are long, strong and easier to remember."
+      }
+    ]
+  },
+  {
+    "slug": "ohms-law-calculator",
+    "name": "Ohm's Law Calculator",
+    "title": "Ohm's Law Calculator - Volts, Amps, Ohms, Watts",
+    "description": "Enter any two of voltage, current, resistance and power to find the other two, with the formulas shown. Free and quick to use.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is Ohm's law?",
+        "a": "Voltage equals current times resistance: V = I × R."
+      },
+      {
+        "q": "How do I calculate watts from volts and amps?",
+        "a": "Multiply them. 12 V at 2 A is 24 W."
+      },
+      {
+        "q": "Does Ohm's law work for LEDs?",
+        "a": "Not for the LED itself, but you use it to choose the resistor that goes in series with it."
+      }
+    ]
+  },
+  {
+    "slug": "typing-speed-test",
+    "name": "Typing Speed Test",
+    "title": "Typing Speed Test - WPM & Accuracy, Free",
+    "description": "Test your typing speed in 15, 30, 60 or 120 seconds and see words per minute, accuracy and mistakes. Free, no sign-up.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is the average typing speed?",
+        "a": "Around 40 words per minute for adults on a computer keyboard."
+      },
+      {
+        "q": "How is WPM calculated?",
+        "a": "Correct characters are divided by five and then by the number of minutes."
+      },
+      {
+        "q": "Do corrected mistakes count?",
+        "a": "They lower your accuracy but not your WPM, because only the final text is counted for speed."
+      }
+    ]
+  },
+  {
+    "slug": "reaction-time-test",
+    "name": "Reaction Time Test",
+    "title": "Reaction Time Test - How Fast Are You? (ms)",
+    "description": "Measure your reaction time in milliseconds: click when the box turns green, take five tries and see your average. Free, no sign-up.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is the average human reaction time?",
+        "a": "Around 200 to 300 milliseconds for a simple visual signal, including the delay of the device."
+      },
+      {
+        "q": "Can I improve my reaction time?",
+        "a": "A little, through practice, good sleep and concentration. The basic speed of your nerves stays much the same."
+      },
+      {
+        "q": "Why am I slower on my phone?",
+        "a": "Touchscreens and some displays add a delay of tens of milliseconds."
+      }
+    ]
+  },
+  {
+    "slug": "number-to-words",
+    "name": "Number to Words Converter",
+    "title": "Number to Words Converter - Lakh, Crore, Million",
+    "description": "Write any number in words in the international or Indian system, with cheque style for currencies. Handles decimals. Free tool.",
+    "category": "Converters",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do you write 100000 in words?",
+        "a": "One hundred thousand, or one lakh in the Indian system."
+      },
+      {
+        "q": "How many zeros are in a crore?",
+        "a": "Seven. One crore is 1,00,00,000, which equals ten million."
+      },
+      {
+        "q": "Is it \"one hundred five\" or \"one hundred and five\"?",
+        "a": "Both are used. British and Indian English include \"and\", while American English normally leaves it out."
+      }
+    ]
+  },
+  {
+    "slug": "markdown-table-generator",
+    "name": "Markdown Table Generator",
+    "title": "Markdown Table Generator - From CSV or Excel",
+    "description": "Paste rows from Excel, Google Sheets or CSV and get a clean, aligned Markdown table, or an HTML table. Free and private.",
+    "category": "Developer",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I convert Excel to Markdown?",
+        "a": "Copy the cells in Excel, paste them here and copy the Markdown result."
+      },
+      {
+        "q": "How do I put a vertical bar in a cell?",
+        "a": "Write it as \\|. The tool does this for you."
+      },
+      {
+        "q": "Can I align columns?",
+        "a": "Yes. Colons in the second line set the alignment. By default, number columns are aligned to the right."
+      }
+    ]
+  },
+  {
+    "slug": "csv-to-sql-converter",
+    "name": "CSV to SQL Converter",
+    "title": "CSV to SQL Converter - INSERT & CREATE TABLE",
+    "description": "Turn CSV or spreadsheet rows into SQL INSERT statements, with column types guessed for MySQL, PostgreSQL, SQLite or SQL Server.",
+    "category": "Developer",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How are apostrophes handled?",
+        "a": "They are doubled, which is the standard way to write them inside SQL text."
+      },
+      {
+        "q": "Can I paste directly from Excel?",
+        "a": "Yes. Copied cells are separated by tabs, which the tool detects."
+      },
+      {
+        "q": "Is it safe to run the output?",
+        "a": "Read it first and test it on a copy of your database. The column types are guesses based on your data."
+      }
+    ]
+  },
+  {
+    "slug": "cups-to-grams-converter",
+    "name": "Cups to Grams Converter",
+    "title": "Cups to Grams Converter - Baking Ingredients",
+    "description": "Convert cups, tablespoons and teaspoons to grams for flour, sugar, butter and 25 more ingredients, and back again. Free and quick.",
+    "category": "Converters",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How many grams is 1 cup of flour?",
+        "a": "About 120 g for plain flour, spooned into a US cup and leveled."
+      },
+      {
+        "q": "How many grams is 1 cup of sugar?",
+        "a": "About 200 g of white sugar or 213 g of packed brown sugar."
+      },
+      {
+        "q": "How many grams is a cup of butter?",
+        "a": "About 227 g, which is two American sticks."
+      }
+    ]
+  },
+  {
+    "slug": "text-to-speech",
+    "name": "Text to Speech Reader",
+    "title": "Text to Speech - Read Text Aloud Online Free",
+    "description": "Listen to any text read aloud with your device's own voices. Change the voice, speed and pitch, and pause at any time. Free tool.",
+    "category": "Text",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Is it free to use?",
+        "a": "Yes. It uses the voices already built into your device and browser, without limits."
+      },
+      {
+        "q": "Can I download the audio as MP3?",
+        "a": "No. Browsers do not let web pages record these voices."
+      },
+      {
+        "q": "Why are there only a few voices?",
+        "a": "The list comes from your device. You can install more languages in its speech or accessibility settings."
+      }
+    ]
+  },
+  {
+    "slug": "online-metronome",
+    "name": "Online Metronome",
+    "title": "Online Metronome - Free, Accurate, Tap Tempo",
+    "description": "A steady online metronome from 30 to 300 BPM with time signatures, accents, subdivisions and tap tempo. Free, no sign-up.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What tempo should a beginner use?",
+        "a": "One at which you can play without mistakes. For many exercises that is between 60 and 80 beats per minute."
+      },
+      {
+        "q": "What does BPM mean?",
+        "a": "Beats per minute. At 60 BPM there is one beat every second."
+      },
+      {
+        "q": "How does tap tempo work?",
+        "a": "It measures the average time between your taps and converts it to beats per minute."
+      }
+    ]
+  },
+  {
+    "slug": "html-to-markdown-converter",
+    "name": "HTML to Markdown Converter",
+    "title": "HTML to Markdown Converter - Clean Output",
+    "description": "Convert HTML or text copied from a web page to clean Markdown with headings, links, lists, tables and code. Free and private.",
+    "category": "Developer",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Can I paste from a web page instead of HTML code?",
+        "a": "Yes. Copy part of the page and paste it. The formatting is converted automatically."
+      },
+      {
+        "q": "Are tables supported?",
+        "a": "Yes, including the header row. Merged cells are not possible in Markdown."
+      },
+      {
+        "q": "Is the pasted HTML executed?",
+        "a": "No. Scripts are ignored and nothing is loaded or uploaded."
+      }
+    ]
+  },
+  {
+    "slug": "hmac-generator",
+    "name": "HMAC Generator",
+    "title": "HMAC Generator - SHA-256, SHA-512 & Verify",
+    "description": "Create an HMAC signature with SHA-256, SHA-384, SHA-512 or SHA-1, as hex or Base64, and compare it with an expected value. Free.",
+    "category": "Security",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is the difference between HMAC and a hash?",
+        "a": "A hash needs no key, so anyone can create it. An HMAC needs a secret key, so it also proves who made it."
+      },
+      {
+        "q": "Can an HMAC be reversed?",
+        "a": "No. The message and the key cannot be calculated from the signature."
+      },
+      {
+        "q": "Is HMAC with SHA-1 still safe?",
+        "a": "It has no known practical break, but SHA-256 is the better choice for anything new."
+      }
+    ]
+  },
+  {
+    "slug": "keyboard-tester",
+    "name": "Keyboard Tester",
+    "title": "Keyboard Tester - Check Every Key Online",
+    "description": "Press any key to see if it works, spot stuck keys and key rollover, and read its JavaScript key and code values. Free, no install.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Why does my Fn key not show up?",
+        "a": "It is handled inside the keyboard and is not reported to the computer, so no web page can see it."
+      },
+      {
+        "q": "What is key rollover?",
+        "a": "It is the number of keys a keyboard can register at the same time."
+      },
+      {
+        "q": "Does this record what I type?",
+        "a": "No. The keys only light up on the page, and nothing is stored or sent."
+      }
+    ]
   }
 ]

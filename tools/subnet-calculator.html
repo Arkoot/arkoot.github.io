@@ -1,0 +1,68 @@
+<div class="tool">
+  <div class="row"><label for="f-a" style="flex:0 1 230px">IP address with prefix or mask</label><input type="text" id="f-a" value="192.168.1.10/24" autocomplete="off" placeholder="10.0.0.0/8 or 10.0.0.0 255.0.0.0"></div>
+  <div class="row"><label for="f-s" style="flex:0 1 230px">Split into subnets of size / (optional)</label><input type="number" id="f-s" value="" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the subnet calculator</h2>
+<p>Type an IPv4 address with a prefix, such as <code>192.168.1.10/24</code>, or with a mask, such as <code>192.168.1.10 255.255.255.0</code>. You get the network and broadcast addresses, the range you can give to devices and the number of usable addresses. To divide the network, enter a longer prefix and the table lists every subnet.</p>
+<h2>What the prefix means</h2>
+<p>An IPv4 address has 32 bits. The number after the slash says how many of them, from the left, identify the network. The rest identify the device. A /24 leaves 8 bits for devices, which gives 2⁸ = 256 addresses.</p>
+<p>Two of them are special. The first is the network itself and the last is the broadcast address, which reaches every device. That leaves 254 usable addresses.</p>
+<h2>Common sizes</h2>
+<p><table><tr><th>Prefix</th><th>Mask</th><th>Usable hosts</th></tr><tr><td>/16</td><td>255.255.0.0</td><td>65,534</td></tr><tr><td>/24</td><td>255.255.255.0</td><td>254</td></tr><tr><td>/26</td><td>255.255.255.192</td><td>62</td></tr><tr><td>/28</td><td>255.255.255.240</td><td>14</td></tr><tr><td>/30</td><td>255.255.255.252</td><td>2</td></tr></table></p>
+<p>A /31 is a special case for links between two routers and uses both addresses. A /32 is a single address, often seen in firewall rules.</p>
+<h2>Private ranges</h2>
+<p>10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16 are for internal networks and cannot be reached from the internet.</p>
+<h2>Planning tips</h2>
+<ul>
+<li>Leave room to grow. Changing a prefix later is far more work than wasting a few addresses.</li>
+<li>Avoid 192.168.0.0/24 and 192.168.1.0/24 for an office or cloud network, because home routers use them and VPN users will have conflicts.</li>
+<li>Cloud providers keep some addresses for themselves. AWS, for example, reserves five in every subnet.</li>
+</ul>
+<p>A <b>wildcard mask</b> is the mask with its bits reversed, used in Cisco access lists.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+function ipS(n){return[n>>>24,n>>>16&255,n>>>8&255,n&255].join('.');}
+function ipN(s){var m=/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(s);if(!m||m.slice(1).some(function(x){return+x>255||(x.length>1&&x[0]==='0');}))return null;return((+m[1]<<24)|(+m[2]<<16)|(+m[3]<<8)|+m[4])>>>0;}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"a","l":"IP address with prefix or mask","t":"t"},{"id":"s","l":"Split into subnets of size / (optional)","t":"n","opt":true,"int":true,"min":1,"max":32}], function(v){var t=v.a.trim();if(!t)return{hint:'Enter an address such as 192.168.1.10/24.'};var m=/^([\d.]+)(?:\s*\/\s*|\s+)([\d.]+)$/.exec(t),ip=ipN(m?m[1]:t),p;if(ip===null)return{err:'That is not a valid IPv4 address. Each of the four numbers must be from 0 to 255, without leading zeros.'};if(!m)return{hint:'Add a prefix length, such as /24.'};if(/\./.test(m[2])){var k=ipN(m[2]);if(k===null)return{err:'That is not a valid subnet mask.'};p=k?32-Math.round(Math.log2((~k>>>0)+1)):0;if((p?(0xFFFFFFFF<<(32-p))>>>0:0)!==k)return{err:'That mask is not valid, because its 1 bits are not all on the left.'};}else p=+m[2];if(p>32||p%1)return{err:'The prefix must be from 0 to 32.'};var mask=p?(0xFFFFFFFF<<(32-p))>>>0:0,net=(ip&mask)>>>0,bc=(net|~mask)>>>0,tot=Math.pow(2,32-p),us=p>=31?tot:tot-2,In=function(a,b){return(ip&((0xFFFFFFFF<<(32-b))>>>0))>>>0===ipN(a);},ty=In('10.0.0.0',8)||In('172.16.0.0',12)||In('192.168.0.0',16)?'Private':In('127.0.0.0',8)?'Loopback':In('169.254.0.0',16)?'Link-local':In('100.64.0.0',10)?'Shared (carrier NAT)':In('224.0.0.0',4)?'Multicast':In('240.0.0.0',4)?'Reserved':In('192.0.2.0',24)||In('198.51.100.0',24)||In('203.0.113.0',24)?'Documentation':In('0.0.0.0',8)?'This network':'Public',tb=null,nt='';if(v.s!==null){if(v.s<p)return{err:'The new prefix must be /'+p+' or longer.'};var c=Math.pow(2,v.s-p),z=Math.pow(2,32-v.s);tb=[['Subnet','Usable hosts','Broadcast']];for(var i=0;i<Math.min(c,256);i++){var q=net+i*z;tb.push([ipS(q)+'/'+v.s,v.s>=31?ipS(q)+' – '+ipS(q+z-1):ipS(q+1)+' – '+ipS(q+z-2),v.s>=31?'none':ipS(q+z-1)]);}nt=N(c,0)+' subnets'+(c>256?', showing the first 256':'')+'.';}return{stats:[['Network',ipS(net)+'/'+p],['Broadcast',p>=31?'none':ipS(bc)],['First host',ipS(p>=31?net:net+1)],['Last host',ipS(p>=31?bc:bc-1)],['Usable hosts',N(us,0)],['Subnet mask',ipS(mask)],['Wildcard mask',ipS(~mask>>>0)],['Type',ty]],table:tb,note:nt};}, {});
+})();
+</script>

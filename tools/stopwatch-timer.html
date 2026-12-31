@@ -1,0 +1,40 @@
+<div class="tool">
+  <div class="row"><button type="button" id="ms" aria-pressed="true">Stopwatch</button><button type="button" id="mt" aria-pressed="false">Countdown timer</button></div>
+<div id="set" hidden><div class="row"><label for="h">Hours</label><input type="number" id="h" value="0" min="0" max="99" style="width:80px"><label for="m">Minutes</label><input type="number" id="m" value="5" min="0" max="999" style="width:80px"><label for="s">Seconds</label><input type="number" id="s" value="0" min="0" max="59" style="width:80px"></div>
+<div class="row" id="pre"><button type="button" data-m="1">1 min</button><button type="button" data-m="5">5 min</button><button type="button" data-m="10">10 min</button><button type="button" data-m="25">25 min</button><button type="button" data-m="60">1 hour</button></div>
+<div class="row"><label><input type="checkbox" id="snd" checked> Play a sound at the end</label></div></div>
+<div id="disp" role="timer" style="font:700 clamp(40px,12vw,84px)/1.2 ui-monospace,Consolas,monospace;text-align:center;padding:18px 0;font-variant-numeric:tabular-nums">00:00.00</div>
+<div class="row" style="justify-content:center"><button type="button" class="primary" id="go">Start</button><button type="button" id="lap">Lap</button><button type="button" id="rst">Reset</button></div>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+<div id="laps" style="overflow-x:auto"></div>
+</div>
+
+<section class="content">
+<h2>How to use the stopwatch</h2>
+<p>Press Start to begin and Pause to stop for a moment. Lap records the time without stopping the clock. The table shows how long each lap took and the total up to that point, with the newest at the top. Reset clears everything.</p>
+<h2>How to use the countdown timer</h2>
+<p>Switch to Countdown timer, enter hours, minutes and seconds or press one of the ready-made buttons, and press Start. The time left also appears in the browser tab, so you can see it while you work in another window. A series of beeps plays at the end if the sound box is ticked.</p>
+<h2>Accurate in the background</h2>
+<p>Browsers slow down pages that are not in front, which makes simple online timers run late. This one compares the start time with your device's clock each time it updates, so the elapsed time stays right even after an hour in a background tab. The alarm may still sound up to a second or so late, or later on a phone that has put the browser to sleep.</p>
+<h2>Things to know</h2>
+<ul>
+<li>Keep the page open. Closing or reloading the tab ends the timer.</li>
+<li>On a phone, a locked screen can pause the browser. For something important, such as medicine or an oven, use the phone's own clock app.</li>
+<li>Check that your volume is up and that the tab is not muted.</li>
+<li>If your computer goes to sleep, no sound can play until it wakes.</li>
+</ul>
+<h2>Ideas</h2>
+<ul>
+<li><b>Focused work:</b> 25 minutes on a task, then a 5-minute break. This is known as the Pomodoro technique.</li>
+<li><b>Cooking:</b> pasta, tea or boiled eggs.</li>
+<li><b>Exercise:</b> laps for each round, or a countdown for rest.</li>
+<li><b>Presentations:</b> practice against a countdown to stay inside your slot.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+function fmt(ms,cs){ms=Math.max(0,ms);var t=cs?Math.floor(ms/10):Math.ceil(ms/1000)*100,s=Math.floor(t/100),h=Math.floor(s/3600),p=function(n){return String(n).padStart(2,'0');};return(h?h+':':'')+p(Math.floor(s%3600/60))+':'+p(s%60)+(cs?'.'+p(t%100):'');}
+(function(){var $=function(i){return document.getElementById(i);},title=document.title,mode='s',on=false,base=0,t0=0,laps=[],iv=null,ctx=null;function total(){return((+$('h').value||0)*3600+(+$('m').value||0)*60+(+$('s').value||0))*1000;}function el(){return base+(on?Date.now()-t0:0);}function paint(){var e=el(),x=mode==='s'?fmt(e,true):fmt(total()-e,false);$('disp').textContent=x;if(on)document.title=(mode==='s'?fmt(e,true).slice(0,-3):x)+' - '+title;if(mode==='t'&&on&&e>=total())finish();}function btn(){$('go').textContent=on?'Pause':base?'Resume':'Start';$('lap').hidden=mode!=='s';$('lap').disabled=!on;['h','m','s'].forEach(function(i){$(i).disabled=mode==='t'&&(on||base>0);});$('ms').setAttribute('aria-pressed',mode==='s');$('mt').setAttribute('aria-pressed',mode==='t');$('ms').className=mode==='s'?'primary':'';$('mt').className=mode==='t'?'primary':'';$('set').hidden=mode!=='t';}function pause(){base=el();on=false;clearInterval(iv);document.title=title;btn();paint();}function reset(){on=false;base=0;clearInterval(iv);laps=[];$('laps').textContent='';document.title=title;$('status').textContent='';$('status').className='status';btn();paint();}function beep(){if(!ctx||!$('snd').checked)return;for(var i=0;i<6;i++){var o=ctx.createOscillator(),g=ctx.createGain(),a=ctx.currentTime+i*0.5;o.frequency.value=880;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0.3,a);g.gain.exponentialRampToValueAtTime(0.001,a+0.35);o.start(a);o.stop(a+0.36);}}function finish(){on=false;base=0;clearInterval(iv);btn();$('disp').textContent='00:00';document.title='Time is up! - '+title;$('status').textContent='Time is up!';$('status').className='status ok';beep();}$('go').onclick=function(){if(on)return pause();if(mode==='t'){var T=total();if(!(T>0)){$('status').textContent='Set a time first.';$('status').className='status err';return;}var A=window.AudioContext||window.webkitAudioContext;if(A&&!ctx)ctx=new A();if(ctx&&ctx.resume)ctx.resume();}$('status').textContent='';$('status').className='status';t0=Date.now();on=true;iv=setInterval(paint,mode==='s'?31:200);btn();paint();};$('rst').onclick=reset;$('lap').onclick=function(){laps.push(el());var tb=document.createElement('table');tb.style.width='100%';for(var i=laps.length-1;i>=-1;i--){var r=document.createElement('tr');(i<laps.length&&i>=0?[i+1,fmt(laps[i]-(i?laps[i-1]:0),true),fmt(laps[i],true)]:[]).forEach(function(c){var d=document.createElement('td');d.textContent=c;r.appendChild(d);});if(r.firstChild)tb.appendChild(r);}var h=document.createElement('tr');['Lap','Lap time','Total'].forEach(function(c){var d=document.createElement('th');d.textContent=c;d.style.textAlign='left';h.appendChild(d);});tb.insertBefore(h,tb.firstChild);$('laps').textContent='';$('laps').appendChild(tb);};function sw(m){mode=m;reset();}$('ms').onclick=function(){sw('s');};$('mt').onclick=function(){sw('t');};['h','m','s'].forEach(function(i){$(i).oninput=paint;});$('pre').onclick=function(e){var m=e.target.getAttribute('data-m');if(!m)return;reset();$('h').value=Math.floor(m/60);$('m').value=m%60;$('s').value=0;paint();};document.addEventListener('visibilitychange',paint);reset();})();
+})();
+</script>

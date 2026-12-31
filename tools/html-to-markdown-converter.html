@@ -1,0 +1,44 @@
+<div class="tool">
+  <label for="a">HTML code (or paste formatted text from a web page)</label><textarea id="a" rows="9" spellcheck="false" style="min-height:190px;height:190px">&lt;h1&gt;Hello&lt;/h1&gt;
+&lt;p&gt;This is &lt;strong&gt;bold&lt;/strong&gt; and a &lt;a href="https://example.com"&gt;link&lt;/a&gt;.&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;One&lt;/li&gt;&lt;li&gt;Two&lt;ol&gt;&lt;li&gt;Inner&lt;/li&gt;&lt;/ol&gt;&lt;/li&gt;&lt;/ul&gt;</textarea>
+<div class="row"><label><input type="checkbox" id="im" checked> Keep images</label><label><input type="checkbox" id="lk" checked> Keep links</label></div>
+<label for="out">Markdown</label><textarea id="out" rows="9" readonly style="min-height:190px;height:190px"></textarea>
+<div class="row"><button type="button" class="primary" id="copy">Copy</button></div><div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to convert HTML to Markdown</h2>
+<p>Paste HTML code on the left and the Markdown appears below. You can also copy a piece of a web page, an email or a Google Doc and paste it directly. The tool reads the formatting behind the text and turns it into Markdown, so you do not need to look at the source.</p>
+<h2>What is converted</h2>
+<ul>
+<li>Headings, paragraphs and line breaks</li>
+<li>Bold, italic and strikethrough</li>
+<li>Links and images, which you can switch off</li>
+<li>Bulleted, numbered, nested and task lists</li>
+<li>Tables, with a header row</li>
+<li>Quotes, horizontal lines, inline code and code blocks with their language</li>
+</ul>
+<p>Scripts, styles, buttons and forms are left out. Tags with no Markdown version, such as span, are removed and their text is kept. Characters that have a meaning in Markdown, such as * and _, are escaped, so they appear as plain text.</p>
+<h2>Why use Markdown?</h2>
+<p>It is plain text that stays readable without any program. It works well with Git, moves easily between GitHub, Notion, Obsidian and static site builders, and takes far less space than HTML. That also makes it a good way to pass a web page to an AI assistant, because fewer tokens are spent on tags.</p>
+<h2>What gets lost</h2>
+<p>Markdown is simpler than HTML. Colors, fonts, column widths, merged table cells and page layout have no equivalent. A page built with tables for its layout will look odd. In that case copy only the part you need and not the whole page.</p>
+<h2>After converting</h2>
+<ul>
+<li>Links that start with a slash are relative and will not work on another site. Add the domain in front.</li>
+<li>Images are linked and not copied. If the original site removes one, it disappears from your document too.</li>
+<li>Respect copyright when you reuse someone else's text.</li>
+</ul>
+<p>The conversion runs in your browser, and the code you paste is never executed or uploaded.</p>
+</section>
+
+<script>
+(function () {
+function $(i){return document.getElementById(i);}
+function say(m,k){$('status').textContent=m||'';$('status').className='status'+(k?' '+k:'');}
+function copyText(t){navigator.clipboard.writeText(t).then(function(){say('Copied.','ok');},function(){say('Copying was blocked. Select the text and press Ctrl+C.','err');});}
+function md(root,o){function esc(s){return s.replace(/([\\`*_\[\]])/g,'\\$1').replace(/<(?=[a-z\/!])/gi,'\\<');}function wrap(s,m){var a=/^(\s*)([\s\S]*?)(\s*)$/.exec(s);return a[2]?a[1]+m+a[2]+m+a[3]:s;}function inl(n){var s='';n.childNodes.forEach(function(c){s+=node(c);});return s;}function url(u){u=(u||'').trim();return/[\s()]/.test(u)?'<'+u.replace(/[<>\n]/g,'')+'>':u;}function fence(t){var m=(t.match(/`+/g)||['']).reduce(function(a,b){return Math.max(a,b.length);},0);return'`'.repeat(Math.max(3,m+1));}function blk(s){s=s.trim();return s?'\n\n'+s+'\n\n':'';}function one(s){return s.replace(/\s*\n\s*/g,' ').trim();}function list(n){var k=+(n.getAttribute('start')||1),O=n.nodeName==='OL',r=[];Array.from(n.children).forEach(function(c){if(c.nodeName!=='LI'){var x=node(c).trim();if(x&&r.length)r[r.length-1]+='\n'+x.replace(/^(?=.)/gm,'  ');return;}var p=O?k++ +'. ':'- ',t=tidy(inl(c)).replace(/\n\n(?=\s*(?:[-*]|\d+\.) )/g,'\n'),b=c.querySelector(':scope > input[type=checkbox]');if(b)t=(b.hasAttribute('checked')?'[x] ':'[ ] ')+t;r.push(p+t.replace(/\n(?=.)/g,'\n'+' '.repeat(p.length)));});return r.join('\n');}function table(n){var R=Array.from(n.querySelectorAll('tr')).filter(function(r){return r.closest('table')===n;}).map(function(r){return Array.from(r.children).map(function(c){return one(inl(c)).replace(/\|/g,'\\|');});}).filter(function(r){return r.length;});if(!R.length)return'';var w=Math.max.apply(null,R.map(function(r){return r.length;})),F=function(r){while(r.length<w)r.push('');return'| '+r.join(' | ')+' |';};if(!n.querySelector('th'))R.unshift([]);return[F(R[0]),'|'+' --- |'.repeat(w)].concat(R.slice(1).map(F)).join('\n');}function node(n){if(n.nodeType===3)return esc(n.nodeValue.replace(/[ \t\r\n]+/g,' '));if(n.nodeType!==1)return'';var t=n.nodeName.toUpperCase(),m;switch(t){case'SCRIPT':case'STYLE':case'NOSCRIPT':case'TEMPLATE':case'HEAD':case'SVG':case'IFRAME':case'BUTTON':case'INPUT':return'';case'BR':return'  \n';case'HR':return'\n\n---\n\n';case'STRONG':case'B':if(/font-weight:\s*(normal|400)/.test(n.getAttribute('style')||''))return inl(n);return wrap(inl(n),'**');case'EM':case'I':return wrap(inl(n),'*');case'DEL':case'S':case'STRIKE':return wrap(inl(n),'~~');case'CODE':case'KBD':case'SAMP':m=n.textContent.replace(/\s+/g,' ');if(!m.trim())return'';var f=/`/.test(m)?'``':'`';return f+(f==='``'?' '+m+' ':m)+f;case'PRE':m=n.textContent.replace(/^\n|\s+$/g,'');var L=/lang(?:uage)?-([\w+#-]+)/.exec((n.className||'')+' '+((n.querySelector('code')||{}).className||'')),q=fence(m);return'\n\n'+q+(L?L[1]:'')+'\n'+m.replace(/\n/g,'\u0001').replace(/ /g,'\u0002')+'\n'+q+'\n\n';case'A':var h=n.getAttribute('href'),x=inl(n);if(!o.links||!h||/^\s*javascript:/i.test(h))return x;if(!x.trim())return'';return'['+one(x)+']('+url(h)+')';case'IMG':return o.images&&n.getAttribute('src')?'!['+esc(one(n.getAttribute('alt')||''))+']('+url(n.getAttribute('src'))+')':'';case'UL':case'OL':return blk(list(n));case'TABLE':return blk(table(n));case'BLOCKQUOTE':return blk(tidy(inl(n)).replace(/^/gm,'> ').replace(/^> $/gm,'>'));case'H1':case'H2':case'H3':case'H4':case'H5':case'H6':m=one(inl(n));return m?blk('#'.repeat(+t[1])+' '+m):'';case'P':case'DIV':case'SECTION':case'ARTICLE':case'MAIN':case'HEADER':case'FOOTER':case'NAV':case'ASIDE':case'FIGURE':case'FIGCAPTION':case'ADDRESS':case'DL':case'DT':case'DD':case'FORM':case'DETAILS':case'SUMMARY':return blk(inl(n));default:return inl(n);}}function tidy(s){return s.replace(/[ \t]+\n/g,function(m){return m==='  \n'?m:'\n';}).replace(/\n[ \t]+(?=\S)/g,function(m){return/\n {2,}/.test(m)?m:'\n';}).replace(/\n{3,}/g,'\n\n').replace(/^\n+|\s+$/g,'').replace(/^ +/,'');}return tidy(inl(root)).replace(/ {2}\n(?=\n|$)/g,'\n').replace(/\u0001/g,'\n').replace(/\u0002/g,' ')+'\n';}
+(function(){function run(){var h=$('a').value;if(!h.trim()){$('out').value='';say('Paste some HTML.');return;}var d=new DOMParser().parseFromString(h,'text/html');$('out').value=md(d.body,{links:$('lk').checked,images:$('im').checked});say(/<[a-z][\s\S]*>/i.test(h)?'':'No HTML tags were found, so the text was only tidied.');}$('a').oninput=run;$('im').onchange=$('lk').onchange=run;$('a').addEventListener('paste',function(e){var c=e.clipboardData;if(!c)return;var h=c.getData('text/html'),t=c.getData('text/plain');if(!h||/^\s*</.test(t))return;e.preventDefault();var m=/<!--StartFragment-->([\s\S]*?)<!--EndFragment-->/.exec(h);this.value=(m?m[1]:h).trim();run();say('The formatted text was pasted as HTML.','ok');});$('copy').onclick=function(){copyText($('out').value);};run();})();
+})();
+</script>

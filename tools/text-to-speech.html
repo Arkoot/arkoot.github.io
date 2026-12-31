@@ -1,0 +1,40 @@
+<div class="tool">
+  <label for="a">Text to read</label><textarea id="a" rows="6" style="min-height:160px;height:160px">Hello! This page can read any text aloud. Paste an article, a letter or your own writing, and press Play to listen.</textarea>
+<div class="row"><label for="v">Voice</label><select id="v" style="max-width:100%"></select></div>
+<div class="row"><label for="r">Speed</label><input type="range" id="r" min="0.5" max="2" step="0.1" value="1"><span id="rv">1×</span><label for="p">Pitch</label><input type="range" id="p" min="0.5" max="1.5" step="0.1" value="1"><span id="pv2">1</span></div>
+<div class="row"><button type="button" class="primary" id="go">Play</button><button type="button" id="pa" disabled>Pause</button><button type="button" id="st" disabled>Stop</button></div>
+<div class="status" id="status" role="status" aria-live="polite"></div><p id="now" style="font-size:20px;min-height:32px"></p>
+</div>
+
+<section class="content">
+<h2>How to have text read aloud</h2>
+<p>Paste or type your text, choose a voice and press Play. The part being read is shown in large letters below the buttons. You can pause, stop, or change the speed and voice while it is reading. The current sentence then starts again with the new setting.</p>
+<h2>Where the voices come from</h2>
+<p>The voices belong to your device and browser, not to this site. That is why the list on a phone is different from the one on a laptop. Edge and Chrome on a computer usually offer the widest choice. To add more languages, look in the speech or accessibility settings of Windows, macOS, Android or iOS.</p>
+<p>Choose a voice in the same language as your text. An English voice reading Hindi or French will sound wrong or skip words.</p>
+<h2>What it is good for</h2>
+<ul>
+<li><b>Checking your own writing.</b> Missing words and clumsy sentences are easy to hear, even when your eyes slide over them.</li>
+<li><b>Reading support</b> for people with dyslexia, tired eyes or low vision.</li>
+<li><b>Learning a language.</b> Slow the speed to 0.7 and repeat each sentence out loud.</li>
+<li><b>Listening to a long text</b> while you do something else.</li>
+</ul>
+<h2>Tips</h2>
+<ul>
+<li>Punctuation controls the rhythm. Add commas where you want a short pause.</li>
+<li>Abbreviations may be read letter by letter, so write them out in full.</li>
+<li>Around 150 to 160 words a minute is a normal speaking speed. Many regular listeners use 1.5× or more.</li>
+<li>Some phones stop reading when the screen is locked.</li>
+</ul>
+<h2>Limits and privacy</h2>
+<p>The audio cannot be saved as a file, because browsers do not give web pages access to it. This site does not receive your text. Voices marked "online" are different: your browser may send the text to its maker, such as Google or Microsoft, to create the sound. For private documents, choose a voice without that label.</p>
+</section>
+
+<script>
+(function () {
+function $(i){return document.getElementById(i);}
+function say(m,k){$('status').textContent=m||'';$('status').className='status'+(k?' '+k:'');}
+function split(t){var o=[];t.split(/\n+/).forEach(function(l){(l.match(/[^.!?।。！？]+[.!?।。！？]*["'”’)\]]*\s*/g)||(l.trim()?[l]:[])).forEach(function(s){s=s.trim();while(s.length>200){var k=s.lastIndexOf(' ',200);if(k<60)k=200;o.push(s.slice(0,k).trim());s=s.slice(k).trim();}if(!s)return;var p=o[o.length-1];if(p&&/^[\d]/.test(s)&&/\d\.$/.test(p)&&p.length+s.length<200)o[o.length-1]=p+s;else o.push(s);});});return o;}
+(function(){var S=window.speechSynthesis,q=[],i=0,on=false,id=0,V=[];if(!S||!window.SpeechSynthesisUtterance){say('This browser cannot read text aloud. Try a current version of Chrome, Edge, Safari or Firefox.','err');$('go').disabled=true;return;}function voices(){var k=$('v').value,l=(navigator.language||'en').slice(0,2);V=S.getVoices().slice().sort(function(a,b){return(b.lang.slice(0,2)===l)-(a.lang.slice(0,2)===l)||a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name);});$('v').textContent='';V.forEach(function(x,n){var o=document.createElement('option');o.value=n;o.textContent=x.name+' ('+x.lang+')'+(x.localService?'':' - online');$('v').appendChild(o);});if(!V.length){var o=document.createElement('option');o.value='';o.textContent='Default voice';$('v').appendChild(o);}else if(k&&V[k])$('v').value=k;}function ui(){$('go').textContent=on?'Restart':'Play';$('pa').disabled=$('st').disabled=!on;$('pa').textContent=S.paused&&on?'Resume':'Pause';}function next(){if(!on)return;if(i>=q.length){on=false;$('now').textContent='';say('Finished.','ok');ui();return;}var my=id,u=new SpeechSynthesisUtterance(q[i]),x=V[$('v').value];if(x){u.voice=x;u.lang=x.lang;}u.rate=+$('r').value;u.pitch=+$('p').value;u.onend=function(){if(my!==id)return;i++;next();};u.onerror=function(e){if(my!==id||e.error==='interrupted'||e.error==='canceled')return;on=false;say('The voice stopped with an error. Try another voice.','err');ui();};$('now').textContent=q[i];say('Reading part '+(i+1)+' of '+q.length+'.');S.speak(u);}function stop(){id++;on=false;S.cancel();S.resume();$('now').textContent='';ui();}$('go').onclick=function(){stop();q=split($('a').value);if(!q.length){say('Type or paste some text first.','err');return;}i=0;on=true;ui();setTimeout(next,60);};$('pa').onclick=function(){if(S.paused){S.resume();$('pa').textContent='Pause';}else{S.pause();$('pa').textContent='Resume';}};$('st').onclick=function(){stop();say('Stopped.');};function live(){$('rv').textContent=$('r').value+'×';$('pv2').textContent=$('p').value;}function redo(){live();if(on&&!S.paused){id++;S.cancel();setTimeout(next,60);}}$('r').oninput=$('p').oninput=live;$('r').onchange=$('p').onchange=$('v').onchange=redo;window.addEventListener('pagehide',function(){S.cancel();});voices();if(S.addEventListener)S.addEventListener('voiceschanged',voices);else S.onvoiceschanged=voices;ui();})();
+})();
+</script>

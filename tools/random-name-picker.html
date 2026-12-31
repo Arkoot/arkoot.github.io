@@ -1,0 +1,45 @@
+<div class="tool">
+  <label for="a">Names, one per line</label><textarea id="a" rows="7" style="min-height:170px;height:170px" spellcheck="false">Anna
+Ben
+Chloe
+David
+Ella
+Farid</textarea>
+<div class="row"><label for="n">Winners per draw</label><input type="number" id="n" value="1" min="1" step="1"></div>
+<div class="row"><label><input type="checkbox" id="rm" checked> Remove winners from the list after each draw</label></div>
+<div class="row"><label><input type="checkbox" id="dup"> Count repeated names only once</label></div>
+<div class="row"><button type="button" class="primary" id="go">Pick a name</button><button type="button" id="reset">Clear history</button></div>
+<div id="win" aria-live="assertive" style="font-size:32px;font-weight:700;text-align:center;padding:24px 8px;overflow-wrap:anywhere;min-height:48px"></div>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+<div id="hist"></div>
+</div>
+
+<section class="content">
+<h2>How to pick a random name</h2>
+<p>Paste your names with one on each line, choose how many winners you want and press the button. The names flicker for a moment and then the result stays on screen. Every draw is added to a history below, so you can show the order in which people were chosen.</p>
+<p>With <b>Remove winners</b> ticked, each name leaves the list once it has been drawn. This is right for first, second and third prizes, or for giving every student a turn. Untick it if someone can be chosen again.</p>
+<h2>Is the draw fair?</h2>
+<p>Each line has exactly the same chance. The winner is chosen first with your browser's secure random numbers, and the flickering is only for show. If a name is on the list three times, it has three chances. That is useful when people have more than one entry. If the copies are a mistake, tick the box to count repeated names once.</p>
+<h2>Running a giveaway</h2>
+<ul>
+<li>Close the entries, then copy the list and keep a dated copy.</li>
+<li>Decide on the number of winners, and on reserves in case someone does not reply.</li>
+<li>Record your screen during the draw, so that people can see it was done once.</li>
+<li>Check the rules of the platform and the law where you live. Some prize draws need published terms or a permit.</li>
+<li>Do not show full names or email addresses in public without permission.</li>
+</ul>
+<h2>In the classroom</h2>
+<p>A random picker spreads questions evenly and avoids always asking the same hands. Leave the removal option on and everyone is asked once before anyone is asked twice.</p>
+<h2>Privacy</h2>
+<p>The names stay in this page. They are not uploaded or saved, and they disappear when you close the tab, so keep your own copy of the list.</p>
+</section>
+
+<script>
+(function () {
+function R(n){var lim=Math.floor(4294967296/n)*n,a=new Uint32Array(1);do{crypto.getRandomValues(a);}while(a[0]>=lim);return a[0]%n;}
+function parse(t,d){var L=t.split('\n').map(function(s){return s.trim();}).filter(Boolean);if(d){var S={};L=L.filter(function(s){var k=' '+s.toLowerCase();if(S[k])return false;S[k]=1;return true;});}return L;}
+function draw(L,n){var a=L.slice(),w=[];while(w.length<n&&a.length)w.push(a.splice(R(a.length),1)[0]);return w;}
+function without(t,w){var L=t.split('\n');w.forEach(function(x){var i=L.findIndex(function(s){return s.trim()===x;});if(i>=0)L.splice(i,1);});return L.join('\n');}
+(function(){var $=function(i){return document.getElementById(i);},k=0,tm=null;function count(){var L=parse($('a').value,$('dup').checked);$('status').className='status';$('status').textContent=L.length+(L.length===1?' name':' names')+' in the list.';return L;}$('a').oninput=$('dup').onchange=count;$('go').onclick=function(){var L=count(),n=Math.floor(+$('n').value);clearInterval(tm);if(!L.length){$('win').textContent='';$('status').textContent='Add at least one name.';$('status').className='status err';return;}if(!(n>=1&&n<=L.length)){$('status').textContent='Choose between 1 and '+L.length+' winners.';$('status').className='status err';return;}var w=draw(L,n),t=0,still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;$('go').disabled=true;function fin(){clearInterval(tm);$('win').textContent=w.join(', ');$('go').disabled=false;var p=document.createElement('p');p.textContent='Draw '+(++k)+': '+w.join(', ');$('hist').insertBefore(p,$('hist').firstChild);if($('rm').checked)$('a').value=without($('a').value,w);count();}if(still)return fin();tm=setInterval(function(){if(++t>12)return fin();$('win').textContent=L[R(L.length)];},70);};$('reset').onclick=function(){$('hist').textContent='';$('win').textContent='';k=0;};count();})();
+})();
+</script>

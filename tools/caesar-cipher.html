@@ -1,0 +1,71 @@
+<div class="tool">
+  <label for="f-a">Your text</label>
+  <textarea id="f-a" rows="5" style="min-height:120px;height:120px" spellcheck="false">Hello, World!</textarea>
+  <div class="row"><label for="f-m" style="flex:0 1 230px">What to do</label><select id="f-m"><option value="e" selected>Encode</option><option value="d">Decode</option><option value="b">Show every shift (crack)</option></select></div>
+  <div class="row"><label for="f-s" style="flex:0 1 230px">Shift</label><input type="number" id="f-s" value="3" step="any"></div>
+  <div class="row"><label><input type="checkbox" id="f-n"> Shift digits too (0 to 9)</label></div>
+  <div class="stats" id="stats"></div>
+  <label for="out">Result</label>
+  <textarea id="out" readonly rows="5" style="min-height:120px;height:120px"></textarea>
+  <div class="row"><button type="button" id="copy">Copy</button></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>What a Caesar cipher is</h2>
+<p>A Caesar cipher replaces each letter with one a fixed number of places further along the alphabet. With a shift of 3, A becomes D, B becomes E, and at the end X wraps around to A. "Hello, World!" turns into "Khoor, Zruog!". It is named after Julius Caesar, who is said to have used a shift of three in his letters.</p>
+<p>To read a message, choose Decode and enter the same shift. Capitals stay capitals, and spaces and punctuation do not change.</p>
+<h2>ROT13</h2>
+<p>ROT13 is a Caesar cipher with a shift of 13. The alphabet has 26 letters, so using it twice brings back the original, and one setting both encodes and decodes. It is used online to hide spoilers and puzzle answers.</p>
+<h2>Cracking a message without the key</h2>
+<p>There are only 25 possible shifts, so you can simply try them all. Choose <b>Show every shift</b> and look for the line that makes sense. The tool also compares each version with normal English letter frequencies and suggests the most likely one. That works well for a sentence or more, and less well for a single word.</p>
+<h2>Is it secure?</h2>
+<p>No. It can be broken by hand in minutes and by a computer instantly. Treat it as a puzzle, a classroom example or a way to hide a spoiler. For anything private, use real encryption such as AES.</p>
+<h2>Ideas for the classroom</h2>
+<ul>
+<li>Make two paper alphabet rings and turn one to set the shift.</li>
+<li>Send a coded message and race to crack it.</li>
+<li>Count the letters in a long coded text and find E, normally the most common letter in English. The distance from E to that letter is the shift.</li>
+</ul>
+<p>Letters outside A to Z, such as é or ß, are left unchanged.</p>
+</section>
+
+<script>
+(function () {
+function rot(t,k,dg){return t.replace(/[a-z]/gi,function(c){var b=c<='Z'?65:97;return String.fromCharCode((c.charCodeAt(0)-b+k+26)%26+b);}).replace(dg?/\d/g:/(?!)/g,function(c){return String((+c+k%10+10)%10);});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"a","l":"Your text","t":"a"},{"id":"m","l":"What to do","t":"s"},{"id":"s","l":"Shift","t":"n","int":true,"min":0,"max":25},{"id":"n","l":"Shift digits too (0 to 9)","t":"c"}], function(v){if(!v.a)return{hint:'Type or paste some text.'};if(v.m!=='b')return{out:rot(v.a,v.m==='e'?v.s:-v.s,v.n),note:v.s===13?'A shift of 13 is ROT13. Encoding and decoding are the same.':''};var F=[8.2,1.5,2.8,4.3,12.7,2.2,2,6.1,7,0.15,0.77,4,2.4,6.7,7.5,1.9,0.095,6,6.3,9.1,2.8,0.98,2.4,0.15,2,0.074],best=null,t=[['Shift','Decoded text']];for(var k=0;k<26;k++){var o=rot(v.a,-k,v.n),c=Array(26).fill(0),n=0;o.toLowerCase().replace(/[a-z]/g,function(x){c[x.charCodeAt(0)-97]++;n++;});var q=0;for(var i=0;i<26&&n;i++)q+=Math.pow(c[i]-n*F[i]/100,2)/(n*F[i]/100);if(n&&(!best||q<best[0]))best=[q,k,o];t.push([String(k),o.slice(0,120)]);}return{table:t,out:best?best[2]:'',note:best?'Best guess for English text: shift '+best[1]+'. Short messages can fool the guess, so check the list.':'There are no letters to decode.'};}, {});
+})();
+</script>

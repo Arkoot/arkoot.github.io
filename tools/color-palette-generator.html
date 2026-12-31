@@ -1,0 +1,76 @@
+<div class="tool">
+  <div class="row"><label for="f-c" style="flex:0 1 230px">Base color</label><input type="color" id="f-c" value="#3b82f6" autocomplete="off"></div>
+  <div class="row"><label for="f-m" style="flex:0 1 230px">Palette type</label><select id="f-m"><option value="ana" selected>Analogous</option><option value="comp">Complementary</option><option value="split">Split complementary</option><option value="tri">Triadic</option><option value="tet">Tetradic (square)</option><option value="sh">Shades and tints</option><option value="mono">Muted to vivid</option></select></div>
+  <div class="stats" id="stats"></div>
+  <div id="sw" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0"></div>
+  <label for="out">CSS variables</label>
+  <textarea id="out" readonly rows="5" style="min-height:150px;height:150px"></textarea>
+  <div class="row"><button type="button" id="copy">Copy</button></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to build a palette</h2>
+<p>Pick one base color, such as your brand color, and choose a type. The swatches, hex codes and HSL values update at once, and the box at the bottom has CSS variables ready to paste. The last column says whether black or white text is easier to read on each color.</p>
+<h2>Which type should you choose?</h2>
+<ul>
+<li><b>Analogous:</b> neighbors on the color wheel. Calm and easy to use.</li>
+<li><b>Complementary:</b> opposites. Strong contrast, good for one button that must stand out.</li>
+<li><b>Split complementary:</b> the two neighbors of the opposite color. Lively but less harsh.</li>
+<li><b>Triadic:</b> three evenly spaced hues. Playful, so let one lead.</li>
+<li><b>Tetradic:</b> four evenly spaced hues. Rich, but the hardest to balance.</li>
+<li><b>Shades and tints:</b> one hue from light to dark. Every website needs this for backgrounds, borders and hover states.</li>
+<li><b>Muted to vivid:</b> one hue with different strength.</li>
+</ul>
+<h2>Using it in a real design</h2>
+<p>A common starting point is the 60-30-10 rule: 60% of a neutral or main color, 30% of a second and 10% of an accent. Most of a good interface is neutral, and the colors from here are for the parts that need attention.</p>
+<h2>Things to watch</h2>
+<ul>
+<li>Two colors can look good together and still be unreadable as text and background. Check the contrast ratio first.</li>
+<li>About 1 in 12 men has some form of color blindness. Do not rely on red and green alone to show a meaning. Add a label or an icon.</li>
+<li>Equal steps in HSL do not look equal to the eye. Yellow looks brighter than blue at the same lightness, so adjust a shade by hand if it feels wrong.</li>
+<li>Colors look different on phones, monitors and paper. Test before you print.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+function hsl(h){var r=parseInt(h.substr(1,2),16)/255,g=parseInt(h.substr(3,2),16)/255,b=parseInt(h.substr(5,2),16)/255,M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2,d=M-m,H=0;if(d)H=M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4;return[H*60,d?d/(1-Math.abs(2*l-1)):0,l];}
+function hex(H,S,L){H=((H%360)+360)%360;var a=S*Math.min(L,1-L);return'#'+[0,8,4].map(function(n){var k=(n+H/30)%12;return Math.round(255*(L-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');}).join('');}
+function dark(h){var a=[1,3,5].map(function(i){var c=parseInt(h.substr(i,2),16)/255;return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);});return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2]>0.179?'#000000':'#ffffff';}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"c","l":"Base color","t":"col"},{"id":"m","l":"Palette type","t":"s"}], function(v){var q=hsl(v.c),H=q[0],S=q[1],L=q[2],o,T=function(d){return hex(H+d,S,L);};if(v.m==='ana')o=[-60,-30,0,30,60].map(T);else if(v.m==='comp')o=[v.c,hex(H,S,Math.min(0.92,L+0.25)),T(180),hex(H+180,S,Math.min(0.92,L+0.25))];else if(v.m==='split')o=[0,150,210].map(T);else if(v.m==='tri')o=[0,120,240].map(T);else if(v.m==='tet')o=[0,90,180,270].map(T);else if(v.m==='sh')o=[0.95,0.85,0.75,0.65,0.55,0.45,0.35,0.25,0.15].map(function(l){return hex(H,S,l);});else o=[0.1,0.3,0.5,0.7,0.9].map(function(s){return hex(H,s,L);});if(['ana','split','tri','tet'].indexOf(v.m)>=0)o[v.m==='ana'?2:0]=v.c;var t=[['Hex','HSL','Text on it']];o.forEach(function(h){var z=hsl(h);t.push([h,'hsl('+Math.round(z[0])+', '+Math.round(z[1]*100)+'%, '+Math.round(z[2]*100)+'%)',dark(h)==='#000000'?'black':'white']);});return{colors:o.map(function(h){return[h,h,dark(h)];}),table:t,out:':root {\n'+o.map(function(h,i){return'  --color-'+(i+1)+': '+h+';';}).join('\n')+'\n}',note:S<0.05&&['sh','mono'].indexOf(v.m)<0?'Your base color is nearly gray, so the other hues will look gray too.':''};}, {});
+})();
+</script>

@@ -1,0 +1,48 @@
+<div class="tool">
+  <div id="drop" style="border:2px dashed currentColor;border-radius:12px;padding:22px;text-align:center"><label for="file"><b>Choose an image</b>, drop it here or paste it</label><br><input type="file" id="file" accept="image/*" style="margin-top:10px;max-width:100%"></div><div class="row"><label for="fmt">Save as</label><select id="fmt"><option value="image/jpeg">JPG (photos)</option><option value="image/webp">WebP (smallest)</option><option value="image/png">PNG (no quality loss)</option></select></div>
+<div class="row"><label for="q">Quality</label><input type="range" id="q" min="10" max="100" value="75"><span id="qv">75</span></div>
+<div class="row"><label for="mx">Longest side at most (px)</label><input type="number" id="mx" value="1920" min="1" step="1"></div>
+<div class="row"><button type="button" class="primary" id="dl" disabled>Download</button></div><div class="stats" id="info"></div><div class="status" id="status" role="status" aria-live="polite"></div><img id="pv" alt="Preview of the result" hidden style="max-width:100%;max-height:360px;display:block;margin:14px auto">
+</div>
+
+<section class="content">
+<h2>How to compress an image</h2>
+<p>Choose a picture, drop it on the box or paste it. The result appears straight away with the size before and after. Move the quality slider until the file is small enough and the preview still looks good, then download it.</p>
+<p>The two settings that matter are quality and pixel size. Reducing the pixel size often helps more. A phone photo can be 4000 pixels wide, but a web page rarely shows more than 1920.</p>
+<h2>Which format should you choose?</h2>
+<ul>
+<li><b>JPG</b> is right for photos and is accepted everywhere. It has no transparency, so clear areas become white.</li>
+<li><b>WebP</b> is usually 25 to 35% smaller than JPG at a similar quality and supports transparency. All current browsers open it, but some older programs do not.</li>
+<li><b>PNG</b> keeps every pixel exactly. It suits screenshots, logos and text. The quality slider has no effect on it.</li>
+</ul>
+<h2>Good starting points</h2>
+<ul>
+<li>Photos on a website: quality 70 to 80, longest side 1920 px.</li>
+<li>Email attachments: quality 70, longest side 1600 px.</li>
+<li>An upload form with a size limit: lower the longest side first, then the quality.</li>
+</ul>
+<p>Below a quality of about 50, blocks and halos start to show around sharp edges.</p>
+<h2>Things to know</h2>
+<ul>
+<li>Compressing a JPG again and again makes it worse each time. Keep the original and always start from it.</li>
+<li>Animated GIFs become a single still picture.</li>
+<li>The new file does not contain the camera details, such as the location or the date. That is good for privacy, but keep the original if you need them.</li>
+<li>If the picture was already well compressed, the new file can be larger. The tool tells you when this happens.</li>
+</ul>
+<p>The work is done on your device, so private photos never leave it.</p>
+</section>
+
+<script>
+(function () {
+function $(i){return document.getElementById(i);}
+function say(m,k){$('status').textContent=m||'';$('status').className='status'+(k?' '+k:'');}
+function kb(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';}
+function save(b,n){var a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},5000);}
+function stem(n){return(n||'image').replace(/\.[^.]*$/,'').replace(/[\\/:*?"<>|]/g,'_')||'image';}
+function picker(cb,accept){var z=$('drop'),f=$('file');function take(x){if(!x)return;if(!(accept||/^image\//).test(x.type)){say('Please choose an image file.','err');return;}if(x.size>60*1048576){say('This file is larger than 60 MB. Please choose a smaller one.','err');return;}cb(x);}f.onchange=function(){take(f.files[0]);};['dragenter','dragover'].forEach(function(e){z.addEventListener(e,function(v){v.preventDefault();z.style.borderStyle='solid';});});['dragleave','drop'].forEach(function(e){z.addEventListener(e,function(v){v.preventDefault();z.style.borderStyle='dashed';});});z.addEventListener('drop',function(v){take(v.dataTransfer.files[0]);});document.addEventListener('paste',function(v){var i=v.clipboardData&&v.clipboardData.files[0];if(i)take(i);});}
+function decode(file,ok){var u=URL.createObjectURL(file),i=new Image();i.onload=function(){if(!i.naturalWidth){say('This image has no size, so it cannot be opened.','err');return;}if(i.naturalWidth*i.naturalHeight>120e6){say('This image has too many pixels for a browser to handle.','err');return;}ok(i,u);};i.onerror=function(){URL.revokeObjectURL(u);say('Your browser cannot open this image. The file may be damaged or in a format such as HEIC.','err');};i.src=u;}
+function draw(img,w,h,type){var c=document.createElement('canvas'),x=c.getContext('2d');c.width=w;c.height=h;if(type==='image/jpeg'){x.fillStyle='#fff';x.fillRect(0,0,w,h);}x.imageSmoothingQuality='high';var sw=img.naturalWidth||img.width,sh=img.naturalHeight||img.height,src=img;while(sw/2>w&&sh/2>h&&sw>2&&sh>2){var n=document.createElement('canvas');n.width=Math.max(1,Math.round(sw/2));n.height=Math.max(1,Math.round(sh/2));var y=n.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(src,0,0,sw,sh,0,0,n.width,n.height);src=n;sw=n.width;sh=n.height;}x.drawImage(src,0,0,sw,sh,0,0,w,h);return c;}
+function info(a){$('info').textContent='';a.forEach(function(p){var d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');d.className='stat';b.textContent=p[1];s.textContent=p[0];d.appendChild(b);d.appendChild(s);$('info').appendChild(d);});}
+(function(){var img=null,file=null,out=null,url='',tm=null,job=0;function run(){if(!img)return;var my=++job,t=$('fmt').value,mx=Math.floor(+$('mx').value),w=img.naturalWidth,h=img.naturalHeight,k=mx>0?Math.min(1,mx/Math.max(w,h)):1,W=Math.max(1,Math.round(w*k)),H=Math.max(1,Math.round(h*k));$('q').disabled=t==='image/png';say('Working…');draw(img,W,H,t).toBlob(function(b){if(my!==job)return;if(!b){$('dl').disabled=true;say('The browser could not create this file. Try a smaller size.','err');return;}out=b;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('pv').src=url;$('pv').hidden=false;$('dl').disabled=false;var d=(1-b.size/file.size)*100;info([['Before',kb(file.size)],['After',kb(b.size)],['Saved',d>0?d.toFixed(0)+'%':'0%'],['Size in pixels',W+' × '+H]]);if(b.type!==t)say('Your browser cannot save this format, so it made a '+b.type.split('/')[1].toUpperCase()+' file instead.','err');else if(d<=0)say('The new file is not smaller. Keep the original, or lower the quality or size.','err');else say(t==='image/png'?'PNG keeps every pixel, so only a smaller size reduces the file.':'Ready to download.','ok');},t,+$('q').value/100);}function soon(){clearTimeout(tm);tm=setTimeout(run,150);}picker(function(f){decode(f,function(i,u){img=i;file=f;URL.revokeObjectURL(u);run();});});$('q').oninput=function(){$('qv').textContent=this.value;soon();};$('fmt').onchange=run;$('mx').oninput=soon;$('dl').onclick=function(){if(out)save(out,stem(file.name)+'-small.'+out.type.split('/')[1].replace('jpeg','jpg'));};})();
+})();
+</script>

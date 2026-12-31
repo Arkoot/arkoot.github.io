@@ -1,0 +1,53 @@
+<div class="tool">
+  <div class="row"><label for="md">Make it from</label><select id="md"><option value="t">Letter or emoji</option><option value="i">Image</option></select></div>
+<div id="bi" hidden><div id="drop" style="border:2px dashed currentColor;border-radius:12px;padding:22px;text-align:center"><label for="file"><b>Choose an image</b>, drop it here or paste it</label><br><input type="file" id="file" accept="image/*" style="margin-top:10px;max-width:100%"></div></div>
+<div id="bt"><div class="row"><label for="tx">Text (1 to 3 characters)</label><input type="text" id="tx" value="U" maxlength="8" style="width:110px"><label for="fg">Text color</label><input type="color" id="fg" value="#ffffff"></div></div>
+<div class="row"><label for="bg">Background</label><input type="color" id="bg" value="#4f46e5"><label><input type="checkbox" id="no"> No background</label><label for="rd">Rounded corners (%)</label><input type="range" id="rd" min="0" max="50" value="20"></div>
+<div id="pvs" style="display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin:16px 0"></div>
+<div class="row"><button type="button" class="primary" id="ico">Download favicon.ico</button><button type="button" id="p180">180 px (Apple)</button><button type="button" id="p192">192 px</button><button type="button" id="p512">512 px</button></div>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+<label for="out">HTML for the head of your page</label><textarea id="out" readonly rows="4" style="min-height:110px;height:110px">&lt;link rel="icon" href="/favicon.ico" sizes="48x48"&gt;
+&lt;link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192"&gt;
+&lt;link rel="apple-touch-icon" href="/apple-touch-icon.png"&gt;</textarea><div class="row"><button type="button" id="copy">Copy HTML</button></div>
+</div>
+
+<section class="content">
+<h2>How to make a favicon</h2>
+<p>Start from a letter, an emoji or an image. Choose the colors and corner shape, and check the previews at their real size. Then download the files and copy the HTML.</p>
+<ul>
+<li>Put <b>favicon.ico</b> in the main folder of your site, so it opens at yoursite.com/favicon.ico.</li>
+<li>Put the PNG files in the same folder.</li>
+<li>Paste the HTML into the <code>&lt;head&gt;</code> of every page.</li>
+</ul>
+<h2>Which files do you really need?</h2>
+<p>Old guides list twenty or more sizes. Today a few are enough:</p>
+<ul>
+<li><b>favicon.ico</b> with 16, 32 and 48 pixel versions, for browser tabs, bookmarks and older programs.</li>
+<li><b>apple-touch-icon.png</b> at 180 pixels, for the iPhone and iPad home screen. It has no clear areas or rounded corners, because Apple fills and rounds it itself.</li>
+<li><b>icon-192.png and icon-512.png</b> for Android and for installable web apps, which list them in a manifest file.</li>
+</ul>
+<h2>Designing something this small</h2>
+<p>At 16 pixels there is room for one simple idea. A full logo with words turns into a smudge.</p>
+<ul>
+<li>Use one letter or one bold shape.</li>
+<li>Choose strong contrast, and check it on both light and dark browser themes.</li>
+<li>Fill the space. Wide empty margins make the icon look tiny.</li>
+<li>Start from a square image of at least 512 pixels.</li>
+</ul>
+<h2>If the old icon still shows</h2>
+<p>Browsers keep favicons for a long time. Open the icon's address directly and reload it, or try a private window. Google Search can take days or weeks to update the icon next to your results, and it needs one that is square and at least 48 pixels.</p>
+<p>Emoji are drawn in the style of your device, so the picture differs between Windows, Apple and Android. Images are not uploaded.</p>
+</section>
+
+<script>
+(function () {
+function $(i){return document.getElementById(i);}
+function say(m,k){$('status').textContent=m||'';$('status').className='status'+(k?' '+k:'');}
+function save(b,n){var a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},5000);}
+function copyText(t){navigator.clipboard.writeText(t).then(function(){say('Copied.','ok');},function(){say('Copying was blocked. Select the text and press Ctrl+C.','err');});}
+function picker(cb,accept){var z=$('drop'),f=$('file');function take(x){if(!x)return;if(!(accept||/^image\//).test(x.type)){say('Please choose an image file.','err');return;}if(x.size>60*1048576){say('This file is larger than 60 MB. Please choose a smaller one.','err');return;}cb(x);}f.onchange=function(){take(f.files[0]);};['dragenter','dragover'].forEach(function(e){z.addEventListener(e,function(v){v.preventDefault();z.style.borderStyle='solid';});});['dragleave','drop'].forEach(function(e){z.addEventListener(e,function(v){v.preventDefault();z.style.borderStyle='dashed';});});z.addEventListener('drop',function(v){take(v.dataTransfer.files[0]);});document.addEventListener('paste',function(v){var i=v.clipboardData&&v.clipboardData.files[0];if(i)take(i);});}
+function decode(file,ok){var u=URL.createObjectURL(file),i=new Image();i.onload=function(){if(!i.naturalWidth){say('This image has no size, so it cannot be opened.','err');return;}if(i.naturalWidth*i.naturalHeight>120e6){say('This image has too many pixels for a browser to handle.','err');return;}ok(i,u);};i.onerror=function(){URL.revokeObjectURL(u);say('Your browser cannot open this image. The file may be damaged or in a format such as HEIC.','err');};i.src=u;}
+function ico(L){var n=L.length,o=6+16*n,t=o+L.reduce(function(s,x){return s+x.d.length;},0),b=new Uint8Array(t),v=new DataView(b.buffer);v.setUint16(2,1,true);v.setUint16(4,n,true);L.forEach(function(x,i){var p=6+16*i;b[p]=x.s>=256?0:x.s;b[p+1]=b[p];v.setUint16(p+4,1,true);v.setUint16(p+6,32,true);v.setUint32(p+8,x.d.length,true);v.setUint32(p+12,o,true);b.set(x.d,o);o+=x.d.length;});return b;}
+(function(){var img=null,tm=null;function pic(s,flat){var c=document.createElement('canvas'),x=c.getContext('2d'),r=flat?0:s*$('rd').value/100;c.width=c.height=s;x.imageSmoothingQuality='high';x.beginPath();x.moveTo(r,0);x.arcTo(s,0,s,s,r);x.arcTo(s,s,0,s,r);x.arcTo(0,s,0,0,r);x.arcTo(0,0,s,0,r);x.closePath();x.clip();if(!$('no').checked||flat){x.fillStyle=$('bg').value;x.fillRect(0,0,s,s);}if($('md').value==='i'){if(img){var k=Math.min(s/img.naturalWidth,s/img.naturalHeight),w=img.naturalWidth*k,h=img.naturalHeight*k,src=img,sw=img.naturalWidth,sh=img.naturalHeight;while(sw/2>w&&sh/2>h){var n=document.createElement('canvas');n.width=Math.max(1,Math.round(sw/2));n.height=Math.max(1,Math.round(sh/2));var y=n.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(src,0,0,sw,sh,0,0,n.width,n.height);src=n;sw=n.width;sh=n.height;}x.drawImage(src,0,0,sw,sh,(s-w)/2,(s-h)/2,w,h);}}else{var t=$('tx').value.trim();if(t){var z=s*0.72;x.textAlign='center';x.textBaseline='alphabetic';x.fillStyle=$('fg').value;x.font='bold '+z+'px system-ui,sans-serif';var m=x.measureText(t),W=Math.max(m.width,1),H=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent,f=Math.min(1,s*0.86/W,H?s*0.86/H:1);x.font='bold '+z*f+'px system-ui,sans-serif';m=x.measureText(t);x.fillText(t,s/2,s/2+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);}}return c;}function show(){$('bi').hidden=$('md').value!=='i';$('bt').hidden=$('md').value==='i';$('pvs').textContent='';[16,32,48,180].forEach(function(s){var d=document.createElement('div');d.style.textAlign='center';var c=pic(s,s===180);d.appendChild(c);var l=document.createElement('div');l.textContent=s+' px';d.appendChild(l);$('pvs').appendChild(d);});}function ready(){if($('md').value==='i'&&!img){say('Choose an image first.','err');return false;}if($('md').value==='t'&&!$('tx').value.trim()){say('Type a letter or an emoji first.','err');return false;}return true;}function bytes(s){return new Promise(function(ok){pic(s).toBlob(function(b){b.arrayBuffer().then(function(a){ok({s:s,d:new Uint8Array(a)});});},'image/png');});}['md','tx','fg','bg','no','rd'].forEach(function(i){$(i).addEventListener('input',function(){clearTimeout(tm);tm=setTimeout(show,60);});});picker(function(f){decode(f,function(i,u){img=i;URL.revokeObjectURL(u);$('md').value='i';show();say(Math.min(i.naturalWidth,i.naturalHeight)<180?'This image is small, so the larger icons may look soft.':'Image ready.',Math.min(i.naturalWidth,i.naturalHeight)<180?'err':'ok');});});$('ico').onclick=function(){if(ready())Promise.all([16,32,48].map(bytes)).then(function(L){save(new Blob([ico(L)],{type:'image/x-icon'}),'favicon.ico');say('favicon.ico contains 16, 32 and 48 px versions.','ok');});};[[180,'apple-touch-icon.png'],[192,'icon-192.png'],[512,'icon-512.png']].forEach(function(p){$('p'+p[0]).onclick=function(){if(ready())pic(p[0],p[0]===180).toBlob(function(b){save(b,p[1]);say(p[1]+' saved.','ok');},'image/png');};});$('copy').onclick=function(){copyText($('out').value);};show();})();
+})();
+</script>
