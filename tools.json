@@ -4425,5 +4425,31 @@
         "a": "Crypto held as an investment follows the same short-term and long-term rules."
       }
     ]
+  },
+  {
+    "slug": "llm-model-picker",
+    "name": "LLM Model Picker",
+    "title": "LLM Model Picker - Rank AI Models by Budget and Quality",
+    "description": "Find the best LLM for your budget. Set your limits and priorities to rank AI models for chat, coding or low cost, with the reasons and full calculation.",
+    "category": "AI Engineering",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Which LLM is best for my project?",
+        "a": "It depends on your limits. Set your monthly budget, token use and longest prompt, then choose what matters most. The picker removes models that do not fit and ranks the rest."
+      },
+      {
+        "q": "Where do the quality scores come from?",
+        "a": "From the public LMArena leaderboard dataset, licensed CC BY 4.0. The overall text ranking is used for chat, and Code Arena is used for coding. You can replace any score with your own test result."
+      },
+      {
+        "q": "How is the monthly cost calculated?",
+        "a": "Input tokens times the input price plus output tokens times the output price, at each provider's standard list price. Cached input and higher long-prompt prices are included."
+      },
+      {
+        "q": "Why is speed not ranked by default?",
+        "a": "Speed changes with region, prompt length and provider. Add your own measurements from 0 to 100 and the picker will include them."
+      }
+    ]
   }
 ]

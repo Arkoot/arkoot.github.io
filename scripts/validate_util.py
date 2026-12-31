@@ -36,7 +36,7 @@ tmp = tempfile.mkdtemp(prefix="validate_")
 try:
     for d in ("assets", "pages", "tools", "scripts"):
         shutil.copytree(os.path.join(ROOT, d), os.path.join(tmp, d))
-    for f in ("build.py", "config.json", "tools.json"):
+    for f in ("build.py", "config.json", "tools.json", "guides.json"):
         shutil.copy(os.path.join(ROOT, f), os.path.join(tmp, f))
     shutil.copy(frag, os.path.join(tmp, "tools", slug + ".html"))
     with open(os.path.join(tmp, "tools.json"), encoding="utf-8") as f:

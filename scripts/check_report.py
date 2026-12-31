@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes the scheduled checks show their work. Standard library only.
 
-  python scripts/check_report.py start tax|guides   writes check-report.json with one empty row per fact group
+  python scripts/check_report.py start tax|guides|models   writes check-report.json with one empty row per fact group
   python scripts/check_report.py verify FILE        prints a table; exit 1 if rows are unfilled or fewer than half were confirmed
 """
 import json
@@ -16,11 +16,15 @@ TAX = ["India: income tax slabs, rebate, surcharge, cess, standard deduction", "
        "US: Social Security wage base and Medicare", "US: long-term capital gains limits"]
 RESULTS = {"confirmed", "changed", "not confirmed"}
 OFFICIAL = re.compile(r"^https://([\w-]+\.)*(gov\.in|nic\.in|nhai\.org|irs\.gov|ssa\.gov|congress\.gov|federalregister\.gov|govinfo\.gov|treasury\.gov|gov\.uk|state\.gov|"
-                      r"usembassy\.gov|usvisa-info\.com|dhs\.gov|ice\.gov|canada\.ca|europa\.eu|gov\.au|go\.jp|vfsglobal\.com)(/|$)")
+                      r"usembassy\.gov|usvisa-info\.com|dhs\.gov|ice\.gov|canada\.ca|europa\.eu|gov\.au|go\.jp|vfsglobal\.com|"
+                      r"openai\.com|claude\.com|anthropic\.com|aistudio\.google\.com|ai\.google\.dev|grok\.com|x\.ai|mistral\.ai|deepseek\.com)(/|$)")
 
 if sys.argv[1] == "start":
     if sys.argv[2] == "tax":
         topics = TAX
+    elif sys.argv[2] == "models":
+        with open(os.path.join(ROOT, "models.json"), encoding="utf-8") as f:
+            topics = [m["name"] for m in json.load(f)["models"]]
     else:
         with open(os.path.join(ROOT, "guides.json"), encoding="utf-8") as f:
             topics = [g["slug"] for g in json.load(f)["guides"]]

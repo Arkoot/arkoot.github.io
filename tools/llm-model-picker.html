@@ -1,0 +1,252 @@
+<div class="tool">
+  <div class="row" role="group" aria-label="Examples">
+    <button type="button" id="exChat">Example: support chatbot</button>
+    <button type="button" id="exCode">Example: coding assistant</button>
+    <button type="button" id="exTag">Example: tagging at high volume</button>
+  </div>
+  <div class="row"><label for="suite" style="flex:0 1 230px">What is it for?</label>
+    <select id="suite"><option value="chat" selected>Chat and writing</option><option value="code">Coding</option><option value="cost">Cost and speed</option></select></div>
+  <div class="row"><label for="budget" style="flex:0 1 230px">Most you can spend a month ($)</label><input type="number" id="budget" min="0" step="any" value="500"></div>
+  <div class="row"><label for="inM" style="flex:0 1 230px">Input tokens a month (millions)</label><input type="number" id="inM" min="0" step="any" value="50"></div>
+  <div class="row"><label for="outM" style="flex:0 1 230px">Output tokens a month (millions)</label><input type="number" id="outM" min="0" step="any" value="10"></div>
+  <div class="row"><label for="usual" style="flex:0 1 230px">Usual prompt length (tokens)</label><input type="number" id="usual" min="0" step="any" value="3000"></div>
+  <div class="row"><label for="longest" style="flex:0 1 230px">Longest prompt (tokens)</label><input type="number" id="longest" min="0" step="any" value="100000"></div>
+  <div class="row"><label for="cached" style="flex:0 1 230px">Input read from cache (%)</label><input type="number" id="cached" min="0" max="100" step="any" value="0"></div>
+  <div class="row"><label for="minQ" style="flex:0 1 230px">Lowest quality score you accept (0-100)</label><input type="number" id="minQ" min="0" max="100" step="any" value="0"></div>
+  <div class="row"><label><input type="checkbox" id="img"> Must read images</label></div>
+  <div class="row"><label><input type="checkbox" id="open"> Open weights only, so you can host it yourself</label></div>
+  <div class="row"><label for="prio" style="flex:0 1 230px">What matters most?</label>
+    <select id="prio"><option value="balanced" selected>Balanced</option><option value="quality">Quality first</option><option value="cheap">Low cost first</option><option value="own">My own weights</option></select></div>
+  <div id="weights" hidden>
+    <div class="row"><label for="wq" style="flex:0 1 230px">Weight of quality</label><input type="number" id="wq" min="0" step="any" value="50"></div>
+    <div class="row"><label for="wc" style="flex:0 1 230px">Weight of cost</label><input type="number" id="wc" min="0" step="any" value="30"></div>
+    <div class="row"><label for="ws" style="flex:0 1 230px">Weight of speed</label><input type="number" id="ws" min="0" step="any" value="20"></div>
+  </div>
+  <label for="own">Your own test scores (optional): model, quality 0-100, speed 0-100</label>
+  <textarea id="own" rows="3" spellcheck="false" placeholder="GPT-6 Luna, 82, 95&#10;Claude Haiku 5.5, , 90"></textarea>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="stats" id="stats"></div>
+  <div style="overflow-x:auto"><table id="ranked"></table></div>
+  <div style="overflow-x:auto"><table id="removed"></table></div>
+</div>
+
+<section class="content">
+<h2>How the model picker decides</h2>
+<ol>
+<li><b>Your limits come first.</b> A model is removed when it costs more than your budget, cannot hold your longest prompt, cannot read images, or has closed weights when you need open ones. The second table gives the reason for each.</li>
+<li><b>The rest get a score.</b> Quality, cost and speed are each put on a scale from 0 to 100, then combined with the weights you chose.</li>
+<li><b>The highest total wins.</b> The answer also names the model that would win with other priorities. If the first two are within 2 points, treat it as a tie and test both.</li>
+</ol>
+
+<h2>What the scores mean</h2>
+<ul>
+<li><b>Quality</b> comes from public votes on LMArena, where people compare two anonymous answers. A score of 100 is the best model in our list. A score of 80 means that it would be preferred in about 40 of 100 comparisons with the best one, because 50 of 100 is a tie. The formula is 200 / (1 + 10<sup>(best − rating) / 400</sup>).</li>
+<li><b>Cost</b> is the share of your budget that is left over. If your budget is $500 and a model costs $200, it scores 60.</li>
+<li><b>Speed</b> is counted only when you type in your own measurements. Speed depends on your region, prompt and provider, so we do not publish a number for it.</li>
+</ul>
+
+<h2>Worked example</h2>
+<p>A support chatbot reads 50 million tokens and writes 10 million tokens a month. A model that costs $2 per million input tokens and $10 per million output tokens comes to 50 × $2 + 10 × $10 = $200 a month. With a budget of $500, its cost score is 60. If its quality score is 80 and the weights are 50 for quality and 30 for cost, the total is (80 × 50 + 60 × 30) / 80 = 72.5.</p>
+<p>Press an example button above to load a complete case, then change it to match your own project.</p>
+
+<h2>Models, prices and ratings</h2>
+<!-- MODEL TABLE START -->
+<p>Prices checked on 31 December 2026. Chat ratings are from 28 December 2026 and coding ratings from 29 December 2026.</p>
+<div style="overflow-x:auto"><table>
+<thead><tr><th>Model</th><th>Input / 1M</th><th>Output / 1M</th><th>Context</th><th>Chat</th><th>Coding</th></tr></thead>
+<tbody>
+<tr><td><a href="https://developers.openai.com/api/docs/pricing" rel="noopener">GPT-6.3 Astra</a></td><td>$8.00</td><td>$40.00</td><td>1,050K</td><td>1551</td><td>1933</td></tr>
+<tr><td><a href="https://developers.openai.com/api/docs/pricing" rel="noopener">GPT-6.2 Sol</a></td><td>$2.00</td><td>$10.00</td><td>1,050K</td><td>1465</td><td>1756</td></tr>
+<tr><td><a href="https://developers.openai.com/api/docs/pricing" rel="noopener">GPT-6.1 Terra</a></td><td>$1.00</td><td>$5.00</td><td>1,050K</td><td>1474</td><td>1694</td></tr>
+<tr><td><a href="https://developers.openai.com/api/docs/pricing" rel="noopener">GPT-6 Luna</a></td><td>$0.10</td><td>$0.50</td><td>1,050K</td><td>1441</td><td>1581</td></tr>
+<tr><td><a href="https://platform.claude.com/docs/en/about-claude/pricing" rel="noopener">Claude Fable 5.2</a></td><td>$8.00</td><td>$40.00</td><td>1,000K</td><td>1504</td><td>1816</td></tr>
+<tr><td><a href="https://platform.claude.com/docs/en/about-claude/pricing" rel="noopener">Claude Opus 5.6</a></td><td>$4.00</td><td>$20.00</td><td>1,000K</td><td>1495</td><td>1914</td></tr>
+<tr><td><a href="https://platform.claude.com/docs/en/about-claude/pricing" rel="noopener">Claude Sonnet 5.6</a></td><td>$2.00</td><td>$10.00</td><td>1,000K</td><td>1493</td><td>-</td></tr>
+<tr><td><a href="https://platform.claude.com/docs/en/about-claude/pricing" rel="noopener">Claude Haiku 5.5</a></td><td>$0.10</td><td>$0.50</td><td>1,000K</td><td>1423</td><td>1593</td></tr>
+<tr><td><a href="https://aistudio.google.com/docs/pricing" rel="noopener">Gemini 4 Carbon</a></td><td>$4.00</td><td>$20.00</td><td>1,000K</td><td>1531</td><td>1758</td></tr>
+<tr><td><a href="https://aistudio.google.com/docs/pricing" rel="noopener">Gemini 4 Neon</a></td><td>$3.00</td><td>$15.00</td><td>1,000K</td><td>1519</td><td>1760</td></tr>
+<tr><td><a href="https://aistudio.google.com/docs/pricing" rel="noopener">Gemini Helium</a></td><td>$1.50</td><td>$7.50</td><td>1,000K</td><td>1496</td><td>1754</td></tr>
+<tr><td><a href="https://aistudio.google.com/docs/pricing" rel="noopener">Gemini 4 Hydrogen</a></td><td>$1.50</td><td>$7.50</td><td>1,048K</td><td>1498</td><td>1698</td></tr>
+<tr><td><a href="https://aistudio.google.com/docs/pricing" rel="noopener">Gemini 3.8 Flash</a></td><td>$1.50</td><td>$7.50</td><td>1,048K</td><td>1498</td><td>1585</td></tr>
+<tr><td><a href="https://docs.grok.com/developers/models" rel="noopener">Grok 4.7</a></td><td>$2.00</td><td>$6.00</td><td>500K</td><td>1443</td><td>1641</td></tr>
+<tr><td><a href="https://docs.grok.com/developers/models" rel="noopener">Grok 4.3</a></td><td>$1.25</td><td>$2.50</td><td>1,000K</td><td>1442</td><td>1357</td></tr>
+<tr><td><a href="https://docs.mistral.ai/inference/pricing" rel="noopener">Mistral Large 4</a></td><td>$0.70</td><td>$2.10</td><td>1,000K</td><td>1424</td><td>1574</td></tr>
+<tr><td><a href="https://docs.mistral.ai/inference/pricing" rel="noopener">Mistral 5 Flash</a></td><td>$0.21</td><td>$0.60</td><td>1,000K</td><td>1441</td><td>1656</td></tr>
+<tr><td><a href="https://docs.mistral.ai/inference/pricing" rel="noopener">Mistral 5 Nano</a></td><td>$0.10</td><td>$0.30</td><td>1,000K</td><td>1419</td><td>1607</td></tr>
+<tr><td><a href="https://api-docs.deepseek.com/quick_start/pricing" rel="noopener">DeepSeek V4.1 Flash</a></td><td>$0.30</td><td>$1.20</td><td>1,000K</td><td>-</td><td>1695</td></tr>
+<tr><td><a href="https://api-docs.deepseek.com/quick_start/pricing" rel="noopener">DeepSeek V4 Pro</a></td><td>$1.32</td><td>$3.96</td><td>1,000K</td><td>1464</td><td>1582</td></tr>
+</tbody></table></div>
+<!-- MODEL TABLE END -->
+<p>Prices are the standard US dollar list prices per million tokens, from the page linked on each model name. Ratings: <a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset" rel="noopener">LMArena leaderboard dataset</a>, used under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>. We round the ratings and convert them to the 0 to 100 score. "Chat" is the overall text ranking. "Coding" is Code Arena, which tests building web apps, so it may not match your language or codebase.</p>
+
+<h2>Before you decide</h2>
+<ul>
+<li>Ratings are for the best-rated setting of each model, often its highest effort level. High effort writes more tokens, so your real output may be larger.</li>
+<li>The same text can become more tokens in one model than in another, so real costs can differ from this estimate.</li>
+<li>Batch discounts, cache writing fees, taxes and hosting costs are not included.</li>
+<li>Some models charge more for long prompts. The higher price is used when your usual prompt is over that model's limit.</li>
+<li>Test the top two or three on 20 to 50 of your own examples, then type the results into the box above. Your own test tells you more than any public ranking.</li>
+</ul>
+<p>Other rankings worth reading are <a href="https://labs.scale.com/leaderboard/swe_bench_pro_public" rel="noopener">SWE-bench Pro</a> for fixing real code and <a href="https://www.tbench.ai/leaderboard" rel="noopener">Terminal-Bench</a> for agents that use a command line.</p>
+</section>
+
+<script>
+(function () {
+  // MODELS START (written by scripts/sync_models.py from models.json)
+  var DATES = ["31 December 2026", "28 December 2026", "29 December 2026"];
+  var MODELS = [
+    {"n":"GPT-6.3 Astra","c":"OpenAI","p":[8,40,0.4],"x":1050000,"v":1,"w":0,"l":[272000,16,60,0.8],"chat":1551,"code":1933},
+    {"n":"GPT-6.2 Sol","c":"OpenAI","p":[2,10,0.1],"x":1050000,"v":1,"w":0,"l":[272000,4,15,0.2],"chat":1465,"code":1756},
+    {"n":"GPT-6.1 Terra","c":"OpenAI","p":[1,5,0.05],"x":1050000,"v":1,"w":0,"l":[272000,2,7.5,0.1],"chat":1474,"code":1694},
+    {"n":"GPT-6 Luna","c":"OpenAI","p":[0.1,0.5,0.01],"x":1050000,"v":1,"w":0,"l":[272000,0.2,0.75,0.02],"chat":1441,"code":1581},
+    {"n":"Claude Fable 5.2","c":"Anthropic","p":[8,40,0.2],"x":1000000,"v":1,"w":0,"chat":1504,"code":1816},
+    {"n":"Claude Opus 5.6","c":"Anthropic","p":[4,20,0.2],"x":1000000,"v":1,"w":0,"chat":1495,"code":1914},
+    {"n":"Claude Sonnet 5.6","c":"Anthropic","p":[2,10,0.1],"x":1000000,"v":1,"w":0,"chat":1493},
+    {"n":"Claude Haiku 5.5","c":"Anthropic","p":[0.1,0.5,0.01],"x":1000000,"v":1,"w":0,"l":[100000,0.5,2.5,0.05],"chat":1423,"code":1593},
+    {"n":"Gemini 4 Carbon","c":"Google","p":[4,20,0.2],"x":1000000,"v":1,"w":0,"chat":1531,"code":1758},
+    {"n":"Gemini 4 Neon","c":"Google","p":[3,15,0.15],"x":1000000,"v":1,"w":0,"chat":1519,"code":1760},
+    {"n":"Gemini Helium","c":"Google","p":[1.5,7.5,0.075],"x":1000000,"v":1,"w":0,"chat":1496,"code":1754},
+    {"n":"Gemini 4 Hydrogen","c":"Google","p":[1.5,7.5,0.075],"x":1048576,"v":1,"w":0,"chat":1498,"code":1698},
+    {"n":"Gemini 3.8 Flash","c":"Google","p":[1.5,7.5,0.15],"x":1048576,"v":1,"w":0,"t":"Price from 1 January 2027.","chat":1498,"code":1585},
+    {"n":"Grok 4.7","c":"xAI","p":[2,6,0.5],"x":500000,"v":1,"w":0,"l":[200000,4,12,1],"chat":1443,"code":1641},
+    {"n":"Grok 4.3","c":"xAI","p":[1.25,2.5,0.2],"x":1000000,"v":1,"w":0,"l":[200000,2.5,5,0.4],"chat":1442,"code":1357},
+    {"n":"Mistral Large 4","c":"Mistral","p":[0.7,2.1,0.07],"x":1000000,"v":1,"w":1,"chat":1424,"code":1574},
+    {"n":"Mistral 5 Flash","c":"Mistral","p":[0.21,0.6,0.025],"x":1000000,"v":1,"w":1,"t":"Public preview.","chat":1441,"code":1656},
+    {"n":"Mistral 5 Nano","c":"Mistral","p":[0.105,0.3,0.0125],"x":1000000,"v":1,"w":1,"t":"Public preview.","chat":1419,"code":1607},
+    {"n":"DeepSeek V4.1 Flash","c":"DeepSeek","p":[0.3,1.2,0.006],"x":1000000,"v":1,"w":1,"t":"Peak price. Half price outside weekday peak hours.","code":1695},
+    {"n":"DeepSeek V4 Pro","c":"DeepSeek","p":[1.32,3.96,0.044],"x":1000000,"v":0,"w":1,"t":"Peak price. Half price outside weekday peak hours.","chat":1464,"code":1582}
+  ];
+  // MODELS END
+  var $ = function (id) { return document.getElementById(id); };
+  var PRIO = { balanced: [50, 30, 20], quality: [80, 10, 10], cheap: [30, 60, 10] };
+  var PRIO_NAME = { balanced: 'a balanced choice', quality: 'quality first', cheap: 'low cost first' };
+  var NUMS = [['budget', 'Budget'], ['inM', 'Input tokens'], ['outM', 'Output tokens'], ['usual', 'Usual prompt length'], ['longest', 'Longest prompt'], ['cached', 'Input read from cache', 100], ['minQ', 'Lowest quality score', 100]];
+
+  function el(tag, text) { var e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; }
+  function money(x) { return '$' + x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function one(x) { return x.toFixed(1); }
+  function say(text, kind) { $('status').textContent = text; $('status').className = 'status' + (kind ? ' ' + kind : ''); }
+  function table(id, rows) {
+    var t = $(id); t.textContent = '';
+    if (rows.length < 2) return;
+    rows.forEach(function (r, i) {
+      var tr = el('tr'); r.forEach(function (c) { tr.appendChild(el(i ? 'td' : 'th', c)); });
+      if (!i) { var h = el('thead'); h.appendChild(tr); t.appendChild(h); t.appendChild(el('tbody')); } else t.lastChild.appendChild(tr);
+    });
+  }
+  function clear() { $('stats').textContent = ''; table('ranked', []); table('removed', []); }
+  function key(s) { return s.toLowerCase().replace(/[^a-z0-9.]/g, ''); }
+
+  function readNumbers() {
+    var v = {};
+    for (var i = 0; i < NUMS.length; i++) {
+      var f = NUMS[i], s = $(f[0]).value.trim(), n = Number(s);
+      if (s === '') return { error: 'Enter a value for: ' + f[1] + '.' };
+      if (!isFinite(n) || n < 0) return { error: f[1] + ' must be 0 or more.' };
+      if (f[2] && n > f[2]) return { error: f[1] + ' must be at most ' + f[2] + '.' };
+      v[f[0]] = n;
+    }
+    if (v.budget === 0) return { error: 'Budget must be more than 0.' };
+    if (v.inM + v.outM === 0) return { error: 'Enter how many tokens you use in a month.' };
+    if (v.usual > v.longest) return { error: 'Your usual prompt cannot be longer than your longest prompt.' };
+    return v;
+  }
+  function readOwn() {
+    var out = {}, lines = $('own').value.split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      if (!lines[i].trim()) continue;
+      var p = lines[i].split(',').map(function (x) { return x.trim(); });
+      var m = MODELS.filter(function (x) { return key(x.n) === key(p[0]); })[0];
+      if (!m) return { error: 'Line ' + (i + 1) + ': "' + p[0] + '" is not in the model list below.' };
+      var q = p[1] ? Number(p[1]) : null, s = p[2] ? Number(p[2]) : null;
+      if (p.length < 2 || p.length > 3 || (q === null && s === null)) return { error: 'Line ' + (i + 1) + ': write model, quality, speed.' };
+      if ((q !== null && !(q >= 0 && q <= 100)) || (s !== null && !(s >= 0 && s <= 100))) return { error: 'Line ' + (i + 1) + ': scores must be from 0 to 100.' };
+      out[m.n] = { q: q, s: s };
+    }
+    return { scores: out };
+  }
+  function weights(name) {
+    if (name !== 'own') return PRIO[name];
+    var w = ['wq', 'wc', 'ws'].map(function (id) { return $(id).value.trim() === '' ? NaN : Number($(id).value); });
+    return w.every(function (x) { return isFinite(x) && x >= 0; }) ? w : null;
+  }
+  function monthly(m, v) {
+    var p = m.l && v.usual > m.l[0] ? m.l.slice(1) : m.p, c = v.cached / 100;
+    return v.inM * ((1 - c) * p[0] + c * p[2]) + v.outM * p[1];
+  }
+  function rank(list, w, useSpeed) {
+    var sum = w[0] + w[1] + (useSpeed ? w[2] : 0);
+    return list.map(function (x) {
+      return { x: x, total: sum ? (x.q * w[0] + x.cs * w[1] + (useSpeed ? x.s * w[2] : 0)) / sum : 0 };
+    }).sort(function (a, b) { return b.total - a.total || a.x.cost - b.x.cost; });
+  }
+
+  function render() {
+    var prio = $('prio').value, suite = $('suite').value;
+    $('weights').hidden = prio !== 'own';
+    var v = readNumbers(), own = readOwn(), w = weights(prio), bad = v.error || own.error;
+    if (!bad && !w) bad = 'Weights must be 0 or more.';
+    if (!bad && w[0] + w[1] + w[2] === 0) bad = 'At least one weight must be more than 0.';
+    if (bad) { clear(); say(bad, 'err'); return; }
+    own = own.scores;
+    var field = suite === 'code' ? 'code' : 'chat';
+    var best = Math.max.apply(null, MODELS.map(function (m) { return m[field] || 0; }));
+    var useSpeed = w[2] > 0 && Object.keys(own).some(function (n) { return own[n].s !== null; });
+    if (!useSpeed && w[0] + w[1] === 0) { clear(); say('Only speed has a weight, so type in your own speed scores.', 'err'); return; }
+    var pass = [], out = [];
+    MODELS.forEach(function (m) {
+      var mine = own[m.n] || { q: null, s: null }, cost = monthly(m, v), why = [];
+      var q = mine.q !== null ? mine.q : m[field] ? 200 / (1 + Math.pow(10, (best - m[field]) / 400)) : null;
+      if (cost > v.budget) why.push('costs ' + money(cost) + ' a month, over your budget');
+      if (m.x < v.longest) why.push('holds only ' + m.x.toLocaleString('en-US') + ' tokens');
+      if ($('img').checked && !m.v) why.push('cannot read images');
+      if ($('open').checked && !m.w) why.push('closed weights');
+      if (q === null) why.push('no public ' + (field === 'code' ? 'coding' : 'chat') + ' rating yet, so add your own score');
+      else if (q < v.minQ) why.push('quality ' + one(q) + ' is below ' + v.minQ);
+      if (useSpeed && mine.s === null) why.push('no speed score from you');
+      if (why.length) out.push([m.n, why.join('; ')]);
+      else pass.push({ m: m, q: q, cost: cost, cs: 100 * (1 - cost / v.budget), s: mine.s, mine: mine.q !== null });
+    });
+    $('stats').textContent = '';
+    table('removed', [['Not suitable', 'Reason']].concat(out));
+    if (!pass.length) { table('ranked', []); say('No model meets all your limits. Raise the budget or relax a limit. The table shows what stopped each one.', 'err'); return; }
+    var r = rank(pass, w, useSpeed), top = r[0];
+    [['Best match', top.x.m.n], ['Cost a month', money(top.x.cost)], ['Quality score', one(top.x.q)], ['Total score', one(top.total)]].forEach(function (p) {
+      var d = el('div'); d.className = 'stat'; d.appendChild(el('b', p[1])); d.appendChild(el('span', p[0])); $('stats').appendChild(d);
+    });
+    var head = ['Rank', 'Model', 'Company', 'Total', 'Quality', 'Cost score', 'Cost a month']; if (useSpeed) head.push('Speed'); head.push('Note');
+    table('ranked', [head].concat(r.map(function (y, i) {
+      var c = [String(i + 1), y.x.m.n, y.x.m.c, one(y.total), one(y.x.q) + (y.x.mine ? ' (yours)' : ''), one(y.x.cs), money(y.x.cost)];
+      if (useSpeed) c.push(one(y.x.s));
+      return c.concat([y.x.m.t || '']);
+    })));
+    var text = 'Choose ' + top.x.m.n + '. ';
+    if (r[1] && top.total - r[1].total < 2) text = top.x.m.n + ' and ' + r[1].x.m.n + ' are too close to call, so test both. ';
+    var other = {};
+    ['quality', 'cheap', 'balanced'].forEach(function (k) {
+      if (k === prio) return;
+      var n = rank(pass, PRIO[k], useSpeed)[0].x.m.n;
+      if (n !== top.x.m.n) (other[n] = other[n] || []).push(PRIO_NAME[k]);
+    });
+    var names = Object.keys(other);
+    text += names.length ? names.map(function (n) { return 'With ' + other[n].join(' or ') + ', the winner would be ' + n + '.'; }).join(' ') : pass.length > 1 ? top.x.m.n + ' also comes first with the other priorities.' : 'It is the only model that meets all your limits.';
+    if (w[2] > 0 && !useSpeed) text += ' Speed is not counted until you add your own speed scores.';
+    say(text + ' Prices checked ' + DATES[0] + ', ratings from ' + DATES[field === 'code' ? 2 : 1] + '.', 'ok');
+  }
+
+  function load(o) {
+    Object.keys(o).forEach(function (id) { if (typeof o[id] === 'boolean') $(id).checked = o[id]; else $(id).value = o[id]; });
+    render();
+  }
+  var EX = {
+    exChat: { suite: 'chat', budget: '500', inM: '50', outM: '10', usual: '3000', longest: '100000', cached: '0', minQ: '0', img: false, open: false, prio: 'balanced', own: '' },
+    exCode: { suite: 'code', budget: '1000', inM: '200', outM: '20', usual: '60000', longest: '400000', cached: '70', minQ: '0', img: false, open: false, prio: 'quality', own: '' },
+    exTag: { suite: 'cost', budget: '300', inM: '400', outM: '20', usual: '1000', longest: '8000', cached: '0', minQ: '60', img: false, open: false, prio: 'cheap', own: '' }
+  };
+  Object.keys(EX).forEach(function (id) { $(id).addEventListener('click', function () { load(EX[id]); }); });
+  $('suite').addEventListener('change', function () { if ($('prio').value !== 'own') $('prio').value = { chat: 'balanced', code: 'quality', cost: 'cheap' }[$('suite').value]; render(); });
+  ['budget', 'inM', 'outM', 'usual', 'longest', 'cached', 'minQ', 'wq', 'wc', 'ws', 'own'].forEach(function (id) { $(id).addEventListener('input', render); });
+  ['img', 'open', 'prio'].forEach(function (id) { $(id).addEventListener('change', render); });
+  render();
+})();
+</script>

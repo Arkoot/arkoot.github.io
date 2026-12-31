@@ -34,6 +34,7 @@ jobs:
         run: |
           python scripts/check_js.py
           python scripts/check_guides.py
+          python scripts/sync_models.py --check
       - name: Build forwarding pages for the old address
         run: |
           OUT_DIR=public SITE_URL="https://utilstool.pages.dev/" python build.py
@@ -87,9 +88,11 @@ jobs:
         run: |
           python scripts/check_js.py
           python scripts/check_guides.py
+          python scripts/sync_models.py --check
           node scripts/build_mcp.mjs --report
           node scripts/test_mcp.mjs
           node scripts/test_tax.mjs
+          node scripts/test_models.mjs
           OUT_DIR=public MCP_COUNT="$(node scripts/build_mcp.mjs --count)" python build.py
       - name: Create the project on first run
         if: steps.creds.outputs.ok == 'true'
