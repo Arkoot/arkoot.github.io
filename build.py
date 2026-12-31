@@ -61,6 +61,7 @@ def write(rel, content):
 
 config = load_json("config.json")
 tools = load_json("tools.json")
+CAT_PAGES = load_json("pages/categories.json")
 SITE = os.environ.get("SITE_URL", "http://localhost:8000/").strip()
 if not SITE.endswith("/"):
     SITE += "/"
@@ -70,7 +71,6 @@ AD_SLOTS = dict(config.get("adsense_slots") or {})
 for _pos in ("side", "bottom"):  # env overrides let us preview the ad layout without touching config.json
     if os.environ.get("ADSENSE_SLOT_" + _pos.upper()):
         AD_SLOTS[_pos] = os.environ["ADSENSE_SLOT_" + _pos.upper()]
-TODAY = date.today().isoformat()
 
 
 def url(path=""):
@@ -185,7 +185,8 @@ def verification_tag():
 
 def page(*, path, title, description, body, jsonld=(), og_type="website", kind="page", slug=""):
     canonical = url(path)
-    full_title = title if title == NAME else f"{title} | {NAME}"
+    # Google cuts titles at roughly 60-65 characters, so leave the brand off when it would not fit.
+    full_title = title if NAME in title or len(title) + len(NAME) + 3 > 62 else f"{title} | {NAME}"
     ld = "\n".join(
         f'<script type="application/ld+json">{json.dumps(obj, ensure_ascii=False)}</script>' for obj in jsonld
     )
@@ -209,7 +210,11 @@ def page(*, path, title, description, body, jsonld=(), og_type="website", kind="
 <meta property="og:title" content="{esc(full_title)}">
 <meta property="og:description" content="{esc(description)}">
 <meta property="og:url" content="{esc(canonical)}">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="{url('assets/og.png')}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{esc(NAME)}: free online tools that just work">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#2f6fde">
 <link rel="icon" href="{url('assets/favicon.svg')}" type="image/svg+xml">
 <link rel="stylesheet" href="{url('assets/style.css')}">
@@ -228,6 +233,7 @@ def page(*, path, title, description, body, jsonld=(), og_type="website", kind="
 {body}
 </main>
 <footer class="site-footer"><div class="wrap">
+  <nav class="foot-cats" aria-label="Tool categories">{category_links()}</nav>
   <a href="{url()}">Home</a><a href="{url('about/')}">About</a><a href="{url('privacy/')}">Privacy</a>
   <p>&copy; {date.today().year} {esc(NAME)}. All tools run in your browser &mdash; your data never leaves your device.</p>
 </div></footer>
@@ -249,6 +255,34 @@ for t in tools:
     by_cat.setdefault(t["category"], []).append(t)
 
 
+def cat_path(cat):
+    return f"category/{cslug(cat)}/"
+
+
+def category_links():
+    return "".join(f'<a href="{url(cat_path(c))}">{esc(c)}</a>' for c in config["categories"] if by_cat.get(c))
+
+
+STOP = set("a an and any as at by for free from in into is it of on online or the to tool tools with your you no "
+           "browser runs calculator generator converter sign up instantly private see get".split())
+
+
+def keywords(t):
+    return set(re.findall(r"[a-z0-9]{2,}", (t["name"] + " " + t["description"]).lower())) - STOP
+
+
+def related_tools(t):
+    """Six links: the next four in the same category (a ring, so every tool is linked from its neighbours),
+    then the tools elsewhere on the site that share the most keywords."""
+    same = by_cat[t["category"]]
+    i = same.index(t)
+    ring = (same[i + 1:] + same[:i])[:4]
+    mine = keywords(t)
+    others = [x for x in tools if x is not t and x not in ring]
+    others.sort(key=lambda x: -len(mine & keywords(x)))  # stable: ties stay in popularity order
+    return (ring + others)[:6]
+
+
 def card(t):
     icon = ICONS.get(t["category"], "\U0001F6E0")
     return (
@@ -261,19 +295,21 @@ def card(t):
     )
 
 
-sitemap = [(url(), TODAY)]
+def changed(t):
+    return t.get("updated") or t["added"]
+
+
+sitemap = [(url(), max(changed(t) for t in tools))]
 
 # Tool pages
 for t in tools:
     slug = t["slug"]
     path = f"tools/{slug}/"
-    related = [x for x in by_cat[t["category"]] if x is not t]
-    related += [x for x in sorted(tools, key=lambda x: x["added"], reverse=True) if x is not t and x not in related]
-    related = related[:6]
+    related = related_tools(t)
     faq_html = "".join(f"<dt>{esc(q['q'])}</dt><dd>{esc(q['a'])}</dd>" for q in t["faq"])
     rail = f'<aside class="rail" aria-label="Advertisement">{ad_slot("side")}</aside>' if HAS_RAIL else ""
     body = f"""
-<nav class="crumbs" aria-label="Breadcrumb"><a href="{url()}">Home</a> &rsaquo; <a href="{url()}#cat-{cslug(t['category'])}">{esc(t['category'])}</a> &rsaquo; {esc(t['name'])}</nav>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{url()}">Home</a> &rsaquo; <a href="{url(cat_path(t['category']))}">{esc(t['category'])}</a> &rsaquo; {esc(t['name'])}</nav>
 <div class="tool-layout{' has-rail' if HAS_RAIL else ''}">
 <div class="tool-main">
 <div class="title-row"><h1>{esc(t['name'])}</h1></div>
@@ -289,6 +325,7 @@ for t in tools:
 <section>
 <h2>Related tools</h2>
 <div class="grid related">{''.join(card(r) for r in related)}</div>
+<p><a href="{url(cat_path(t['category']))}">See all {esc(t['category'])} tools</a></p>
 </section>
 </div>
 {rail}
@@ -311,7 +348,7 @@ for t in tools:
             "@type": "BreadcrumbList",
             "itemListElement": [
                 {"@type": "ListItem", "position": 1, "name": "Home", "item": url()},
-                {"@type": "ListItem", "position": 2, "name": t["category"], "item": url() + "#cat-" + cslug(t["category"])},
+                {"@type": "ListItem", "position": 2, "name": t["category"], "item": url(cat_path(t["category"]))},
                 {"@type": "ListItem", "position": 3, "name": t["name"], "item": url(path)},
             ],
         },
@@ -331,6 +368,40 @@ for t in tools:
     )
     sitemap.append((url(path), t.get("updated") or t["added"]))
 
+# Category pages (text in pages/categories.json; a new category without an entry gets a plain page)
+for cat in config["categories"]:
+    items = by_cat.get(cat, [])
+    if not items:
+        continue
+    info = CAT_PAGES.get(cat, {})
+    path = cat_path(cat)
+    title = info.get("title") or f"Free Online {cat} Tools"
+    desc = info.get("description") or f"Free online {cat} tools that run in your browser. No sign-up and nothing to install."
+    intro = "".join(f"<p>{esc(x)}</p>" for x in info.get("intro", []))
+    tips = "".join(f"<li>{esc(x)}</li>" for x in info.get("tips", []))
+    body = f"""
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{url()}">Home</a> &rsaquo; {esc(cat)}</nav>
+<h1>{esc(title)}</h1>
+<p class="lede">{esc(desc)}</p>
+<div class="grid">{''.join(card(x) for x in items)}</div>
+<section class="content">
+<h2>About these tools</h2>
+{intro}
+{f'<h2>Which one should you use?</h2><ul>{tips}</ul>' if tips else ''}
+</section>
+"""
+    ld = [
+        {"@context": "https://schema.org", "@type": "CollectionPage", "name": title, "description": desc, "url": url(path),
+         "mainEntity": {"@type": "ItemList", "itemListElement": [
+             {"@type": "ListItem", "position": i + 1, "url": url("tools/" + x["slug"] + "/"), "name": x["name"]}
+             for i, x in enumerate(items)]}},
+        {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Home", "item": url()},
+            {"@type": "ListItem", "position": 2, "name": cat, "item": url(path)}]},
+    ]
+    write(path + "index.html", page(path=path, title=title, description=desc, body=body, jsonld=ld, kind="category"))
+    sitemap.append((url(path), max(changed(x) for x in items)))
+
 # Home page
 total_tools = len(tools)
 chips = [f'<button type="button" class="chip on" data-cat="all" aria-pressed="true">All<small>{total_tools}</small></button>']
@@ -343,7 +414,7 @@ for cat in config["categories"]:
             f'<button type="button" class="chip" data-cat="{esc(cat)}" aria-pressed="false">{ic} {esc(cat)}<small>{len(items)}</small></button>'
         )
         sections.append(
-            f'<section class="cat-sec" data-cat="{esc(cat)}"><h3 class="cat-title" id="cat-{cslug(cat)}">{ic} {esc(cat)}</h3>'
+            f'<section class="cat-sec" data-cat="{esc(cat)}"><h3 class="cat-title" id="cat-{cslug(cat)}">{ic} <a href="{url(cat_path(cat))}">{esc(cat)}</a></h3>'
             f'<div class="grid">{"".join(card(t) for t in items)}</div></section>'
         )
 popular = tools[:12]
@@ -404,17 +475,18 @@ home_ld = [
         ],
     },
 ]
-write("index.html", page(path="", title=NAME, description=config["tagline"], body=home_body, jsonld=home_ld, kind="home"))
+write("index.html", page(path="", title=config.get("home_title") or NAME,
+                         description=config.get("home_description") or config["tagline"], body=home_body, jsonld=home_ld, kind="home"))
 
 # Static pages
 STATIC = {
-    "about": ("About", f"About {NAME}: free browser-based tools that keep your data on your device."),
+    "about": (f"About {NAME}", f"About {NAME}: who it is for, how the free browser-based tools work, and how your data stays on your device."),
     "privacy": ("Privacy Policy", f"Privacy policy for {NAME}, including how advertising cookies are used."),
 }
 for name, (title, desc) in STATIC.items():
-    body = "<section class='content'>" + read(os.path.join(ROOT, "pages", f"{name}.html")).replace("{{SITE_NAME}}", esc(NAME)) + "</section>"
+    body = "<section class='content'>" + read(os.path.join(ROOT, "pages", f"{name}.html")).replace("{{SITE_NAME}}", esc(NAME)).replace("{{TOOL_COUNT}}", str(len(tools))).replace("{{HOME_URL}}", url()).replace("{{CATEGORY_LINKS}}", "<p class='foot-cats'>" + category_links() + "</p>") + "</section>"
     write(f"{name}/index.html", page(path=f"{name}/", title=title, description=desc, body=body))
-    sitemap.append((url(f"{name}/"), TODAY))
+    sitemap.append((url(f"{name}/"), "2026-12-31"))  # update when the text in pages/ changes
 
 # 404
 write("404.html", page(path="404.html", title="Page not found", description="This page does not exist.",
