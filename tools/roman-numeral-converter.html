@@ -1,0 +1,94 @@
+<div class="tool">
+  <div class="row">
+    <label for="num">Number</label>
+    <input type="number" id="num" min="1" max="3999" step="1" placeholder="1 to 3999" style="max-width:200px">
+  </div>
+  <div class="row">
+    <label for="roman">Roman numeral</label>
+    <input type="text" id="roman" placeholder="for example MMXXVI" autocomplete="off" style="max-width:280px">
+    <button class="primary" id="copy">Copy</button>
+  </div>
+  <div id="error" class="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How Roman numerals work</h2>
+<p>Roman numerals are a number system used in ancient Rome, and they are still seen today on clock faces, in royal and papal regnal names and in book outlines. They use seven letters: I for 1, V for 5, X for 10, L for 50, C for 100, D for 500 and M for 1000. Larger numbers are built by writing these letters in sequence and adding their values together, so VI is 6 and XV is 15. Repeating a letter repeats its value, so III is 3 and XXX is 30. Standard notation allows a letter to repeat at most three times in a row, which is why 4 is written IV rather than IIII. There is no symbol for zero and no place-value system, so Roman numerals are harder to calculate with than the Hindu-Arabic digits used everywhere else, but they are easy to read once you know the rules.</p>
+
+<h2>Subtractive notation rules</h2>
+<p>Subtractive notation lets a smaller letter placed before a larger one mean subtraction. Only six pairs are used in standard notation: IV for 4, IX for 9, XL for 40, XC for 90, CD for 400 and CM for 900. Only the powers of ten can be subtracted. I can go before V and X, X can go before L and C, and C can go before D and M. This is why 19 is written XIX and not IXX, and 99 is written XCIX. You cannot write IL for 49, because I cannot be placed before L. It is written XLIX instead, which is 40 plus 9.</p>
+
+<h2>Converting numbers step by step</h2>
+<p>To convert a number to a Roman numeral, work from the largest value in the table to the smallest. Start with 1000 (M) and subtract it as many times as you can, writing the letter each time. Then do the same with 900 (CM), 500 (D), 400 (CD), 100 (C), 90 (XC), 50 (L), 40 (XL), 10 (X), 9 (IX), 5 (V), 4 (IV) and 1 (I). Take 1994 as an example. It contains one M, so write M and 994 remains. CM (900) leaves 94, XC (90) leaves 4, and IV (4) leaves nothing. The result is MCMXCIV. To convert back, read from left to right and add each letter's value, except that when a smaller letter comes before a larger one you subtract it instead. Valid standard numerals always fall between 1 and 3999.</p>
+
+<h2>Where Roman numerals are still used</h2>
+<p>Roman numerals still appear in many places. Monarchs and popes use them in regnal names, such as Elizabeth II, and the Super Bowl uses them for its game numbers. Clock and watch faces often use them, and some clocks show IIII instead of IV for 4. Book chapters, document outlines, film sequel titles and copyright years also use them. Builders sometimes carve the year of construction on a cornerstone or building facade in Roman numerals. Because standard notation covers only 1 through 3999, it is most useful for labels and names rather than for large calculations. The converter on this page handles that full range, and the conversion runs entirely in your browser without uploading anything.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var VALUES = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  var DIGITS = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+  var ROMAN_RE = /^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
+  var num = $('num'), roman = $('roman'), err = $('error');
+
+  function setError(msg) {
+    err.textContent = msg;
+    err.className = msg ? 'status err' : 'status';
+  }
+
+  function toRoman(n) {
+    var out = '';
+    for (var i = 0; i < VALUES.length; i++) {
+      while (n >= VALUES[i][0]) { out += VALUES[i][1]; n -= VALUES[i][0]; }
+    }
+    return out;
+  }
+
+  function fromRoman(s) {
+    var total = 0;
+    for (var i = 0; i < s.length; i++) {
+      var cur = DIGITS[s.charAt(i)], next = DIGITS[s.charAt(i + 1)] || 0;
+      total += cur < next ? -cur : cur;
+    }
+    return total;
+  }
+
+  num.addEventListener('input', function () {
+    var raw = num.value.trim();
+    if (raw === '') { roman.value = ''; setError(''); return; }
+    if (!/^\d+$/.test(raw) || +raw < 1 || +raw > 3999) {
+      roman.value = '';
+      setError('Enter a whole number from 1 to 3999');
+      return;
+    }
+    roman.value = toRoman(+raw);
+    setError('');
+  });
+
+  roman.addEventListener('input', function () {
+    var raw = roman.value.trim().toUpperCase();
+    if (raw === '') { num.value = ''; setError(''); return; }
+    if (!ROMAN_RE.test(raw)) {
+      num.value = '';
+      setError('Invalid Roman numeral');
+      return;
+    }
+    num.value = fromRoman(raw);
+    setError('');
+  });
+
+  $('copy').onclick = function () {
+    var text = roman.value.trim();
+    if (!text) { setError('Nothing to copy yet'); return; }
+    if (!navigator.clipboard) { setError('Copying is not supported in this browser'); return; }
+    navigator.clipboard.writeText(text).then(function () {
+      err.textContent = 'Copied ' + text;
+      err.className = 'status ok';
+    }, function () {
+      setError('Could not copy to the clipboard');
+    });
+  };
+})();
+</script>

@@ -1865,5 +1865,27 @@
         "a": "No. Results are estimates for information only and ignore taxes, fees and inflation."
       }
     ]
+  },
+  {
+    "slug": "roman-numeral-converter",
+    "name": "Roman Numeral Converter",
+    "title": "Roman Numeral Converter Online - Numbers to Roman",
+    "description": "Convert numbers to Roman numerals and Roman numerals back to numbers instantly. Free, private, runs in your browser with nothing uploaded.",
+    "category": "Converters",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is the largest number in standard Roman numerals?",
+        "a": "Standard notation covers 1 to 3999 because there is no standard symbol above M repeated three times."
+      },
+      {
+        "q": "How do I write 4 or 9 in Roman numerals?",
+        "a": "Use subtractive notation: IV is 4 and IX is 9, with a smaller symbol before a larger one."
+      },
+      {
+        "q": "Is there a Roman numeral for zero?",
+        "a": "No, the Romans had no zero symbol, so conversion starts at 1 (I)."
+      }
+    ]
   }
 ]
