@@ -3,7 +3,8 @@
 
   python scripts/sync_models.py                  write the data into tools/llm-model-picker.html
   python scripts/sync_models.py --check          fail when the tool is out of date (used by the deploy)
-  python scripts/sync_models.py --compare OLD    also fail when an automatic price update changed more than prices and limits
+  python scripts/sync_models.py --compare OLD    also check an automatic update: known models may change only
+                                                 in price and limits, and at most 4 new models may be added
 """
 import datetime
 import html
@@ -27,6 +28,13 @@ def load(path):
 
 data = load(os.path.join(ROOT, "models.json"))
 models = data["models"]
+old = None
+if "--compare" in sys.argv:
+    old = {m["name"]: m for m in load(sys.argv[sys.argv.index("--compare") + 1])["models"]}
+    # Ratings of new models never come from the AI: update_ratings.py looks them up by the exact name.
+    for m in models:
+        if m.get("name") not in old:
+            m.update(match=re.escape(m.get("name", "?")).replace("\\ ", " ") + r"(?= \(|$)", chat=None, code=None)
 num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
 for m in models:
     n = m.get("name", "?")
@@ -48,16 +56,23 @@ if len({m["name"] for m in models}) != len(models) or len(models) < 5:
     bad.append("duplicate or missing models")
 for d in [data["prices_checked"], *data["ratings_date"].values()]:
     datetime.date.fromisoformat(d)
-if "--compare" in sys.argv:
-    old = {m["name"]: m for m in load(sys.argv[sys.argv.index("--compare") + 1])["models"]}
-    if set(old) != {m["name"] for m in models}:
-        bad.append("models were added or removed")
+if old is not None:
+    added = [m for m in models if m["name"] not in old]
+    if set(old) - {m["name"] for m in models}:
+        bad.append("models were removed")
+    if len(added) > 4:
+        bad.append("more than 4 new models at once")
+    if {m["company"] for m in added} - {m["company"] for m in old.values()}:
+        bad.append("a new model is from a company that is not listed yet")
     for m in models:
         o = old.get(m["name"], m)
         if any(o[k] != m[k] for k in ("company", "match", "source", "chat", "code")):
             bad.append(f"{m['name']}: only prices, limits, image, open and note may change")
 if bad:
     sys.exit("MODELS FAILED:\n  - " + "\n  - ".join(bad))
+if old is not None:
+    with open(os.path.join(ROOT, "models.json"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(data, ensure_ascii=False, indent=1))
 
 
 def compact(m):
