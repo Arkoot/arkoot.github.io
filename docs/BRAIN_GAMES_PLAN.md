@@ -1,7 +1,7 @@
 # Brain games site: plan (draft, 2026-12-13)
 
 ## Verdict
-Possible, and a good fit. It reuses the UtilNest machine almost one to one: static site on GitHub Pages, a planner (Sonnet) writes a short spec, a builder (Haiku) writes one game, scripts validate it, the workflow deploys. Separate GitHub org and repo, so it never touches the utils site.
+Possible, and a good fit. It reuses the UtilsTool machine almost one to one: static site on GitHub Pages, a planner (Sonnet) writes a short spec, a builder (Haiku) writes one game, scripts validate it, the workflow deploys. Separate GitHub org and repo, so it never touches the utils site.
 
 ## Two honest corrections before we build
 1. **No claim that games prevent dementia.** Evidence is mixed. Some trials of cognitive training (for example speed-of-processing training in the ACTIVE study) show benefits, but "plays our game, avoids dementia" is not provable, and saying it could break advertising rules and mislead people. Wording: "keep your mind active and enjoy it", plus a visible line "not a medical test or treatment". The site never scores anyone as "at risk".
@@ -34,7 +34,7 @@ Start with 12 games (2 per skill), then 1-4 new games per day from the agent.
 - Caregiver page: how to play together, seeing a doctor if worried (link to national dementia helpline pages, no diagnosis).
 - Languages: English first, text kept in one file per game so translation is easy later.
 
-## Architecture (copy of the UtilNest loop)
+## Architecture (copy of the UtilsTool loop)
 ```
 games/<slug>.html      one self-contained game fragment (vanilla JS, no libraries)
 games.json             registry: slug, name, skill, difficulty range, description, how-to
@@ -49,17 +49,17 @@ build.py               fails on thin or broken pages
 The shared `engine.js` is the key difference from utils. It keeps every game consistent (big buttons, progress saving, difficulty), so Haiku only writes the game rules and drawing, which is cheaper and safer.
 
 ## The agent
-- Runs a few times a day, adds exactly one game per run (same hard cap and gate as the UtilNest plan).
+- Runs a few times a day, adds exactly one game per run (same hard cap and gate as the UtilsTool plan).
 - Planner picks the next game from the backlog (balanced across skills), writes a spec, Haiku builds it, scripts validate.
 - **New automatic check a game needs:** a headless browser smoke test (Playwright) that opens the game, plays a scripted round and fails on console errors or a stuck screen. Utils were simple to verify; a game that loads but cannot be won is the main new risk.
 - Hard rules: no network calls, no medical claims, no flashing above 3 per second, minimum 18px text, every control reachable by keyboard.
 - Fun can't be judged by the agent, so you play each new game for a minute before it goes public, or the agent publishes to a "new" shelf first and you promote the good ones.
 
 ## Cost
-Same as UtilNest: hosting free, about 0.05% of the weekly Pro pool per game with Haiku building. If the scheduled agent runs on the API instead, a game is roughly 100-150k Haiku tokens, around $0.02-0.05.
+Same as UtilsTool: hosting free, about 0.05% of the weekly Pro pool per game with Haiku building. If the scheduled agent runs on the API instead, a game is roughly 100-150k Haiku tokens, around $0.02-0.05.
 
 ## Phases
-1. **Setup (1 session):** new org, repo `<org>.github.io`, copy the UtilNest shell, theme for older users, `engine.js`.
+1. **Setup (1 session):** new org, repo `<org>.github.io`, copy the UtilsTool shell, theme for older users, `engine.js`.
 2. **First 6 games by hand with the loop** to tune specs, engine and the validator.
 3. **Smoke-test script + deploy workflow**, then 6 more games.
 4. **Content pages** (about, caregiver, privacy, medical disclaimer), sitemap, Search Console.

@@ -1,4 +1,4 @@
-# UtilNest plan
+# UtilsTool plan
 
 Goal: a free static utils site on GitHub Pages. A cloud agent adds a new, SEO-ready util every few hours. Small ads (AdSense) pay for it later.
 
@@ -135,4 +135,4 @@ Needs from the user: a Google account project for the Gemini free key (or Fireba
 
 ### Known loose ends
 - A scratch install of the Claude Code CLI was left at `D:\_cli_probe` (the safety check blocked deleting it). Safe to delete by hand.
-- Site name: UtilNest vs Arkoot still undecided. Search Console / Bing sitemap submission still to do. AdSense and free-AI plans are parked (see above).
+- Site name: UtilsTool (decided 2026-12-31, planned domain utilstool.dev, hosting to move to Cloudflare Pages). Search Console / Bing sitemap submission still to do. AdSense and free-AI plans are parked (see above).

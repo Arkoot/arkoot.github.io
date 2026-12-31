@@ -1,6 +1,6 @@
 # AGENT.md - how the site grows itself
 
-Each run adds exactly ONE new util to UtilNest, then pushes. The work is split to save tokens:
+Each run adds exactly ONE new util to UtilsTool, then pushes. The work is split to save tokens:
 
 | Role | Model | Job |
 |---|---|---|
