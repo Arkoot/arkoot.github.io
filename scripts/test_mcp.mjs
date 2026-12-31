@@ -61,6 +61,21 @@ await Promise.all([
   gives('rows can be sent', 'rice-score-calculator', { feature: 'A', reach: 300, impact: '3', confidence: '0.5', effort: 4, feature_2: 'B', reach_2: 500, impact_2: '1', confidence_2: '0.8', effort_2: 1 }, '', /B: 400\nA: 112\.5/),
   gives('editable table cells are read', 'test-case-generator', { title: 'Login', title_2: 'Logout' }, '', /TC-001 \| Login[\s\S]*TC-002 \| Logout/)
 ]);
+// Example values on a form must never pass for the user's own.
+const noted = async (name, slug, inputs, want, not = /^$/) => { const t = await run(slug, inputs), s = t.content[0].text; check(name, !t.isError && want.test(s) && !not.test(s), t); };
+await Promise.all([
+  noted('tax: deductions that were not given count as 0', 'india-income-tax-calculator', { yearly_salary_before_tax: 1800000 }, /Not given[^\n]*80c_investments = 0; 80d_health_insurance = 0/),
+  noted('tax: deductions that were given are not called assumed', 'india-income-tax-calculator', { yearly_salary_before_tax: 1800000, '80c_investments': 150000, '80d_health_insurance': 25000 }, /Old regime tax: ₹/, /Not given[^\n]*80c_inv/),
+  noted('a missing main amount is reported', 'us-income-tax-calculator', { children_under_17: 1 }, /Not given[^\n]*wages_and_other_ordinary_income = 85000; pre_tax_401_ira_and_other_adjustments = 0/),
+  noted('no hidden down payment', 'mortgage-calculator', {}, /Not given[^\n]*down_payment = 0/),
+  noted('a long result starts with the note', 'emi-calculator', { loan_amount: 500000, annual_interest_rate: 8.5, tenure: 20, schedule_view: 'all' }, /^Not given[^\n]*tenure_unit = /),
+  noted('no note when everything is given', 'hash-generator', { text: 'abc' }, /SHA-256/, /Not given/)
+]);
+{
+  const old = async more => (await run('india-income-tax-calculator', { yearly_salary_before_tax: 1800000, ...more })).content[0].text.match(/Old regime tax: (\S+)/)?.[1];
+  const [none, zero, some] = await Promise.all([old({}), old({ '80c_investments': 0, '80d_health_insurance': 0 }), old({ '80c_investments': 150000 })]);
+  check('tax: leaving a deduction out equals 0, and giving it changes the tax', none && none === zero && some !== none, [none, zero, some]);
+}
 x = await run('rice-score-calculator', { foo: 1 }); check('a wrong row input is explained briefly', x.isError && !/reach_3/.test(x.content[0].text), x);
 const two = await Promise.all([run('emi-calculator', { loan_amount: 100000, annual_interest_rate: 0, tenure: 10 }), run('emi-calculator', { loan_amount: 240000, annual_interest_rate: 0, tenure: 10 })]);
 check('calls do not mix', /833\.33/.test(two[0].content[0].text) && /2,?000/.test(two[1].content[0].text), two);

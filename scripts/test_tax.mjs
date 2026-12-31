@@ -12,6 +12,7 @@ const bad = []; let n = 0;
 for (const [slug, cases] of Object.entries(suite)) {
   const tool = tools.find(t => t.slug === slug);
   if (!tool) { bad.push(`${slug}: missing from the MCP server`); continue; }
+  tool.html = tool.html.replaceAll(' data-mcp-zero', ''); // the known answers start from the example values on the website
   for (const { inputs, expect } of cases) {
     n++; let text; try { text = (await run(tool, inputs)).text; } catch (e) { text = 'ERROR ' + e.message; }
     const lines = text.split('\n').map(l => l.trim());

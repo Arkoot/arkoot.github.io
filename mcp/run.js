@@ -69,7 +69,10 @@ export async function rowInputs(app) {
 
 /** Starts the tool's script with a private window. Nothing is shared between calls. */
 export function boot(html, script) {
-  const doc = createDocument(html), timers = []; let now = 0, id = 1;
+  const doc = createDocument(html), timers = [];
+  // Example amounts marked data-mcp-zero (deductions and other optional amounts) are for website visitors, who can see them. A caller who leaves one out means 0.
+  for (const e of doc.querySelectorAll('input')) if (e.getAttribute('data-mcp-zero') !== null) e.value = '0';
+  let now = 0, id = 1;
   const set = (f, ms, every, a) => { timers.push({ id, at: now + (Number(ms) || 0), f, every: every ? Math.max(1, Number(ms) || 1) : 0, a, n: 0 }); return id++; };
   const clear = i => { const k = timers.findIndex(t => t.id === i); if (k >= 0) timers.splice(k, 1); };
   let busy = 0; const subtle = new Proxy({}, { get: (o, k) => async (...a) => { busy++; try { return await globalThis.crypto.subtle[k](...a); } finally { busy--; } } });
@@ -167,6 +170,16 @@ function read(doc, given, before, notes = new Set()) {
   if (text.length > MAX_OUT) text = text.slice(0, MAX_OUT) + `\n… (cut at ${MAX_OUT} characters)`;
   return { text, failed: fail && !lines.length };
 }
+/** What the tool used for every input the caller left out, so that no example value goes unnoticed. */
+function assumed(doc, given, before) {
+  const out = [];
+  for (const f of fields(doc)) {
+    const e = f.el; if (given.has(e) || hiddenEl(e) || (before.has(e) && before.get(e) !== e.value)) continue; // changed by the tool: a result
+    let v = f.type === 'checkbox' ? (e.checked ? 'yes' : '') : f.type === 'select' ? clean(e.selectedOptions[0]?.textContent || '') : f.type === 'radio' ? (r => r ? labelOf(doc, r) : '')(f.els.find(r => r.checked)) : clean(e.value);
+    if (v) out.push(`${f.name} = ${v.length > 80 ? v.slice(0, 77) + '...' : v}`);
+  }
+  return out.length > 40 ? [...out.slice(0, 40), `and ${out.length - 40} more`] : out;
+}
 const snapshot = doc => { const m = new Map(); for (const e of doc.querySelectorAll('input,select,textarea')) m.set(e, e.value); return m; };
 
 export async function run(tool, inputs = {}, action) {
@@ -217,6 +230,7 @@ export async function run(tool, inputs = {}, action) {
   // Say what else the tool can do, so the caller knows that, for example, Minify exists too.
   const more = pressed ? actions(doc).filter(a => a !== clean(pressed.textContent) && !SKIP_BUTTON.test(a)) : [];
   if (more.length && r.text && !r.failed) r.text += `\nButton used: ${clean(pressed.textContent)}. Other choices for "action": ${more.slice(0, 15).join(', ')}.`;
+  r.assumed = assumed(doc, given, before);
   r.doc = doc;
   return r;
 }

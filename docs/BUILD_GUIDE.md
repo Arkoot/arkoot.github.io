@@ -52,6 +52,7 @@ Use the exact title, description, category and faq from the spec. Valid JSON onl
 ## Quality checklist
 - Works on empty input (shows a hint, never throws).
 - Handles invalid input with a clear error in the status line.
+- An optional amount that starts with an example value other than 0 (a deduction, fee, down payment or extra payment) has the attribute `data-mcp-zero` on its `<input>`. Assistants that use the tool through MCP do not see the example, so for them it counts as 0.
 - Copy buttons use `navigator.clipboard.writeText(...)`.
 - Output updates live when it is cheap (use `input` events), otherwise via a button.
 - Text is plain and helpful; no hype, no made-up statistics.

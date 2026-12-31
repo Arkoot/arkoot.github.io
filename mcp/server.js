@@ -81,7 +81,10 @@ const CALL = {
     if (!t.script) return bad(`${t.name} works only on the website. Give the user this link: ${link(t)}`);
     const r = await run(t, i, a.action ? String(a.action) : '');
     if (r.failed) return bad(r.text);
-    return ok((r.text || 'The tool gave no output. Check the inputs with get_tool.') + `\n\nSource: ${link(t)}`);
+    // Example values must not pass for the user's own. With a long result, say so first, because apps may cut the end.
+    const note = r.assumed.length ? 'Not given, so these values were assumed where the tool needs them (tell the user, or run again with the right ones): ' + r.assumed.join('; ') + '.' : '';
+    const text = r.text || 'The tool gave no output. Check the inputs with get_tool.';
+    return ok((!note ? text : text.length > 1500 ? note + '\n\n' + text : text + '\n\n' + note) + `\n\nSource: ${link(t)}`);
   }
 };
 
