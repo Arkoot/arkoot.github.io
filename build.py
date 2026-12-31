@@ -246,7 +246,7 @@ def page(*, path, title, description, body, jsonld=(), og_type="website", kind="
 <header class="site-header"><div class="wrap">
   <a class="logo" href="{url()}"><span class="logo-mark" aria-hidden="true">&#9889;</span><span>{esc(NAME)}</span></a>
   <form class="hsearch" role="search" action="{url()}" method="get"><input type="search" name="q" placeholder="Search tools" aria-label="Search tools" autocomplete="off"></form>
-  <nav><a href="{url()}#all-tools">All tools</a><a href="{url('guides/')}">Visas</a><a href="{url('connect/')}">AI connect</a><a href="{url('about/')}">About</a><button type="button" id="theme" class="icon-btn" aria-label="Switch light or dark theme" title="Switch light or dark theme">&#9680;</button></nav>
+  <nav><a href="{url('connect/')}">AI connect</a><a href="{url(cat_path('Tax'))}">Tax</a><a href="{url('guides/')}">Visas</a><a href="{url()}#all-tools">All tools</a><a href="{url('about/')}">About</a><button type="button" id="theme" class="icon-btn" aria-label="Switch light or dark theme" title="Switch light or dark theme">&#9680;</button></nav>
 </div></header>
 <main class="wrap">
 {body}
@@ -503,6 +503,8 @@ write("guides/index.html", page(
 sitemap.append((url("guides/"), max(g["checked"] for g in GUIDES)))
 
 # Home page
+# Counted by scripts/build_mcp.mjs; without it (local preview, forwarding pages) use a safe wording.
+MCP_COUNT = os.environ.get("MCP_COUNT", "").strip() or "more than 180"
 total_tools = len(tools)
 chips = [f'<button type="button" class="chip on" data-cat="all" aria-pressed="true">All<small>{total_tools}</small></button>']
 sections = []
@@ -526,24 +528,41 @@ tools_data = json.dumps(
     ],
     ensure_ascii=False,
 ).replace("</", "<\\/")
+FOCUS_TAX = [("india-income-tax-calculator", "India income tax"), ("fast-ds-calculator", "FAST-DS 2026"), ("tds-calculator", "TDS"),
+             ("us-income-tax-calculator", "US income tax"), ("us-take-home-pay-calculator", "US take-home pay"), ("us-capital-gains-tax-calculator", "US capital gains")]
+focus_tax = "".join(f'<a href="{url("tools/" + s + "/")}">{esc(n)}</a>' for s, n in FOCUS_TAX if any(t["slug"] == s for t in tools))
 home_body = f"""
 <section class="hero">
 <span class="eyebrow">Free &middot; No sign-up &middot; Runs in your browser</span>
 <h1>Free online tools that just work</h1>
 <p class="lede">{esc(config['tagline'])}</p>
 <div class="searchbar"><input class="search" type="search" id="q" placeholder="Search {total_tools} tools: json, bmi, regex, password..." aria-label="Search tools" autocomplete="off"><kbd>/</kbd></div>
-<div class="hero-actions"><button type="button" id="surprise" class="btn primary">&#127922; Surprise me</button><a class="btn" href="#all-tools">Browse all tools</a><a class="btn" href="{url('connect/')}">Use in Claude or Codex</a></div>
+<div class="hero-actions"><button type="button" id="surprise" class="btn primary">&#127922; Surprise me</button><a class="btn" href="#all-tools">Browse all tools</a></div>
+</section>
+<section id="results" hidden>
+<div class="section-title"><h2>Search results</h2><small id="results-note"></small></div>
+<div class="grid" id="results-grid"></div>
+</section>
+<section id="focus" class="focus">
+<article class="focus-card">
+<h2><a href="{url('connect/')}">&#129302; Use {esc(NAME)} inside your AI assistant</a></h2>
+<p>Connect Claude, Codex, Cursor or VS Code once, and your assistant can run {MCP_COUNT} of these tools for you while you chat. It is free, with no account and no API key.</p>
+<div class="copy-box"><pre><code>{url('mcp')}</code></pre></div>
+<p class="focus-act"><a class="btn primary" href="{url('connect/')}">See how to connect</a></p>
+</article>
+<article class="focus-card">
+<h2><a href="{url(cat_path('Tax'))}">&#129534; Tax calculators for India and the US</a></h2>
+<p>See what you owe, step by step, with current rates. Compare India's old and new regimes, check the FAST-DS 2026 cost, or work out your US take-home pay.</p>
+<div class="focus-links">{focus_tax}</div>
+<p class="focus-act"><a class="btn primary" href="{url(cat_path('Tax'))}">See all {len(by_cat.get('Tax', []))} tax calculators</a></p>
+</article>
+</section>
 <div class="hero-stats">
 <div><b data-count="{total_tools}">{total_tools}</b><span>free tools</span></div>
 <div><b data-count="{len(chips) - 1}">{len(chips) - 1}</b><span>categories</span></div>
 <div><b data-count="0">0</b><span>sign-ups or uploads</span></div>
 <div><b data-count="100" data-suffix="%">100%</b><span>in your browser</span></div>
 </div>
-</section>
-<section id="results" hidden>
-<div class="section-title"><h2>Search results</h2><small id="results-note"></small></div>
-<div class="grid" id="results-grid"></div>
-</section>
 <section id="totd" class="totd" hidden>
 <span class="ico totd-ico" aria-hidden="true"></span>
 <div class="totd-text"><small>Tool of the day</small><strong class="totd-name"></strong><p class="totd-desc"></p></div>
@@ -588,8 +607,6 @@ STATIC = {
     "privacy": ("Privacy Policy", f"Privacy policy for {NAME}: what stays on your device, and how analytics and advertising cookies are used."),
     "connect": ("Free MCP Server With 180+ Tools for AI Assistants", f"Connect {NAME} to Claude, Codex, Cursor or VS Code with one free MCP server. Your assistant can run calculators, converters and text tools."),
 }
-# Counted by scripts/build_mcp.mjs; without it (local preview, forwarding pages) use a safe wording.
-MCP_COUNT = os.environ.get("MCP_COUNT", "").strip() or "more than 180"
 for name, (title, desc) in STATIC.items():
     body = "<section class='content'>" + read(os.path.join(ROOT, "pages", f"{name}.html")).replace("{{SITE_NAME}}", esc(NAME)).replace("{{TOOL_COUNT}}", str(len(tools))).replace("{{MCP_COUNT}}", MCP_COUNT).replace("{{HOME_URL}}", url()).replace("{{CATEGORY_LINKS}}", "<p class='foot-cats'>" + category_links() + "</p>") + "</section>"
     write(f"{name}/index.html", page(path=f"{name}/", title=title, description=desc, body=body))

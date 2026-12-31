@@ -1,0 +1,110 @@
+{
+ "note": "Known answers: the headline results for these inputs. When a rate changes, work out the new answers from the official rule, not from the tool.",
+ "tests": {
+  "india-income-tax-calculator": [
+   {"inputs":{"f-sal":1275000,"f-c80":0,"f-d80":0},"expect":["New regime tax: ₹0","Old regime tax: ₹1,87,200","Monthly pay after tax (better regime): ₹1,06,250"]},
+   {"inputs":{"f-sal":1325000,"f-c80":0,"f-d80":0},"expect":["New regime tax: ₹52,000","Old regime tax: ₹2,02,800","Monthly pay after tax (better regime): ₹1,06,083"]},
+   {"inputs":{"f-sal":1500000},"expect":["New regime tax: ₹97,500","Old regime tax: ₹2,02,800","Monthly pay after tax (better regime): ₹1,16,875"]},
+   {"inputs":{"f-sal":0,"f-oth":500000,"f-c80":0,"f-d80":0},"expect":["New regime tax: ₹0","Old regime tax: ₹0","Monthly pay after tax (better regime): ₹41,667"]},
+   {"inputs":{"f-sal":0,"f-oth":500010,"f-c80":0,"f-d80":0},"expect":["New regime tax: ₹0","Old regime tax: ₹13,002","Monthly pay after tax (better regime): ₹41,668"]},
+   {"inputs":{"f-sal":0,"f-oth":5000000,"f-c80":0,"f-d80":0},"expect":["New regime tax: ₹11,23,200","Old regime tax: ₹13,65,000","Monthly pay after tax (better regime): ₹3,23,067"]},
+   {"inputs":{"f-sal":0,"f-oth":5100000,"f-c80":0,"f-d80":0},"expect":["New regime tax: ₹12,27,200","Old regime tax: ₹14,69,000","Monthly pay after tax (better regime): ₹3,22,733"]},
+   {"inputs":{"f-sal":0,"f-oth":60000000,"f-c80":0,"f-d80":0},"expect":["New regime tax: ₹2,28,54,000","Old regime tax: ₹2,53,79,250","Monthly pay after tax (better regime): ₹30,95,500"]},
+   {"inputs":{"f-sal":0,"f-oth":1000000,"f-age":"80","f-c80":0,"f-d80":0},"expect":["New regime tax: ₹0","Old regime tax: ₹1,04,000","Monthly pay after tax (better regime): ₹83,333"]}
+  ],
+  "fast-ds-calculator": [
+   {"inputs":{},"expect":["Total to pay: ₹21,00,000","Tax and additional amount: ₹21,00,000","Flat fee: ₹0"]},
+   {"inputs":{"f-a":6000000,"f-i":2000000},"expect":["Total to pay: ₹48,00,000","Tax and additional amount: ₹48,00,000","Flat fee: ₹0"]},
+   {"inputs":{"f-a":0,"f-i":0,"f-b":40000000},"expect":["Total to pay: ₹1,00,000","Tax and additional amount: ₹0","Flat fee: ₹1,00,000"]},
+   {"inputs":{"f-a":1000000,"f-i":0,"f-b":1000000,"f-late":"2"},"expect":["Total to pay: ₹7,14,000","Tax and additional amount: ₹6,00,000","Flat fee: ₹1,00,000"]},
+   {"inputs":{"f-ord":"2026-09-15"},"expect":["Total to pay: ₹21,00,000","Tax and additional amount: ₹21,00,000","Flat fee: ₹0"]},
+   {"inputs":{"f-ord":"2027-01-10"},"expect":["Total to pay: ₹21,00,000","Tax and additional amount: ₹21,00,000","Flat fee: ₹0"]}
+  ],
+  "hra-exemption-calculator": [
+   {"inputs":{},"expect":["Tax-free HRA: ₹2,04,000","Taxable HRA: ₹96,000","Tax-free per month: ₹17,000"]},
+   {"inputs":{"f-ct":"40","f-r":60000},"expect":["Tax-free HRA: ₹2,40,000","Taxable HRA: ₹60,000","Tax-free per month: ₹20,000"]},
+   {"inputs":{"f-r":4000},"expect":["Tax-free HRA: ₹0","Taxable HRA: ₹3,00,000","Tax-free per month: ₹0"]},
+   {"inputs":{"f-r":90000,"f-h":20000},"expect":["Tax-free HRA: ₹2,40,000","Taxable HRA: ₹0","Tax-free per month: ₹20,000"]}
+  ],
+  "india-capital-gains-tax-calculator": [
+   {"inputs":{},"expect":["Tax including cess: ₹35,750","Gain: ₹4,00,000"]},
+   {"inputs":{"f-sd":"2024-08-01","f-bd":"2024-01-01"},"expect":["Tax including cess: ₹83,200","Gain: ₹4,00,000"]},
+   {"inputs":{"f-k":"pr","f-b":3000000,"f-s":6000000,"f-bd":"2010-05-01","f-c1":167,"f-c2":376},"expect":["Tax including cess: ₹0","Gain: ₹30,00,000"]},
+   {"inputs":{"f-k":"pr","f-b":3000000,"f-s":9000000,"f-bd":"2015-05-01","f-c1":254,"f-c2":376},"expect":["Tax including cess: ₹7,80,000","Gain: ₹60,00,000"]},
+   {"inputs":{"f-k":"ot","f-bd":"2025-06-01"},"expect":["Tax including cess: ₹1,24,800","Gain: ₹4,00,000"]},
+   {"inputs":{"f-s":400000},"expect":["Gain or loss: −₹1,00,000","Tax: ₹0"]},
+   {"inputs":{"f-bd":"2025-10-01","f-sd":"2026-10-01"},"expect":["Tax including cess: ₹83,200","Gain: ₹4,00,000"]},
+   {"inputs":{"f-bd":"2025-10-01","f-sd":"2026-10-02"},"expect":["Tax including cess: ₹35,750","Gain: ₹4,00,000"]}
+  ],
+  "tds-calculator": [
+   {"inputs":{},"expect":["TDS to deduct: ₹6,000","Pay to the other party: ₹54,000","Rate: 10%"]},
+   {"inputs":{"f-a":40000,"f-e":30000},"expect":["TDS to deduct: ₹7,000","Pay to the other party: ₹33,000","Rate: 10%"]},
+   {"inputs":{"f-a":50000},"expect":["TDS to deduct: ₹0","Pay to the other party: ₹50,000","Rate: 10%"]},
+   {"inputs":{"f-k":"ci","f-a":35000},"expect":["TDS to deduct: ₹350","Pay to the other party: ₹34,650","Rate: 1%"]},
+   {"inputs":{"f-k":"co","f-a":20000,"f-e":90000},"expect":["TDS to deduct: ₹2,200","Pay to the other party: ₹17,800","Rate: 2%"]},
+   {"inputs":{"f-k":"gd","f-a":6000000},"expect":["TDS to deduct: ₹1,000","Pay to the other party: ₹59,99,000","Rate: 0.1%"]},
+   {"inputs":{"f-k":"gd","f-a":6000000,"f-pan":false},"expect":["TDS to deduct: ₹50,000","Pay to the other party: ₹59,50,000","Rate: 5%"]},
+   {"inputs":{"f-k":"pr","f-a":5000000},"expect":["TDS to deduct: ₹50,000","Pay to the other party: ₹49,50,000","Rate: 1%"]},
+   {"inputs":{"f-k":"rb","f-a":50000,"f-e":500000},"expect":["TDS to deduct: ₹0","Pay to the other party: ₹50,000","Rate: 10%"]},
+   {"inputs":{"f-k":"cm","f-a":30000,"f-pan":false},"expect":["TDS to deduct: ₹6,000","Pay to the other party: ₹24,000","Rate: 20%"]}
+  ],
+  "gratuity-calculator": [
+   {"inputs":{},"expect":["Gratuity due: ₹2,76,923","Tax-free part: ₹2,76,923","Taxable part: ₹0"]},
+   {"inputs":{"f-m":6},"expect":["Gratuity due: ₹2,42,308","Tax-free part: ₹2,42,308","Taxable part: ₹0"]},
+   {"inputs":{"f-y":4,"f-m":11},"expect":["Gratuity due: ₹0","Years counted: 5","Message: At least 5 years of service are normally needed for this type of job."]},
+   {"inputs":{"f-y":1,"f-m":0,"f-k":"f"},"expect":["Gratuity due: ₹34,615","Tax-free part: ₹34,615","Taxable part: ₹0"]},
+   {"inputs":{"f-tot":200000},"expect":["Gratuity due: ₹4,61,538","Tax-free part: ₹4,61,538","Taxable part: ₹0"]},
+   {"inputs":{"f-w":300000,"f-y":20,"f-m":0},"expect":["Gratuity due: ₹20,00,000","Tax-free part: ₹20,00,000","Taxable part: ₹0"]},
+   {"inputs":{"f-u":1900000},"expect":["Gratuity due: ₹2,76,923","Tax-free part: ₹1,00,000","Taxable part: ₹1,76,923"]}
+  ],
+  "epf-calculator": [
+   {"inputs":{"f-y":1,"f-bal":0,"f-g":0,"f-r":0},"expect":["Balance at the end: ₹1,19,010","Your contributions: ₹72,000","Employer EPF share: ₹47,010","Interest earned: ₹0"]},
+   {"inputs":{"f-y":1,"f-bal":100000,"f-g":0,"f-r":12,"f-w":10000},"expect":["Balance at the end: ₹1,31,838","Your contributions: ₹14,400","Employer EPF share: ₹4,404","Interest earned: ₹13,034"]},
+   {"inputs":{"f-y":1,"f-bal":0,"f-g":0,"f-r":0,"f-k":"c"},"expect":["Balance at the end: ₹47,010","Your contributions: ₹36,000","Employer EPF share: ₹11,010","Interest earned: ₹0"]}
+  ],
+  "fastag-annual-pass-calculator": [
+   {"inputs":{},"expect":["Yearly toll without a pass: ₹12,240","Cheapest way with passes: ₹3,075","You save: ₹9,165"]},
+   {"inputs":{"f-n":2},"expect":["Yearly toll without a pass: ₹2,040","Cheapest way with passes: ₹2,040","You save: ₹0"]},
+   {"inputs":{"f-n":20},"expect":["Yearly toll without a pass: ₹20,400","Cheapest way with passes: ₹6,150","You save: ₹14,250"]},
+   {"inputs":{"f-n":17},"expect":["Yearly toll without a pass: ₹17,340","Cheapest way with passes: ₹3,415","You save: ₹13,925"]},
+   {"inputs":{"f-t":15},"expect":["Yearly toll without a pass: ₹2,160","Cheapest way with passes: ₹2,160","You save: ₹0"]}
+  ],
+  "us-income-tax-calculator": [
+   {"inputs":{},"expect":["Federal income tax: $8,770.00","Effective rate: 10.32%","Top bracket: 22%","Still to pay: $8,770.00"]},
+   {"inputs":{"f-w":71500},"expect":["Federal income tax: $5,800.00","Effective rate: 8.11%","Top bracket: 12%","Still to pay: $5,800.00"]},
+   {"inputs":{"f-st":"j","f-w":800900,"f-k":0},"expect":["Federal income tax: $206,583.50","Effective rate: 25.79%","Top bracket: 35%","Still to pay: $206,583.50"]},
+   {"inputs":{"f-st":"h","f-w":664750,"f-k":0},"expect":["Federal income tax: $191,171.00","Effective rate: 28.76%","Top bracket: 35%","Still to pay: $191,171.00"]},
+   {"inputs":{"f-st":"p","f-w":400450,"f-k":0},"expect":["Federal income tax: $103,291.75","Effective rate: 25.79%","Top bracket: 35%","Still to pay: $103,291.75"]},
+   {"inputs":{"f-y":"2027","f-st":"h","f-w":686275,"f-k":0},"expect":["Federal income tax: $197,360.00","Effective rate: 28.76%","Top bracket: 35%","Still to pay: $197,360.00"]},
+   {"inputs":{"f-y":"2027","f-st":"j","f-w":826850,"f-k":0},"expect":["Federal income tax: $213,290.50","Effective rate: 25.8%","Top bracket: 35%","Still to pay: $213,290.50"]},
+   {"inputs":{"f-st":"j","f-w":120000,"f-k":0,"f-ch":2},"expect":["Federal income tax: $5,640.00","Effective rate: 4.7%","Top bracket: 12%","Still to pay: $5,640.00"]},
+   {"inputs":{"f-w":60000,"f-k":0,"f-old":"1"},"expect":["Federal income tax: $4,054.00","Effective rate: 6.76%","Top bracket: 12%","Still to pay: $4,054.00"]},
+   {"inputs":{"f-w":85000,"f-k":0,"f-old":"1"},"expect":["Federal income tax: $8,231.00","Effective rate: 9.68%","Top bracket: 22%","Still to pay: $8,231.00"]},
+   {"inputs":{"f-w":5000,"f-k":9000},"expect":["Federal income tax: $0.00","Effective rate: 0%","Top bracket: 10%","Still to pay: $0.00"]},
+   {"inputs":{"f-wh":10000},"expect":["Federal income tax: $8,770.00","Effective rate: 10.32%","Top bracket: 22%","Refund: $1,230.00"]}
+  ],
+  "us-take-home-pay-calculator": [
+   {"inputs":{"f-k":0,"f-h":0},"expect":["Take-home per paycheck: $2,368.94","Take-home per year: $61,592.50","Share of salary you keep: 82.12%"]},
+   {"inputs":{"f-k":0,"f-h":0,"f-w":250000,"f-y":"2027"},"expect":["Take-home per paycheck: $7,062.36","Take-home per year: $183,621.40","Share of salary you keep: 73.45%"]},
+   {"inputs":{},"expect":["Take-home per paycheck: $2,221.27","Take-home per year: $57,752.95","Share of salary you keep: 77%"]},
+   {"inputs":{"f-k":0,"f-h":0,"f-s":5},"expect":["Take-home per paycheck: $2,224.71","Take-home per year: $57,842.50","Share of salary you keep: 77.12%"]}
+  ],
+  "self-employment-tax-calculator": [
+   {"inputs":{},"expect":["Self-employment tax: $8,477.73","Income tax on this profit: $3,559.47","Set aside each quarter: $3,009.30","Share of profit: 20.06%"]},
+   {"inputs":{"f-p":400},"expect":["Self-employment tax: $0.00","Income tax on this profit: $0.00","Set aside each quarter: $0.00","Share of profit: 0%"]},
+   {"inputs":{"f-p":100000,"f-w":184500},"expect":["Self-employment tax: $3,369.80","Income tax on this profit: $22,587.20","Set aside each quarter: $6,489.25","Share of profit: 25.96%"]},
+   {"inputs":{"f-p":300000},"expect":["Self-employment tax: $31,605.90","Income tax on this profit: $45,177.61","Set aside each quarter: $19,195.88","Share of profit: 25.59%"]},
+   {"inputs":{"f-p":0},"expect":["Self-employment tax: $0.00","Income tax on this profit: $0.00","Set aside each quarter: $0.00","Share of profit: 0%"]}
+  ],
+  "us-capital-gains-tax-calculator": [
+   {"inputs":{},"expect":["Federal tax on the gain: $2,250.00","Gain: $15,000.00","Share of the gain: 15%","You keep: $12,750.00"]},
+   {"inputs":{"f-h":"s"},"expect":["Federal tax on the gain: $3,300.00","Gain: $15,000.00","Share of the gain: 22%","You keep: $11,700.00"]},
+   {"inputs":{"f-i":55550},"expect":["Federal tax on the gain: $750.00","Gain: $15,000.00","Share of the gain: 5%","You keep: $14,250.00"]},
+   {"inputs":{"f-i":0,"f-s":20000},"expect":["Federal tax on the gain: $0.00","Gain: $10,000.00","Share of the gain: 0%","You keep: $10,000.00"]},
+   {"inputs":{"f-i":195000,"f-s":30000},"expect":["Federal tax on the gain: $3,570.00","Gain: $20,000.00","Share of the gain: 17.85%","You keep: $16,430.00"]},
+   {"inputs":{"f-i":561600,"f-s":20000},"expect":["Federal tax on the gain: $2,380.00","Gain: $10,000.00","Share of the gain: 23.8%","You keep: $7,620.00"]},
+   {"inputs":{"f-s":5000},"expect":["Gain or loss: −$5,000.00","Tax: $0.00"]},
+   {"inputs":{"f-y":"2027","f-i":66650,"f-s":11000},"expect":["Federal tax on the gain: $0.00","Gain: $1,000.00","Share of the gain: 0%","You keep: $1,000.00"]}
+  ]
+ }
+}

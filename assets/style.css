@@ -251,7 +251,7 @@ body.ads-on .ad-bottom { margin: 26px 0; min-height: 100px; max-height: 130px; o
 .copy-box pre { margin: 0; padding: 14px 84px 14px 14px; overflow-x: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; font-size: 14px; }
 .copy-box pre code { background: none; padding: 0; border: 0; }
 .copy-box button { position: absolute; top: 7px; right: 7px; padding: 6px 12px; font-size: 13px; }
-@media (max-width: 520px) { .site-header nav a[href$="/connect/"], .site-header nav a[href$="/about/"] { display: none; } }
+@media (max-width: 520px) { .site-header nav a[href$="#all-tools"], .site-header nav a[href$="/about/"] { display: none; } }
 
 /* ---------- Guides ---------- */
 .guide-checked { color: var(--muted); font-size: 14px; margin-top: 0; }
@@ -262,3 +262,18 @@ body.ads-on .ad-bottom { margin: 26px 0; min-height: 100px; max-height: 130px; o
 .guide-steps > li { margin: 12px 0; padding-left: 4px; }
 .guide-steps p { margin: 2px 0 0; }
 .guide-note { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; background: var(--surface); font-size: 14px; }
+
+/* ---------- Home: what we want people to see first ---------- */
+.focus { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; margin: 8px 0 28px; }
+.focus-card { display: flex; flex-direction: column; min-width: 0; padding: 20px; border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: var(--radius); background: var(--surface); }
+.focus-card h2 { margin: 0 0 6px; }
+.focus-card h2 a { color: inherit; text-decoration: none; }
+.focus-card h2 a:hover { text-decoration: underline; }
+.focus-card > p { margin: 0 0 12px; color: var(--muted); }
+.focus-card .copy-box { margin: 0 0 14px; }
+.focus-card .focus-act { margin: auto 0 0; }
+.focus-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.focus-links a { border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: 14px; text-decoration: none; background: var(--bg); }
+.focus-links a:hover { border-color: var(--accent); }
+.focus + .hero-stats { justify-content: center; margin: 0 0 28px; text-align: center; }
+@media (max-width: 520px) { body:not(.pg-home) .site-header nav a[href$="/guides/"] { display: none; } }

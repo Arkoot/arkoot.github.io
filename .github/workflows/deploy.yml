@@ -89,6 +89,7 @@ jobs:
           python scripts/check_guides.py
           node scripts/build_mcp.mjs --report
           node scripts/test_mcp.mjs
+          node scripts/test_tax.mjs
           OUT_DIR=public MCP_COUNT="$(node scripts/build_mcp.mjs --count)" python build.py
       - name: Create the project on first run
         if: steps.creds.outputs.ok == 'true'

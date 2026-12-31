@@ -142,7 +142,7 @@
 
   /* instant search */
   var q = $('#q'), results = $('#results'), resultsGrid = $('#results-grid'), resultsNote = $('#results-note');
-  var normal = ['mine', 'popular', 'all-tools'].map(function (id) { return $('#' + id); });
+  var normal = ['mine', 'focus', 'popular', 'visa-guides', 'all-tools'].map(function (id) { return $('#' + id); });
   var sections = normal.concat([totd]);
   function score(t, words) {
     var name = t.n.toLowerCase(), desc = t.d.toLowerCase(), cat = t.c.toLowerCase(), sl = t.s, total = 0;

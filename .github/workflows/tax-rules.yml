@@ -1,0 +1,163 @@
+# Every two days, Claude looks for changes in Indian and US tax rules and corrects the 12 tax calculators.
+# The website and the MCP server use the same tool files, so one correction reaches both.
+#   Only figures changed, each with an official source, and every known answer passes -> published automatically.
+#   Anything else (new rules, changed logic, failed tests) -> branch "tax-rules-update" and an issue for you to review.
+# Three jobs keep the web-reading step apart from anything with write access:
+#   research (Claude, no shell, no write access) -> verify (runs the tests, no secrets) -> publish (no Claude).
+name: Check tax rules
+
+on:
+  schedule:
+    - cron: "41 4 1-31/2 * *"   # every second day, 04:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tax-rules
+  cancel-in-progress: false
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      ok: ${{ steps.auth.outputs.ok }}
+      sha: ${{ steps.today.outputs.sha }}
+    steps:
+      - id: auth
+        name: Credentials present?
+        env:
+          OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          APIKEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$OAUTH" ] || [ -n "$APIKEY" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "No Claude credentials; skipping." >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: today
+        run: |
+          echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Look for changed tax rules
+        if: steps.auth.outputs.ok == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ github.token }}
+          prompt: |
+            Follow TAX-AGENT.md in this repository exactly. Today is ${{ steps.today.outputs.date }}.
+          claude_args: >-
+            --model claude-sonnet-5-5
+            --max-turns 60
+            --allowedTools "Read,Grep,Glob,Edit(tools/**),Edit(tools.json),Edit(tax-changes.json),Edit(scripts/tax_tests.json),WebFetch,WebSearch"
+            --disallowedTools "Bash,Write,Agent"
+      - uses: actions/upload-artifact@v4
+        if: steps.auth.outputs.ok == 'true'
+        with:
+          name: tax
+          path: |
+            tools
+            tools.json
+            tax-changes.json
+            scripts/tax_tests.json
+
+  verify:
+    needs: research
+    if: needs.research.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      decision: ${{ steps.gate.outputs.decision }}
+      changed: ${{ steps.gate.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.research.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          name: tax
+          path: /tmp/new
+      - name: Decide
+        id: gate
+        run: |
+          mkdir -p /tmp/old/scripts /tmp/out
+          cp -r tools tools.json tax-changes.json /tmp/old/ && cp scripts/tax_tests.json /tmp/old/scripts/
+          if ! diff -rq /tmp/old/tools /tmp/new/tools | grep -v ' differ$' > /tmp/extra; then :; fi
+          if [ -s /tmp/extra ]; then echo "Files were added or removed:"; cat /tmp/extra; exit 1; fi
+          for f in $(diff -rq /tmp/old/tools /tmp/new/tools | sed -n 's#^Files /tmp/old/tools/\([^ ]*\)\.html .*#\1#p'); do
+            python -c "import json,sys; t={x['slug']:x for x in json.load(open('tools.json'))}; sys.exit(t[sys.argv[1]]['category']!='Tax')" "$f" || { echo "$f is not a tax tool"; exit 1; }
+          done
+          cp -r /tmp/new/. .
+          python scripts/check_js.py
+          OUT_DIR=_check SITE_URL=https://example.com/ python build.py
+          flag=""; node scripts/test_tax.mjs --list-failures /tmp/out/failures.txt || flag="--tests-failed"
+          node scripts/test_mcp.mjs || flag="--tests-failed"
+          python scripts/tax_gate.py /tmp/old /tmp/new $flag | tee /tmp/out/gate.txt
+          cat /tmp/out/gate.txt >> "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"
+        shell: bash --noprofile --norc -eo pipefail {0}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verdict
+          path: /tmp/out
+
+  publish:
+    needs: [research, verify]
+    if: needs.verify.outputs.decision == 'auto' || needs.verify.outputs.decision == 'review'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DECISION: ${{ needs.verify.outputs.decision }}
+      CHANGED: ${{ needs.verify.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 50
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: tax
+          path: /tmp/new
+      - uses: actions/download-artifact@v4
+        with:
+          name: verdict
+          path: /tmp/verdict
+      - name: Publish, or ask for a review
+        run: |
+          git config user.name "tax-rules-agent"
+          git config user.email "tax-rules-agent@users.noreply.github.com"
+          git switch -q -c work "${{ needs.research.outputs.sha }}"
+          for s in $CHANGED; do cp "/tmp/new/tools/$s.html" "tools/$s.html"; done
+          cp /tmp/new/tools.json /tmp/new/tax-changes.json . && cp /tmp/new/scripts/tax_tests.json scripts/
+          python scripts/stamp_updated.py $CHANGED
+          git add tools tools.json tax-changes.json scripts/tax_tests.json
+          git commit -m "Update tax rules: ${CHANGED:-tests}"
+          git rebase origin/main
+          { echo "Calculators changed: ${CHANGED:-none}"; echo; cat /tmp/verdict/gate.txt; echo; cat /tmp/verdict/failures.txt 2>/dev/null || true; echo; echo "Sources and old and new figures are in tax-changes.json."; } > /tmp/body.md
+          if [ "$DECISION" = auto ]; then
+            git push origin work:main
+            gh workflow run deploy.yml --ref main
+            gh issue create --title "Tax rules updated: $CHANGED" --body-file /tmp/body.md
+          else
+            git push --force origin work:tax-rules-update
+            echo "Not published. Review and merge here: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...tax-rules-update?expand=1" >> /tmp/body.md
+            title="Tax rules: changes to review"
+            n=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+            if [ -n "$n" ]; then gh issue comment "$n" --body-file /tmp/body.md; else gh issue create --title "$title" --body-file /tmp/body.md; fi
+          fi

@@ -10,6 +10,7 @@
     "bottom": ""
   },
   "categories": [
+    "Tax",
     "Developer",
     "Data Science",
     "AI Engineering",
@@ -20,8 +21,7 @@
     "Generators",
     "Calculators",
     "Security",
-    "Everyday",
-    "Tax"
+    "Everyday"
   ],
   "category_icons": {
     "Developer": "💻",
