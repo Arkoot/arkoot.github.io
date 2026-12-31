@@ -1,7 +1,7 @@
 // UtilsTool MCP server: Streamable HTTP, stateless, no sign-in, nothing stored or logged.
 // Speaks the current protocol (2026-07-28, no handshake) and the older initialize-based versions.
 import tools, { SITE, NAME } from './tools.gen.js';
-import { run, describe, boot, actions } from './run.js';
+import { run, describe, boot, actions, rowInputs } from './run.js';
 
 const MODERN = ['2026-07-28'], LEGACY = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const VERSIONS = [...MODERN, ...LEGACY], INFO = { name: 'utilstool', title: NAME, version: '1.0.0', websiteUrl: SITE };
@@ -55,7 +55,8 @@ const CALL = {
     const t = need(a.slug), base = { slug: t.slug, name: t.name, description: t.description, url: link(t), runnable: !!t.script };
     if (!t.script) return ok(`${t.name} works only on the website, because it needs a screen, sound or an image file: ${link(t)}`, base);
     const app = boot(t.html, t.script); await app.settle();
-    const data = { ...base, inputs: describe(app.doc), actions: actions(app.doc) };
+    const data = { ...base, inputs: describe(app.doc), actions: actions(app.doc) }, rows = await rowInputs(app);
+    if (rows) { data.row_inputs = rows; data.row_note = 'These belong to rows. Send them in inputs and the rows are added for you. For more rows, add a number to the name: name, name_2, name_3.'; }
     return ok(JSON.stringify(data, null, 1), data);
   },
   async run_tool(a) {

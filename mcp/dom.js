@@ -195,7 +195,7 @@ class Element extends Node {
     return this._v;
   }
   set value(v) {
-    const t = this.localName; v = v === null ? '' : String(v);
+    const t = this.localName; v = v === null ? '' : String(v); this._w = true; // lets run.js see that the tool wrote here
     if (t === 'select') this._cur = this.options.find(o => o.value === v) || null;
     else if (t === 'option' || t === 'progress' || t === 'meter' || t === 'button') this.setAttribute('value', v);
     else if (t === 'output') this.textContent = v;
@@ -226,7 +226,8 @@ class Element extends Node {
   getContext(k) { return this.localName === 'canvas' && k === '2d' ? this._ctx ||= new Ctx(this) : null; }
   toBlob(f) { f(null); } toDataURL() { return 'data:,'; }
   // --- tables
-  get rows() { return this.querySelectorAll('tr'); }
+  get rows() { return this.localName === 'textarea' ? Number(this.getAttribute('rows')) || 2 : this.querySelectorAll('tr'); }
+  set rows(v) { this.setAttribute('rows', v); }
   get cells() { return this.children.filter(c => c.localName === 'td' || c.localName === 'th'); }
   get tBodies() { return this.children.filter(c => c.localName === 'tbody'); }
   get tHead() { return this.children.find(c => c.localName === 'thead') || null; }

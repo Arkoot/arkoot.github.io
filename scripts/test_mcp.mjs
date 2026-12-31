@@ -36,6 +36,20 @@ const cases = [
 for (const [slug, inputs, want] of cases) if (want) { const x = await run(slug, inputs); check(slug, !x.isError && want.test(x.content[0].text), x); }
 let x = await run('emi-calculator', { nonsense: 1 }); check('unknown input is explained', x.isError && /accepts: loan_amount/.test(x.content[0].text), x);
 x = await run('image-compressor', {}); check('website-only tool gives a link', x.isError && /tools\/image-compressor/.test(x.content[0].text), x);
+// A tool that writes its result back into the input box must still return it, and every button and row must be reachable.
+const gives = async (name, slug, inputs, action, want) => { const t = await run(slug, inputs, action); check(name, !t.isError && want.test(t.content[0].text), t); };
+await Promise.all([
+  gives('json-formatter returns the formatted JSON', 'json-formatter', { paste_your_json: '{"a":1,"b":[1]}' }, '', /\{\n  "a": 1,\n  "b": \[\n    1\n  \]\n\}/),
+  gives('json-formatter: already formatted text', 'json-formatter', { paste_your_json: '{\n  "a": 1\n}' }, '', /Result:\n\{\n  "a": 1\n\}/),
+  gives('json-formatter Minify', 'json-formatter', { input: '{ "a": 1 }' }, 'Minify', /Result:\n\{"a":1\}/),
+  gives('json-error-finder returns the repair', 'json-error-finder', { paste_the_json_that_is_not_working: '{"a":[1,2,],}' }, 'Try auto-fix', /"a": \[\n    1,\n    2\n  \]/),
+  gives('text-case-converter', 'text-case-converter', { your_text: 'hello world' }, 'Title Case', /Result:\nHello World/),
+  gives('hashes are named', 'hash-generator', { text: 'abc' }, '', /SHA-256:\nba7816bf8f01cfea/),
+  gives('the right one of two Convert buttons', 'unix-timestamp-converter', { dt: '2026-01-01T00:00:00Z' }, '', /1767225600/),
+  gives('rows can be sent', 'rice-score-calculator', { feature: 'A', reach: 300, impact: '3', confidence: '0.5', effort: 4, feature_2: 'B', reach_2: 500, impact_2: '1', confidence_2: '0.8', effort_2: 1 }, '', /B: 400\nA: 112\.5/),
+  gives('editable table cells are read', 'test-case-generator', { title: 'Login', title_2: 'Logout' }, '', /TC-001 \| Login[\s\S]*TC-002 \| Logout/)
+]);
+x = await run('rice-score-calculator', { foo: 1 }); check('a wrong row input is explained briefly', x.isError && !/reach_3/.test(x.content[0].text), x);
 const two = await Promise.all([run('emi-calculator', { loan_amount: 100000, annual_interest_rate: 0, tenure: 10 }), run('emi-calculator', { loan_amount: 240000, annual_interest_rate: 0, tenure: 10 })]);
 check('calls do not mix', /833\.33/.test(two[0].content[0].text) && /2,?000/.test(two[1].content[0].text), two);
 console.log(`MCP tests: ${n - bad} of ${n} passed${live ? ' on ' + live : ''}`); process.exitCode = bad ? 1 : 0;

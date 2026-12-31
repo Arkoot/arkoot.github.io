@@ -93,6 +93,7 @@ jobs:
           node scripts/test_mcp.mjs
           node scripts/test_tax.mjs
           node scripts/test_models.mjs
+          node scripts/check_mcp_output.mjs --warn
           OUT_DIR=public MCP_COUNT="$(node scripts/build_mcp.mjs --count)" python build.py
       - name: Create the project on first run
         if: steps.creds.outputs.ok == 'true'

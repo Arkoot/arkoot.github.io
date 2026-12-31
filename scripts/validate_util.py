@@ -45,8 +45,11 @@ try:
     with open(os.path.join(tmp, "tools.json"), "w", encoding="utf-8") as f:
         json.dump(tools, f, ensure_ascii=False)
     env = dict(os.environ, OUT_DIR="public", SITE_URL="https://example.com/")
-    for cmd in ([sys.executable, "build.py"], [sys.executable, "scripts/check_js.py"]):
-        r = subprocess.run(cmd, cwd=tmp, env=env, capture_output=True, text=True)
+    checks = [([sys.executable, "build.py"], tmp), ([sys.executable, "scripts/check_js.py"], tmp)]
+    if shutil.which("node"):  # results must also reach people who use the tool through MCP
+        checks.append((["node", "scripts/check_mcp_output.mjs", os.path.abspath(frag)], ROOT))
+    for cmd, cwd in checks:
+        r = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8")
         if r.returncode:
             print("FAIL:\n" + (r.stderr or r.stdout).strip())
             sys.exit(1)
