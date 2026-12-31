@@ -1,0 +1,72 @@
+<div class="tool">
+  <div class="row"><label for="f-u" style="flex:0 1 230px">Units</label><select id="f-u"><option value="m" selected>Meters and liters</option><option value="ft">Feet and US gallons</option></select></div>
+  <div class="row"><label for="f-l" style="flex:0 1 230px">Room length</label><input type="number" id="f-l" value="5" step="any"></div>
+  <div class="row"><label for="f-w" style="flex:0 1 230px">Room width</label><input type="number" id="f-w" value="4" step="any"></div>
+  <div class="row"><label for="f-h" style="flex:0 1 230px">Wall height</label><input type="number" id="f-h" value="2.5" step="any"></div>
+  <div class="row"><label for="f-d" style="flex:0 1 230px">Doors</label><input type="number" id="f-d" value="1" step="any"></div>
+  <div class="row"><label for="f-n" style="flex:0 1 230px">Windows</label><input type="number" id="f-n" value="2" step="any"></div>
+  <div class="row"><label for="f-c" style="flex:0 1 230px">Coats</label><input type="number" id="f-c" value="2" step="any"></div>
+  <div class="row"><label for="f-v" style="flex:0 1 230px">Coverage per liter in m² (or per gallon in ft²)</label><input type="number" id="f-v" value="10" step="any"></div>
+  <div class="row"><label><input type="checkbox" id="f-g"> Include the ceiling</label></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to work out how much paint you need</h2>
+<p>Measure the length, width and height of the room, count the doors and windows, and choose the number of coats. The calculator finds the wall area, takes off the openings, multiplies by the coats and divides by the coverage.</p>
+<p><b>Paint = (wall area − openings) × coats ÷ coverage</b></p>
+<p>A room of 5 × 4 m with walls 2.5 m high has 45 m² of wall. Taking off one door and two windows leaves 40.4 m². Two coats at 10 m² per liter need 8.08 liters.</p>
+<h2>Sizes used for doors and windows</h2>
+<p>Each door is counted as 1.6 m² (17 ft²) and each window as 1.5 m² (16 ft²). If yours are much larger, such as patio doors, count them as two.</p>
+<h2>What coverage should you enter?</h2>
+<p>The tin tells you. Wall paint often covers 10 to 12 m² per liter, or about 350 to 400 ft² per US gallon, on smooth walls. If you work in feet, change the coverage figure, because 10 is meant for meters. Expect less on these surfaces:</p>
+<ul>
+<li>Bare plaster, which soaks up the first coat. Use a thinned mist coat or a primer.</li>
+<li>Brick, textured paper and rough render.</li>
+<li>A strong color change, which can need a third coat.</li>
+</ul>
+<h2>Buying tips</h2>
+<p>Get a little more than you need, because a second batch may not match exactly. Keep what is left for repairs, and write the color code and room on the lid. If you buy several tins of the same mixed color, stir them together in a large bucket so that the shade is even across the wall.</p>
+<p>Measure sloping ceilings and alcoves separately and add their area by adjusting the room size.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"u","l":"Units","t":"s"},{"id":"l","l":"Room length","t":"n","gt":0},{"id":"w","l":"Room width","t":"n","gt":0},{"id":"h","l":"Wall height","t":"n","gt":0},{"id":"d","l":"Doors","t":"n","int":true,"min":0},{"id":"n","l":"Windows","t":"n","int":true,"min":0},{"id":"c","l":"Coats","t":"n","int":true,"gt":0},{"id":"v","l":"Coverage per liter in m² (or per gallon in ft²)","t":"n","gt":0},{"id":"g","l":"Include the ceiling","t":"c"}], function(v){var D=v.u==='m'?1.6:17,W=v.u==='m'?1.5:16,a=2*(v.l+v.w)*v.h-v.d*D-v.n*W;if(v.g)a+=v.l*v.w;if(a<=0)return{err:'The doors and windows cover more than the walls. Please check the numbers.'};var p=a*v.c/v.v,U=v.u==='m'?' m²':' ft²',Q=v.u==='m'?' L':' gal';return{stats:[['Paint needed',N(p,2)+Q],['With 10% spare',N(p*1.1,2)+Q],['Area to paint',N(a,2)+U],['Area × coats',N(a*v.c,2)+U]],note:v.u==='ft'&&v.v<50?'Check the coverage: a US gallon usually covers 350 to 400 ft².':'',warn:true};}, {});
+})();
+</script>

@@ -1,0 +1,76 @@
+<div class="tool">
+  <label for="f-a">Ingredients, one per line</label>
+  <textarea id="f-a" rows="5" style="min-height:160px;height:160px" spellcheck="false">2 1/2 cups flour
+3/4 cup sugar
+2 eggs
+1-2 tsp vanilla
+250 g butter
+Salt to taste</textarea>
+  <div class="row"><label for="f-o" style="flex:0 1 230px">Recipe serves</label><input type="number" id="f-o" value="4" step="any"></div>
+  <div class="row"><label for="f-n" style="flex:0 1 230px">You want to serve</label><input type="number" id="f-n" value="6" step="any"></div>
+  <div class="row"><label for="f-f" style="flex:0 1 230px">Show amounts as</label><select id="f-f"><option value="fr" selected>Fractions</option><option value="de">Decimals</option></select></div>
+  <div class="stats" id="stats"></div>
+  <label for="out">Scaled ingredients</label>
+  <textarea id="out" readonly rows="5" style="min-height:170px;height:170px"></textarea>
+  <div class="row"><button type="button" id="copy">Copy</button></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to scale a recipe</h2>
+<p>Paste the ingredient list, enter how many servings the recipe makes and how many you want. Each amount at the start of a line is multiplied by <b>new servings ÷ original servings</b>. Going from 4 to 6 servings multiplies everything by 1.5.</p>
+<p>The tool reads whole numbers, decimals, fractions such as 3/4 or ¾, mixed numbers such as 2 1/2, and ranges such as 1-2. Lines without an amount, such as "salt to taste", are left as they are.</p>
+<h2>Fractions or decimals?</h2>
+<p>Fractions suit measuring cups and spoons. Amounts are rounded to the nearest common fraction, such as 1/8 or 1/3, so tiny differences are normal. Choose decimals if you weigh your ingredients. Weighing in grams is more accurate and makes scaling much easier.</p>
+<h2>What does not scale neatly</h2>
+<ul>
+<li><b>Eggs:</b> for half an egg, beat one, then measure out about half.</li>
+<li><b>Salt, chilli and strong spices:</b> start with a little less than the scaled amount when making a big batch, then taste.</li>
+<li><b>Baking powder and yeast:</b> small changes are fine, but large batches often need a recipe written for that size.</li>
+<li><b>Liquids in soups and stews:</b> a bigger pot loses less water, so use slightly less.</li>
+</ul>
+<h2>Cooking time and pan size</h2>
+<p>Time does not multiply. Twice the food in a deeper pan takes longer, but not twice as long, and two separate trays take about the same time as one. For cakes, match the pan area: a 20 cm round tin holds about 314 cm², and a 25 cm one about 491 cm², which is over half as much again. Check early with a skewer or a thermometer and not only by the clock.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+function qty(s){var U={'½':'1/2','⅓':'1/3','⅔':'2/3','¼':'1/4','¾':'3/4','⅛':'1/8','⅜':'3/8','⅝':'5/8','⅞':'7/8'},m;s=s.replace(/[½⅓⅔¼¾⅛⅜⅝⅞]/g,function(c){return' '+U[c];}).trim();if((m=/^(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/.exec(s)))return +m[3]?(+m[1]||0)+m[2]/m[3]:null;return /^\d+(\.\d+)?$/.test(s)?+s:null;}
+function show(x,f){if(f==='de'||x>=20)return N(x,x>=20?0:2);var F=[[0,''],[1/8,'1/8'],[1/4,'1/4'],[1/3,'1/3'],[3/8,'3/8'],[1/2,'1/2'],[5/8,'5/8'],[2/3,'2/3'],[3/4,'3/4'],[7/8,'7/8'],[1,'']],w=Math.floor(x),r=x-w,b=F[0];F.forEach(function(q){if(Math.abs(q[0]-r)<Math.abs(b[0]-r))b=q;});if(b[0]===1)w++;if(!w&&!b[1])return N(x,3);return(w||'')+(w&&b[1]?' ':'')+b[1];}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"a","l":"Ingredients, one per line","t":"a"},{"id":"o","l":"Recipe serves","t":"n","gt":0},{"id":"n","l":"You want to serve","t":"n","gt":0},{"id":"f","l":"Show amounts as","t":"s"}], function(v){if(!v.a.trim())return{hint:'Paste a list of ingredients, one per line.'};var k=v.n/v.o,c=0,Q='(?:\\d+\\s+\\d+\\s*\\/\\s*\\d+|\\d+\\s*\\/\\s*\\d+|\\d+(?:\\.\\d+)?(?:\\s*[½⅓⅔¼¾⅛⅜⅝⅞])?|[½⅓⅔¼¾⅛⅜⅝⅞])',R=new RegExp('^(\\s*(?:[-•*]\\s*)?)('+Q+')(?:(\\s*(?:-|–|to)\\s*)('+Q+'))?(.*)$'),o=v.a.split('\n').map(function(l){var m=R.exec(l);if(!m)return l;var a=qty(m[2]),b=m[4]?qty(m[4]):null;if(a===null)return l;c++;return m[1]+show(a*k,v.f)+(b!==null?m[3]+show(b*k,v.f):'')+(/^[a-z]/i.test(m[5])&&v.f==='fr'&&/\/\d+$/.test(show((b===null?a:b)*k,v.f))?' ':'')+m[5];});return{stats:[['Multiply by',N(k,4)],['Amounts changed',String(c)]],out:o.join('\n')};}, {});
+})();
+</script>

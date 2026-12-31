@@ -1,0 +1,64 @@
+<div class="tool">
+  <div class="row"><label for="f-a" style="flex:0 1 230px">Whole numbers, separated by commas or spaces</label><input type="text" id="f-a" value="24, 36, 60" autocomplete="off"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>What GCD and LCM mean</h2>
+<p>The <b>greatest common divisor</b> (GCD) is the largest number that divides all of your numbers exactly. It is also called the highest common factor (HCF). The <b>least common multiple</b> (LCM) is the smallest number that all of them divide into.</p>
+<p>For 24, 36 and 60, the GCD is 12 and the LCM is 360.</p>
+<h2>How it is worked out</h2>
+<p>The calculator uses Euclid's method, which is more than 2,000 years old and still one of the fastest. Divide the larger number by the smaller, then replace the pair with the smaller number and the remainder. When the remainder reaches zero, the last divisor is the GCD. The table shows each step for your first two numbers.</p>
+<p>The LCM then follows from <b>LCM = a × b ÷ GCD</b>. For more than two numbers, the result is combined with the next number each time.</p>
+<h2>Using prime factors instead</h2>
+<p>Write each number as a product of primes. The GCD takes the lowest power of each prime they share, and the LCM takes the highest power of every prime that appears. For 24 = 2³ × 3 and 36 = 2² × 3², the GCD is 2² × 3 = 12 and the LCM is 2³ × 3² = 72.</p>
+<h2>Where you use them</h2>
+<ul>
+<li><b>Simplifying fractions:</b> divide top and bottom by the GCD.</li>
+<li><b>Adding fractions:</b> use the LCM of the denominators.</li>
+<li><b>Sharing equally:</b> with 24 pens and 36 books, the GCD says you can make 12 identical sets.</li>
+<li><b>Repeating events:</b> buses leaving every 12 and 18 minutes leave together every 36 minutes, which is the LCM.</li>
+</ul>
+<p>Numbers can have up to 30 digits, and the results are exact.</p>
+</section>
+
+<script>
+(function () {
+function gcd(a,b){while(b){var t=a%b;a=b;b=t;}return a;}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"a","l":"Whole numbers, separated by commas or spaces","t":"t"}], function(v){var p=v.a.split(/[\s,;]+/).filter(Boolean);if(p.length<2)return{hint:'Enter at least two whole numbers.'};if(p.length>50)return{err:'Enter up to 50 numbers.'};for(var i=0;i<p.length;i++)if(!/^\d{1,30}$/.test(p[i])||/^0+$/.test(p[i]))return{err:'"'+p[i]+'" is not a whole number above 0.'};var n=p.map(BigInt),g=n[0],l=n[0],t=[['Step','Division','Remainder']],x=n[0],y=n[1],k=1;n.slice(1).forEach(function(q){g=gcd(g,q);l=l/gcd(l,q)*q;});while(y&&k<100){t.push([String(k++),x+' = '+x/y+' × '+y+' + '+x%y,String(x%y)]);var r=x%y;x=y;y=r;}return{stats:[['GCD (HCF)',String(g)],['LCM',String(l)]],table:t,note:g===1n?'The numbers share no common factor other than 1.':'The table shows Euclid’s method for the first two numbers.'};}, {});
+})();
+</script>

@@ -1,0 +1,67 @@
+<div class="tool">
+  <div class="row"><label for="f-f" style="flex:0 1 230px">Find</label><select id="f-f"><option value="p" selected>Pace, from distance and time</option><option value="t">Finish time, from distance and pace</option></select></div>
+  <div class="row"><label for="f-d" style="flex:0 1 230px">Distance</label><input type="number" id="f-d" value="10" step="any"></div>
+  <div class="row"><label for="f-u" style="flex:0 1 230px">Unit</label><select id="f-u"><option value="km" selected>kilometers</option><option value="mi">miles</option></select></div>
+  <div class="row"><label for="f-x" style="flex:0 1 230px">Time (h:mm:ss) or pace per unit (m:ss)</label><input type="text" id="f-x" value="50:00" autocomplete="off"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to calculate running pace</h2>
+<p>Pace is the time it takes to cover one kilometer or one mile. Divide your time by the distance. Running 10 km in 50 minutes is a pace of 5:00 per km, or 8:03 per mile.</p>
+<p>Choose what you want to find, enter the distance and type the time. For a finish time, type your pace instead, such as 5:30. Write times as minutes and seconds (50:00) or hours, minutes and seconds (1:45:30).</p>
+<h2>The results</h2>
+<p>You get your pace in both units, your speed, and the finish time at the same pace for the four most popular race distances. Below that are even splits, so you know what your watch should say at each marker.</p>
+<h2>Can I hold this pace for a longer race?</h2>
+<p>Usually not. Most people slow down as the distance grows, so the marathon time in the table is what your current pace would give and not a prediction. A common rule of thumb is that pace slows by about 6% each time the distance doubles. Someone who runs 10 km at 5:00 per km might manage about 5:20 per km for a half marathon.</p>
+<h2>Using splits well</h2>
+<ul>
+<li>Start slightly slower than your target. Going out too fast is the most common mistake.</li>
+<li>Aim for even splits, or a slightly faster second half.</li>
+<li>On hills, keep your effort steady and let your pace change.</li>
+<li>GPS watches often measure a little more than the official distance, because you do not run the shortest line. Trust the course markers.</li>
+</ul>
+<p>Build up distance gradually, and talk to a doctor before starting hard training if you have a health condition.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+function hms(s){s=Math.round(s);var h=Math.floor(s/3600);return(h?h+':'+String(Math.floor(s%3600/60)).padStart(2,'0'):Math.floor(s/60))+':'+String(s%60).padStart(2,'0');}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"f","l":"Find","t":"s"},{"id":"d","l":"Distance","t":"n","gt":0,"max":1000},{"id":"u","l":"Unit","t":"s"},{"id":"x","l":"Time (h:mm:ss) or pace per unit (m:ss)","t":"t"}], function(v){var m=/^(?:(\d+):)?(\d+):(\d{1,2})$/.exec(v.x.trim());if(!v.x.trim())return{hint:'Enter a time such as 50:00 or 1:45:30.'};if(!m||+m[3]>59||(m[1]&&+m[2]>59))return{err:'Write the time as minutes:seconds or hours:minutes:seconds, such as 50:00 or 1:45:30.'};var s=(+m[1]||0)*3600+ +m[2]*60+ +m[3];if(!s)return{err:'The time must be more than 0.'};var K=1.609344,p=v.f==='p'?s/v.d:s,tot=p*v.d,pk=v.u==='km'?p:p/K,t=[['Race','Finish time at this pace']];[['5K',5],['10K',10],['Half marathon',21.0975],['Marathon',42.195]].forEach(function(r){t.push([r[0],hms(pk*r[1])]);});t.push(['Split after','Time']);for(var i=1;i<=Math.min(50,Math.ceil(v.d));i++){var q=Math.min(i,v.d);t.push([N(q,3)+' '+v.u,hms(q*p)]);}return{stats:[['Pace per km',hms(pk)],['Pace per mile',hms(pk*K)],['Speed',N(3600/pk,2)+' km/h'],['Finish time',hms(tot)]],table:t};}, {});
+})();
+</script>

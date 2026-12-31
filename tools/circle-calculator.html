@@ -1,0 +1,68 @@
+<div class="tool">
+  <div class="row"><label for="f-k" style="flex:0 1 230px">I know the</label><select id="f-k"><option value="r" selected>Radius</option><option value="d">Diameter</option><option value="c">Circumference</option><option value="a">Area</option></select></div>
+  <div class="row"><label for="f-x" style="flex:0 1 230px">Value</label><input type="number" id="f-x" value="5" step="any"></div>
+  <div class="row"><label for="f-t" style="flex:0 1 230px">Sector angle in degrees (optional)</label><input type="number" id="f-t" value="90" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the circle calculator</h2>
+<p>Pick the measurement you know, type the value and read off the rest. Lengths come out in the unit you typed, and areas in that unit squared. If you also enter an angle, you get the arc length, sector area and chord for that slice of the circle.</p>
+<h2>Circle formulas</h2>
+<ul>
+<li>Diameter = 2 × radius</li>
+<li>Circumference = 2 × π × radius</li>
+<li>Area = π × radius²</li>
+<li>Radius from the circumference = circumference ÷ 2π</li>
+<li>Radius from the area = √(area ÷ π)</li>
+</ul>
+<p>For a radius of 5, the diameter is 10, the circumference is about 31.42 and the area is about 78.54.</p>
+<h2>Arcs and sectors</h2>
+<p>A sector is a slice, like a piece of pizza. Its share of the circle is the angle divided by 360. A 90° sector is therefore a quarter of the circle, with a quarter of the area and a quarter of the circumference. The chord is the straight line joining the two ends of the arc.</p>
+<h2>Measuring real objects</h2>
+<p>It is hard to find the exact center of a round table or a pipe. Wrap a tape around it, choose Circumference and let the calculator work out the diameter. For a tree trunk, this is how foresters measure thickness.</p>
+<h2>Why doubling the size gives four times the area</h2>
+<p>Area depends on the radius squared. A 16-inch pizza has four times as much pizza as an 8-inch one and not twice as much. Keep that in mind when comparing prices of round things.</p>
+<p>Results are rounded to six decimal places. If your teacher wants an exact answer, use the version with π shown under the results.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"k","l":"I know the","t":"s"},{"id":"x","l":"Value","t":"n","gt":0},{"id":"t","l":"Sector angle in degrees (optional)","t":"n","opt":true,"min":0,"max":360}], function(v){var P=Math.PI,r=v.k==='r'?v.x:v.k==='d'?v.x/2:v.k==='c'?v.x/(2*P):Math.sqrt(v.x/P),s=[['Radius',N(r,6)],['Diameter',N(2*r,6)],['Circumference',N(2*P*r,6)],['Area',N(P*r*r,6)]];if(v.t)s.push(['Arc length',N(2*P*r*v.t/360,6)],['Sector area',N(P*r*r*v.t/360,6)],['Chord length',N(2*r*Math.sin(v.t*P/360),6)]);return{stats:s,note:'Area in terms of π: '+N(r*r,6)+'π. Circumference: '+N(2*r,6)+'π.'};}, {});
+})();
+</script>

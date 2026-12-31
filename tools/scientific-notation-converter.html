@@ -1,0 +1,69 @@
+<div class="tool">
+  <div class="row"><label for="f-a" style="flex:0 1 230px">Number (such as 45600, 0.00012 or 4.56e4)</label><input type="text" id="f-a" value="45600" autocomplete="off"></div>
+  <div class="stats" id="stats"></div>
+  <label for="out">Decimal</label>
+  <textarea id="out" readonly rows="5" style="min-height:70px;height:70px"></textarea>
+  <div class="row"><button type="button" id="copy">Copy</button></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>What scientific notation is</h2>
+<p>Scientific notation writes a number as a value from 1 up to, but not including, 10, multiplied by a power of ten. It keeps very large and very small numbers readable. The distance from the Earth to the Sun is about 1.496 × 10¹¹ meters, which is far easier to read and compare than 149,600,000,000.</p>
+<h2>How to convert a decimal</h2>
+<p>Move the decimal point until one non-zero digit is in front of it, and count the places. Moving left gives a positive power and moving right gives a negative one.</p>
+<ul>
+<li>45,600 becomes 4.56 × 10⁴, because the point moved 4 places left.</li>
+<li>0.00012 becomes 1.2 × 10⁻⁴, because it moved 4 places right.</li>
+</ul>
+<p>To go back, move the point the other way and fill the gaps with zeros.</p>
+<h2>Ways to type a number</h2>
+<p>You can enter an ordinary decimal, with or without commas, or E notation such as <code>4.56e4</code>, or <code>4.56 x 10^4</code>. The conversion works on the digits themselves, so long numbers are not rounded.</p>
+<h2>The other formats</h2>
+<ul>
+<li><b>E notation</b> is how calculators, spreadsheets and programming languages show the same thing. The e means "times ten to the power of".</li>
+<li><b>Engineering notation</b> uses powers that are multiples of three, which match the prefixes kilo, mega, milli and micro. 45,600 is 45.6 × 10³, or 45.6 thousand.</li>
+</ul>
+<h2>Significant figures</h2>
+<p>Trailing zeros are removed here. If they show the precision of a measurement, put them back: 4.560 × 10⁴ says the value is known to four significant figures, while 4.56 × 10⁴ claims only three.</p>
+</section>
+
+<script>
+(function () {
+
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"a","l":"Number (such as 45600, 0.00012 or 4.56e4)","t":"t"}], function(v){var s=v.a.trim().replace(/,/g,'').replace(/−/g,'-').replace(/\s*[x×*]\s*10\s*\^?\s*\(?([+-]?\d+)\)?$/i,'e$1');if(!s)return{hint:'Enter a number.'};var m=/^([+-]?)(\d*)\.?(\d*)(?:e([+-]?\d{1,4}))?$/i.exec(s);if(!m||!(m[2]+m[3]))return{err:'That is not a number I can read. Try 45600, 0.00012 or 4.56 × 10^4.'};var d=m[2]+m[3],e=(+m[4]||0)+m[2].length-1,z=/^0*/.exec(d)[0].length,g=m[1]==='-'?'-':'';if(z===d.length)return{stats:[['Decimal','0'],['Scientific notation','0']]};d=d.slice(z);e-=z;var sig=d.length;d=d.replace(/0+$/,'')||'0';var S={'-':'⁻'};'⁰¹²³⁴⁵⁶⁷⁸⁹'.split('').forEach(function(c,i){S[i]=c;});var up=function(n){return String(n).split('').map(function(c){return S[c];}).join('');},man=d[0]+(d.length>1?'.'+d.slice(1):''),k=((e%3)+3)%3,ed=d.padEnd(k+1,'0'),eng=ed.slice(0,k+1)+(ed.length>k+1?'.'+ed.slice(k+1):''),dec=e>=0?d.padEnd(e+1,'0').slice(0,e+1)+(d.length>e+1?'.'+d.slice(e+1):''):'0.'+'0'.repeat(-e-1)+d;if(Math.abs(e)>400)dec='(too long to show)';return{stats:[['Scientific notation',g+man+' × 10'+up(e)],['E notation',g+man+'e'+(e<0?'':'+')+e],['Engineering notation',g+eng+' × 10'+up(e-k)],['Order of magnitude',String(e)]],out:g+dec};}, {});
+})();
+</script>

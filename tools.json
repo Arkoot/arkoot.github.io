@@ -2463,5 +2463,555 @@
         "a": "At the level of the navel for men, and at the narrowest part for women."
       }
     ]
+  },
+  {
+    "slug": "quadratic-equation-solver",
+    "name": "Quadratic Equation Solver",
+    "title": "Quadratic Equation Solver with Steps",
+    "description": "Solve ax² + bx + c = 0 for real or complex roots, with the discriminant, vertex and working shown. Free, private, no sign-up.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I use the quadratic formula?",
+        "a": "Put the equation in the form ax² + bx + c = 0 and substitute a, b and c into x = (−b ± √(b² − 4ac)) ÷ 2a."
+      },
+      {
+        "q": "What if the discriminant is negative?",
+        "a": "There are no real solutions. The solver shows the two complex roots instead."
+      },
+      {
+        "q": "Can a be zero?",
+        "a": "Then it is a linear equation with one solution, x = −c ÷ b, and the tool solves that too."
+      }
+    ]
+  },
+  {
+    "slug": "triangle-calculator",
+    "name": "Triangle Calculator",
+    "title": "Triangle Calculator - Sides, Angles & Area",
+    "description": "Solve a triangle from three sides, two sides and an angle, or two angles and a side. Shows all sides, angles, area and perimeter.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I find the angles from three sides?",
+        "a": "Use the law of cosines. For the angle C opposite side c, cos C = (a² + b² − c²) ÷ 2ab."
+      },
+      {
+        "q": "How do I find the area without the height?",
+        "a": "Multiply two sides by the sine of the angle between them and halve the result. The calculator does this for you."
+      },
+      {
+        "q": "Can any three lengths make a triangle?",
+        "a": "No. Each pair of sides must add up to more than the remaining side."
+      }
+    ]
+  },
+  {
+    "slug": "circle-calculator",
+    "name": "Circle Calculator",
+    "title": "Circle Calculator - Radius, Area, Circumference",
+    "description": "Enter the radius, diameter, circumference or area of a circle to get the other three, plus arc length and sector area. Free tool.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I find the radius from the circumference?",
+        "a": "Divide the circumference by 2π, which is about 6.2832."
+      },
+      {
+        "q": "What is the formula for the area of a circle?",
+        "a": "Area equals π times the radius squared. For a radius of 5 it is about 78.54."
+      },
+      {
+        "q": "How do I calculate arc length?",
+        "a": "Multiply the circumference by the angle in degrees divided by 360."
+      }
+    ]
+  },
+  {
+    "slug": "area-calculator",
+    "name": "Area Calculator",
+    "title": "Area Calculator - Rectangle, Triangle & More Shapes",
+    "description": "Calculate the area of a rectangle, triangle, trapezoid, parallelogram, ellipse or polygon, with common unit conversions. Free tool.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I find the area of an irregular shape?",
+        "a": "Split it into simple shapes such as rectangles and triangles, calculate each area and add them."
+      },
+      {
+        "q": "How many square feet are in a square meter?",
+        "a": "About 10.764."
+      },
+      {
+        "q": "Do I use the slanted side or the height?",
+        "a": "Always the height, measured at a right angle to the base."
+      }
+    ]
+  },
+  {
+    "slug": "volume-calculator",
+    "name": "Volume Calculator",
+    "title": "Volume Calculator - Box, Cylinder, Sphere, Cone",
+    "description": "Find the volume and surface area of a box, cylinder, sphere, cone or pyramid, with liters, gallons and cubic feet. Free and quick.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I convert cubic centimeters to liters?",
+        "a": "Divide by 1,000. A volume of 60,000 cm³ is 60 liters."
+      },
+      {
+        "q": "What is the volume of a cylinder?",
+        "a": "π times the radius squared times the height."
+      },
+      {
+        "q": "Does the surface area include the base?",
+        "a": "Yes, all faces are included."
+      }
+    ]
+  },
+  {
+    "slug": "prime-factorization-calculator",
+    "name": "Prime Factorization Calculator",
+    "title": "Prime Factorization Calculator & Prime Checker",
+    "description": "Break a whole number into its prime factors, list all divisors and check if it is prime. Handles numbers up to 15 digits. Free.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Is 1 a prime number?",
+        "a": "No. A prime has exactly two divisors, and 1 has only one."
+      },
+      {
+        "q": "How do I check if a number is prime?",
+        "a": "Test whether any prime up to its square root divides it. If none does, the number is prime."
+      },
+      {
+        "q": "What is the prime factorization of 360?",
+        "a": "2³ × 3² × 5."
+      }
+    ]
+  },
+  {
+    "slug": "gcd-lcm-calculator",
+    "name": "GCD & LCM Calculator",
+    "title": "GCD & LCM Calculator - Two or More Numbers",
+    "description": "Find the greatest common divisor (HCF) and least common multiple of two or more whole numbers, with Euclid's steps shown. Free.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Is GCD the same as HCF?",
+        "a": "Yes. Greatest common divisor and highest common factor are two names for the same number."
+      },
+      {
+        "q": "How do I find the LCM of two numbers?",
+        "a": "Multiply them and divide by their GCD."
+      },
+      {
+        "q": "What does a GCD of 1 mean?",
+        "a": "The numbers share no factor except 1. They are called coprime."
+      }
+    ]
+  },
+  {
+    "slug": "ratio-calculator",
+    "name": "Ratio Calculator",
+    "title": "Ratio Calculator - Simplify, Scale & Split",
+    "description": "Simplify a ratio, find a missing value in A:B = C:D, or divide an amount in a given ratio. Free, clear and runs in your browser.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I split money in the ratio 2:3?",
+        "a": "Add the parts to get 5, divide the money by 5, and give two parts to one person and three to the other."
+      },
+      {
+        "q": "How do I simplify a ratio with decimals?",
+        "a": "Multiply all parts by 10, 100 or more until they are whole, then divide by the greatest common divisor."
+      },
+      {
+        "q": "Is 2:3 the same as two thirds?",
+        "a": "Not as a share of the total. In a 2:3 split, the first part is two fifths of the whole."
+      }
+    ]
+  },
+  {
+    "slug": "scientific-notation-converter",
+    "name": "Scientific Notation Converter",
+    "title": "Scientific Notation Converter - To & From Decimal",
+    "description": "Convert numbers to scientific, engineering and E notation, or back to ordinary decimals, without losing digits. Free and private.",
+    "category": "Converters",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I write 0.00012 in scientific notation?",
+        "a": "It is 1.2 × 10⁻⁴, because the decimal point moves four places to the right."
+      },
+      {
+        "q": "What does 4.56e4 mean?",
+        "a": "It means 4.56 × 10⁴, which is 45,600."
+      },
+      {
+        "q": "What is engineering notation?",
+        "a": "It is like scientific notation, but the power of ten is always a multiple of three."
+      }
+    ]
+  },
+  {
+    "slug": "slope-calculator",
+    "name": "Slope Calculator",
+    "title": "Slope Calculator - Line Equation from Two Points",
+    "description": "Find the slope, y-intercept, distance, midpoint and angle of a line through two points, with the equation written out. Free tool.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is the slope formula?",
+        "a": "Slope equals the change in y divided by the change in x: (y₂ − y₁) ÷ (x₂ − x₁)."
+      },
+      {
+        "q": "Why is the slope of a vertical line undefined?",
+        "a": "The change in x is zero, and division by zero has no answer."
+      },
+      {
+        "q": "Does the order of the points matter?",
+        "a": "No, as long as you subtract both coordinates in the same order."
+      }
+    ]
+  },
+  {
+    "slug": "logarithm-calculator",
+    "name": "Logarithm Calculator",
+    "title": "Logarithm Calculator - Log Base 10, 2, e or Any",
+    "description": "Calculate log base 10, natural log, log base 2 or a logarithm with any base, plus antilog, with the rule shown. Free and private.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is the difference between log and ln?",
+        "a": "Log usually means base 10 and ln means base e, which is about 2.71828. Some programming languages use log for the natural logarithm."
+      },
+      {
+        "q": "How do I calculate a log with any base?",
+        "a": "Divide the natural log of the number by the natural log of the base."
+      },
+      {
+        "q": "Can you take the log of a negative number?",
+        "a": "Not with real numbers. The input must be greater than zero."
+      }
+    ]
+  },
+  {
+    "slug": "rounding-calculator",
+    "name": "Rounding Calculator",
+    "title": "Rounding Calculator - Decimals & Significant Figures",
+    "description": "Round numbers to decimal places, significant figures or the nearest 10, 100 or 0.05, using half up, half even, up or down. Free.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I round to 2 decimal places?",
+        "a": "Look at the third digit after the point. If it is 5 or more, increase the second digit by one, and then drop the rest."
+      },
+      {
+        "q": "What is banker's rounding?",
+        "a": "It rounds a tie to the nearest even digit, so 2.5 becomes 2 and 3.5 becomes 4. This avoids a bias in long lists."
+      },
+      {
+        "q": "Why does 1.005 round to 1.01 here but 1.00 elsewhere?",
+        "a": "Other software may store 1.005 as a slightly smaller binary number. This tool uses the exact decimal digits."
+      }
+    ]
+  },
+  {
+    "slug": "speed-distance-time-calculator",
+    "name": "Speed, Distance & Time Calculator",
+    "title": "Speed Distance Time Calculator",
+    "description": "Work out speed, distance or travel time from the other two, in km, miles, meters, km/h or mph. Free, quick and easy to use.",
+    "category": "Calculators",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is the formula for speed?",
+        "a": "Speed equals distance divided by time."
+      },
+      {
+        "q": "How do I convert km/h to m/s?",
+        "a": "Divide by 3.6. For example, 36 km/h is 10 m/s."
+      },
+      {
+        "q": "What is 2.5 hours in hours and minutes?",
+        "a": "2 hours and 30 minutes, because half an hour is 30 minutes."
+      }
+    ]
+  },
+  {
+    "slug": "time-calculator",
+    "name": "Time Calculator",
+    "title": "Time Calculator - Add & Subtract Hours, Minutes",
+    "description": "Add up or subtract a list of times in hours, minutes and seconds, and see the total in decimal hours. Free, private, no sign-up.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I add hours and minutes?",
+        "a": "Add the minutes and hours separately, then turn every 60 minutes into one hour. For example, 2:45 + 1:30 = 4:15."
+      },
+      {
+        "q": "How do I convert minutes to decimal hours?",
+        "a": "Divide by 60. For example, 45 minutes is 0.75 hours."
+      },
+      {
+        "q": "Can I subtract times?",
+        "a": "Yes. Put a minus sign at the start of the line."
+      }
+    ]
+  },
+  {
+    "slug": "hours-worked-calculator",
+    "name": "Hours Worked Calculator",
+    "title": "Hours Worked Calculator - Time Card with Breaks",
+    "description": "Add up hours worked from start and end times, subtract breaks, handle night shifts and see total pay. Free time card tool.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I calculate hours worked with a lunch break?",
+        "a": "Subtract the start time from the end time, then subtract the unpaid break. From 9:00 to 17:30 with 30 minutes off is 8 hours."
+      },
+      {
+        "q": "Does it work for night shifts?",
+        "a": "Yes. If the end time is earlier than the start time, it counts the shift as ending the next day."
+      },
+      {
+        "q": "How do I convert the total to decimal?",
+        "a": "Divide the minutes by 60. The calculator shows both forms."
+      }
+    ]
+  },
+  {
+    "slug": "time-zone-converter",
+    "name": "Time Zone Converter",
+    "title": "Time Zone Converter - Compare World City Times",
+    "description": "Convert a date and time from one time zone to cities around the world, with daylight saving handled for you. Free and private.",
+    "category": "Converters",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Does it handle daylight saving time?",
+        "a": "Yes. It uses the time zone rules in your browser for the exact date you choose."
+      },
+      {
+        "q": "What is the time difference between India and New York?",
+        "a": "New York is 9 hours 30 minutes behind India during US daylight saving time and 10 hours 30 minutes behind in winter."
+      },
+      {
+        "q": "What is UTC?",
+        "a": "Coordinated Universal Time is the reference that all time zones are measured from. It never changes for daylight saving."
+      }
+    ]
+  },
+  {
+    "slug": "days-until-calculator",
+    "name": "Days Until Calculator",
+    "title": "Days Until Calculator - Countdown to Any Date",
+    "description": "Count the days, weeks and working days until any date, such as a birthday, exam or holiday, or since a past date. Free and private.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Is today included in the count?",
+        "a": "No. The count starts tomorrow and includes the target date, so tomorrow is 1 day away."
+      },
+      {
+        "q": "Does it include weekends?",
+        "a": "The main figure does. Weekdays from Monday to Friday are also shown separately."
+      },
+      {
+        "q": "Can I use a past date?",
+        "a": "Yes. It then shows how many days have passed since that date."
+      }
+    ]
+  },
+  {
+    "slug": "week-number-calculator",
+    "name": "Week Number Calculator",
+    "title": "Week Number Calculator - What Week Is It?",
+    "description": "Find the ISO week number for today or any date, the day of the year, the quarter, and the dates each week starts and ends. Free.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "When does week 1 start?",
+        "a": "In the ISO system, week 1 is the week with the first Thursday of the year, and it starts on a Monday."
+      },
+      {
+        "q": "Why is 1 January sometimes in week 52 or 53?",
+        "a": "If 1 January is a Friday, Saturday or Sunday, it belongs to the last ISO week of the previous year."
+      },
+      {
+        "q": "How many weeks are in a year?",
+        "a": "Usually 52, but some ISO years have 53."
+      }
+    ]
+  },
+  {
+    "slug": "paint-calculator",
+    "name": "Paint Calculator",
+    "title": "Paint Calculator - How Much Paint Do I Need?",
+    "description": "Work out how many liters or gallons of paint a room needs from its size, doors, windows, coats and coverage. Free and simple.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How much paint do I need for a room?",
+        "a": "Add up the wall area, subtract doors and windows, multiply by the number of coats and divide by the coverage on the tin."
+      },
+      {
+        "q": "How many coats should I plan for?",
+        "a": "Two coats is normal. Fresh plaster or a big color change may need more."
+      },
+      {
+        "q": "How far does a liter of paint go?",
+        "a": "Often 10 to 12 m² on a smooth wall, but check the tin, because it varies by product."
+      }
+    ]
+  },
+  {
+    "slug": "tile-calculator",
+    "name": "Tile Calculator",
+    "title": "Tile Calculator - How Many Tiles Do I Need?",
+    "description": "Work out how many tiles and boxes to buy for a floor or wall, including grout gaps, waste and total cost. Free and easy to use.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How many extra tiles should I buy?",
+        "a": "About 10% for a straight layout and 15% or more for diagonal patterns or rooms with many corners."
+      },
+      {
+        "q": "Does the grout gap matter?",
+        "a": "A little. It slightly reduces the number of tiles, and more so with small tiles."
+      },
+      {
+        "q": "How do I measure an L-shaped room?",
+        "a": "Split it into two rectangles, calculate each one and add the results."
+      }
+    ]
+  },
+  {
+    "slug": "concrete-calculator",
+    "name": "Concrete Calculator",
+    "title": "Concrete Calculator - Slab, Column & Bags",
+    "description": "Calculate the concrete needed for a slab, footing or round column in cubic meters or yards, plus the number of bags. Free tool.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How many bags of concrete make a cubic meter?",
+        "a": "Roughly 105 bags of 20 kg or 84 bags of 25 kg, depending on the product."
+      },
+      {
+        "q": "How thick should a concrete slab be?",
+        "a": "Often 10 cm for paths and shed bases and more for vehicles. Anything structural needs professional advice."
+      },
+      {
+        "q": "How much extra concrete should I order?",
+        "a": "About 10% for most small jobs, and more on uneven ground."
+      }
+    ]
+  },
+  {
+    "slug": "recipe-scaler",
+    "name": "Recipe Scaler",
+    "title": "Recipe Scaler - Resize Ingredients for Servings",
+    "description": "Paste a recipe and scale every ingredient up or down for more or fewer servings. Understands fractions like 1 1/2. Free tool.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I double a recipe?",
+        "a": "Multiply every ingredient by 2, but be careful with salt and strong spices. Enter the servings here and it is done for you."
+      },
+      {
+        "q": "How do I halve an egg?",
+        "a": "Beat one egg and use about half of it, which is roughly 2 tablespoons."
+      },
+      {
+        "q": "Should I change the cooking time?",
+        "a": "Not in proportion. Keep the temperature the same and start checking a little earlier or later."
+      }
+    ]
+  },
+  {
+    "slug": "pace-calculator",
+    "name": "Running Pace Calculator",
+    "title": "Running Pace Calculator - Pace, Time & Splits",
+    "description": "Calculate running pace, finish time or distance for 5K, 10K, half and full marathon, with split times. Free, in km or miles.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I calculate my running pace?",
+        "a": "Divide your total time by the distance. For 10 km in 50 minutes, the pace is 5:00 per km."
+      },
+      {
+        "q": "What pace do I need for a 4-hour marathon?",
+        "a": "About 5:41 per km, or 9:09 per mile."
+      },
+      {
+        "q": "How do I convert pace per km to pace per mile?",
+        "a": "Multiply the pace in seconds by 1.609344."
+      }
+    ]
+  },
+  {
+    "slug": "due-date-calculator",
+    "name": "Pregnancy Due Date Calculator",
+    "title": "Pregnancy Due Date Calculator - Weeks & Trimester",
+    "description": "Estimate a due date from the last period, conception or an IVF transfer, and see the current week and trimester. Free and private.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How is a due date calculated from the last period?",
+        "a": "Add 280 days to the first day of the last period, and adjust if the cycle is not 28 days long."
+      },
+      {
+        "q": "How likely is birth on the due date?",
+        "a": "Not very. Only around 1 in 20 babies is born on that exact day."
+      },
+      {
+        "q": "Can my due date change?",
+        "a": "Yes. An early ultrasound scan is more accurate, and your care provider may update the date."
+      }
+    ]
+  },
+  {
+    "slug": "sleep-calculator",
+    "name": "Sleep Calculator",
+    "title": "Sleep Calculator - Best Bedtime & Wake-Up Time",
+    "description": "Find good times to go to bed or wake up based on 90-minute sleep cycles and the time you take to fall asleep. Free and private.",
+    "category": "Everyday",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What time should I go to bed to wake up at 7?",
+        "a": "About 21:45 for six cycles or 23:15 for five, allowing 15 minutes to fall asleep."
+      },
+      {
+        "q": "Is a sleep cycle always 90 minutes?",
+        "a": "No. That is an average, and it varies from person to person and during the night."
+      },
+      {
+        "q": "Is six hours of sleep enough?",
+        "a": "For most adults it is not. Health bodies recommend at least 7 hours a night."
+      }
+    ]
   }
 ]

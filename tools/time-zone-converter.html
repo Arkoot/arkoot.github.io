@@ -1,0 +1,64 @@
+<div class="tool">
+  <div class="row"><label for="f-t" style="flex:0 1 230px">Date and time (blank for now)</label><input type="datetime-local" id="f-t" value="" autocomplete="off"></div>
+  <div class="row"><label for="f-z" style="flex:0 1 230px">In this time zone</label><select id="f-z"><option value="Asia/Kolkata" selected>India (IST)</option><option value="UTC">UTC</option><option value="America/New_York">New York</option><option value="America/Chicago">Chicago</option><option value="America/Denver">Denver</option><option value="America/Los_Angeles">Los Angeles</option><option value="America/Sao_Paulo">São Paulo</option><option value="Europe/London">London</option><option value="Europe/Paris">Paris, Berlin, Madrid</option><option value="Europe/Moscow">Moscow</option><option value="Africa/Lagos">Lagos</option><option value="Africa/Johannesburg">Johannesburg</option><option value="Asia/Dubai">Dubai</option><option value="Asia/Karachi">Karachi</option><option value="Asia/Dhaka">Dhaka</option><option value="Asia/Singapore">Singapore</option><option value="Asia/Shanghai">Beijing, Shanghai</option><option value="Asia/Tokyo">Tokyo</option><option value="Australia/Sydney">Sydney</option><option value="Pacific/Auckland">Auckland</option></select></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to convert a time between zones</h2>
+<p>Choose a date and time and say which zone it belongs to. The table shows the same moment in twenty places, together with each one's offset from UTC and the difference from your chosen zone. Leave the date empty to see the time right now.</p>
+<p>The date matters as well as the time. Late evening in New York is already tomorrow in Tokyo, so the weekday and date are always shown.</p>
+<h2>Why the date changes the answer</h2>
+<p>Many countries move their clocks forward in spring and back in autumn, but not on the same day. For a few weeks each year, the gap between New York and London is four hours instead of five. India, Japan, China and most of Africa do not change their clocks at all. This tool uses the rules built into your browser, so the correct offset for the date you pick is applied.</p>
+<h2>Offsets that are not whole hours</h2>
+<p>India is UTC+5:30, so its difference from most cities ends in half an hour. Nepal uses UTC+5:45. This is a common source of missed calls.</p>
+<h2>Tips for arranging meetings</h2>
+<ul>
+<li>Write the city and not just a short name. IST can mean India, Ireland or Israel, and CST has several meanings too.</li>
+<li>Give the time in UTC as well when several countries are involved.</li>
+<li>Check both ends of the day. A 9:00 start in San Francisco is 22:30 in India for part of the year.</li>
+<li>For a repeating meeting, check again after a clock change.</li>
+</ul>
+<p>If your browser or system is very old, it may not know about recent rule changes made by a government. Update it if a result looks wrong.</p>
+</section>
+
+<script>
+(function () {
+function offM(z,ts){var p={};new Intl.DateTimeFormat('en-US',{timeZone:z,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'}).formatToParts(new Date(ts)).forEach(function(x){p[x.type]=+x.value;});return Math.round((Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(ts/1000)*1000)/60000);}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"t","l":"Date and time (blank for now)","t":"dt"},{"id":"z","l":"In this time zone","t":"s"}], function(v){var Z=[['Los Angeles','America/Los_Angeles'],['Denver','America/Denver'],['Chicago','America/Chicago'],['New York','America/New_York'],['São Paulo','America/Sao_Paulo'],['UTC','UTC'],['London','Europe/London'],['Lagos','Africa/Lagos'],['Paris, Berlin, Madrid','Europe/Paris'],['Johannesburg','Africa/Johannesburg'],['Moscow','Europe/Moscow'],['Dubai','Asia/Dubai'],['Karachi','Asia/Karachi'],['India','Asia/Kolkata'],['Dhaka','Asia/Dhaka'],['Singapore','Asia/Singapore'],['Beijing, Shanghai','Asia/Shanghai'],['Tokyo','Asia/Tokyo'],['Sydney','Australia/Sydney'],['Auckland','Pacific/Auckland']],ts,note='';if(v.t){var m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v.t);if(!m)return{err:'Please enter a full date and time.'};var w=Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5]),a=w-offM(v.z,w)*60000;ts=w-offM(v.z,a)*60000;if(ts+offM(v.z,ts)*60000!==w)note='That local time is skipped when the clocks go forward, so the nearest valid time is used.';}else ts=Date.now();var base=offM(v.z,ts),t=[['City','Local date and time','UTC offset','Difference']],O=function(o){return(o<0?'−':'+')+Math.floor(Math.abs(o)/60)+':'+String(Math.abs(o)%60).padStart(2,'0');};Z.forEach(function(z){var o=offM(z[1],ts),d=o-base;t.push([z[0],new Date(ts+o*60000).toLocaleString('en-GB',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}),'UTC'+O(o),d?O(d)+' h':'same']);});return{table:t,note:note||(v.t?'':'Showing the current time. Choose a date and time to convert another moment.')};}, {});
+})();
+</script>

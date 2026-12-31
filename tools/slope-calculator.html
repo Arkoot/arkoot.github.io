@@ -1,0 +1,70 @@
+<div class="tool">
+  <div class="row"><label for="f-x1" style="flex:0 1 230px">x₁</label><input type="number" id="f-x1" value="1" step="any"></div>
+  <div class="row"><label for="f-y1" style="flex:0 1 230px">y₁</label><input type="number" id="f-y1" value="2" step="any"></div>
+  <div class="row"><label for="f-x2" style="flex:0 1 230px">x₂</label><input type="number" id="f-x2" value="4" step="any"></div>
+  <div class="row"><label for="f-y2" style="flex:0 1 230px">y₂</label><input type="number" id="f-y2" value="8" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to find the slope of a line</h2>
+<p>Enter the coordinates of two points. The slope is the change in y divided by the change in x, often called rise over run:</p>
+<p><b>m = (y₂ − y₁) ÷ (x₂ − x₁)</b></p>
+<p>For the points (1, 2) and (4, 8), the rise is 6 and the run is 3, so the slope is 2. For every step to the right, the line goes up by two.</p>
+<h2>Reading the slope</h2>
+<ul>
+<li><b>Positive:</b> the line goes up from left to right.</li>
+<li><b>Negative:</b> the line goes down.</li>
+<li><b>Zero:</b> the line is flat.</li>
+<li><b>Undefined:</b> the line is vertical. The run is zero, and nothing can be divided by zero.</li>
+</ul>
+<h2>The equation of the line</h2>
+<p>Once you have the slope, use one point to find where the line crosses the y-axis: b = y₁ − m × x₁. The equation is then y = mx + b. In the example b = 2 − 2 × 1 = 0, so the line is y = 2x.</p>
+<h2>Distance and midpoint</h2>
+<p>The distance between the points comes from Pythagoras' theorem: √((x₂ − x₁)² + (y₂ − y₁)²). The midpoint is the average of the two x values and the average of the two y values.</p>
+<h2>Slope as a grade</h2>
+<p>Road signs and ramps describe steepness as a percentage, which is the slope times 100. A 10% grade rises 10 units for every 100 along the ground, an angle of only about 5.7°. A 100% grade is 45° and not a vertical wall.</p>
+<h2>Parallel and perpendicular lines</h2>
+<p>Parallel lines have the same slope. The slopes of perpendicular lines multiply to −1, so a line at right angles to one with slope 2 has slope −0.5.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"x1","l":"x₁","t":"n"},{"id":"y1","l":"y₁","t":"n"},{"id":"x2","l":"x₂","t":"n"},{"id":"y2","l":"y₂","t":"n"}], function(v){var dx=v.x2-v.x1,dy=v.y2-v.y1;if(!dx&&!dy)return{err:'The two points are the same, so they do not define a line.'};var s=[],n;if(!dx){s=[['Slope','Undefined'],['Equation','x = '+N(v.x1,6)]];n='This is a vertical line.';}else{var m=dy/dx,b=v.y1-m*v.x1;s=[['Slope (m)',N(m,6)],['Equation','y = '+(m===0?'':(m===1?'':m===-1?'−':N(m,4))+'x')+(b||!m?(m===0?N(b,4):(b<0?' − ':' + ')+N(Math.abs(b),4)):'')],['y-intercept',N(b,6)],['Grade',N(m*100,2)+'%']];if(m)s.push(['x-intercept',N(-b/m,6)]);n='m = ('+v.y2+' − '+v.y1+') ÷ ('+v.x2+' − '+v.x1+') = '+N(dy,6)+' ÷ '+N(dx,6)+' = '+N(m,6);}s.push(['Angle',N(dx?Math.atan(dy/dx)*180/Math.PI:90,4)+'°'],['Distance',N(Math.sqrt(dx*dx+dy*dy),6)],['Midpoint','('+N((v.x1+v.x2)/2,4)+', '+N((v.y1+v.y2)/2,4)+')']);return{stats:s,note:n};}, {});
+})();
+</script>

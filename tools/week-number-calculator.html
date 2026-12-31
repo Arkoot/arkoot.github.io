@@ -1,0 +1,63 @@
+<div class="tool">
+  <div class="row"><label for="f-d" style="flex:0 1 230px">Date (blank for today)</label><input type="date" id="f-d" value="" autocomplete="off"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>What week is it?</h2>
+<p>Leave the date empty to see the current week number, or choose any date. You also get the day of the year, the quarter and the first and last day of that week.</p>
+<h2>How ISO week numbers work</h2>
+<p>The international standard ISO 8601 is used in most of Europe and in much of business planning. Its rules are simple:</p>
+<ul>
+<li>Weeks start on Monday and end on Sunday.</li>
+<li>Week 1 is the week that contains the first Thursday of the year. That is the same as the week containing 4 January.</li>
+</ul>
+<p>Because of this, the first days of January can belong to the last week of the previous year, and the last days of December can belong to week 1 of the next. For example, 1 January 2027 is a Friday, so it falls in week 53 of 2026. That is why the ISO format shows its own year, which may not match the calendar year.</p>
+<h2>The US system</h2>
+<p>In the United States and some other countries, weeks usually start on Sunday, and week 1 is simply the week containing 1 January. The two systems can differ by one, so when you share a week number with someone in another country, add the dates too.</p>
+<h2>Do years have 52 or 53 weeks?</h2>
+<p>A normal year is 52 weeks and one day, and a leap year is 52 weeks and two days. The extra days add up, so an ISO year has 53 weeks every five or six years. This matters for weekly payroll, because it can mean an extra pay date.</p>
+<h2>In a spreadsheet</h2>
+<p>In Excel and Google Sheets, <code>=ISOWEEKNUM(A1)</code> gives the ISO week, while <code>=WEEKNUM(A1)</code> gives the US version by default.</p>
+</section>
+
+<script>
+(function () {
+
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"d","l":"Date (blank for today)","t":"d"}], function(v){var n=new Date(),t;if(v.d){var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(v.d);if(!m)return{err:'Please enter a full date.'};t=Date.UTC(+m[1],m[2]-1,+m[3]);}else t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate());var D=864e5,x=new Date(t),dow=(x.getUTCDay()+6)%7,th=new Date(t+(3-dow)*D),y=th.getUTCFullYear(),w=1+Math.floor((th-Date.UTC(y,0,1))/D/7),Y=x.getUTCFullYear(),j=Date.UTC(Y,0,1),doy=Math.round((t-j)/D)+1,us=Math.floor((doy-1+new Date(j).getUTCDay())/7)+1,leap=new Date(Date.UTC(Y,1,29)).getUTCMonth()===1,F=function(q){return new Date(q).toLocaleDateString('en-GB',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short',year:'numeric'});},d28=new Date(Date.UTC(y,11,28)),wd=(d28.getUTCDay()+6)%7,tot=1+Math.floor((Date.UTC(y,11,28)+(3-wd)*D-Date.UTC(y,0,1))/D/7);return{stats:[['ISO week',String(w)],['ISO format',y+'-W'+String(w).padStart(2,'0')+'-'+(dow+1)],['Day of the year',doy+' of '+(leap?366:365)],['Quarter','Q'+(Math.floor(x.getUTCMonth()/3)+1)],['US week (starts Sunday)',String(us)],['Weeks in '+y,String(tot)]],note:F(t)+' is in the week from '+F(t-dow*D)+' to '+F(t+(6-dow)*D)+'.'};}, {});
+})();
+</script>

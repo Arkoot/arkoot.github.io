@@ -1,0 +1,71 @@
+<div class="tool">
+  <div class="row"><label for="f-a" style="flex:0 1 230px">a (x² term)</label><input type="number" id="f-a" value="1" step="any"></div>
+  <div class="row"><label for="f-b" style="flex:0 1 230px">b (x term)</label><input type="number" id="f-b" value="-5" step="any"></div>
+  <div class="row"><label for="f-c" style="flex:0 1 230px">c (constant)</label><input type="number" id="f-c" value="6" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to solve a quadratic equation</h2>
+<p>Write your equation in the form ax² + bx + c = 0 and enter the three numbers, including any minus signs. For x² − 5x + 6 = 0, that is a = 1, b = −5 and c = 6. The solver uses the quadratic formula:</p>
+<p><b>x = (−b ± √(b² − 4ac)) ÷ 2a</b></p>
+<p>In this example the part under the root is 25 − 24 = 1, so x = (5 ± 1) ÷ 2, giving 2 and 3.</p>
+<h2>What the discriminant tells you</h2>
+<p>The discriminant is b² − 4ac. Its sign shows what kind of answer to expect before you finish the sum.</p>
+<ul>
+<li><b>Positive:</b> two different real roots. The curve crosses the x-axis twice.</li>
+<li><b>Zero:</b> one repeated root. The curve just touches the axis.</li>
+<li><b>Negative:</b> no real roots. The answers are a pair of complex numbers with an i part.</li>
+</ul>
+<h2>The vertex</h2>
+<p>The vertex is the turning point of the parabola, at x = −b ÷ 2a. If a is positive it is the lowest point, and if a is negative it is the highest. That makes it useful for problems about maximum height or lowest cost.</p>
+<h2>Checking your answer</h2>
+<p>Put each root back into the equation: the result should be zero. You can also use two quick checks. The roots should add up to −b ÷ a and multiply to c ÷ a, and both values are shown above.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li>Forgetting to move everything to one side before reading off a, b and c.</li>
+<li>Losing the minus sign when b is negative, since −(−5) is +5.</li>
+<li>Dividing only the square root by 2a and not the whole top line.</li>
+</ul>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"a","l":"a (x² term)","t":"n"},{"id":"b","l":"b (x term)","t":"n"},{"id":"c","l":"c (constant)","t":"n"}], function(v){var a=v.a,b=v.b,c=v.c;if(a===0){if(b===0)return{err:'Both a and b are 0, so there is no x to solve for.'};return{stats:[['x',N(-c/b,6)]],note:'With a = 0 this is a linear equation: x = −c ÷ b.'};}var d=b*b-4*a*c,vx=-b/(2*a),s;if(d>0){var q=-0.5*(b+(b<0?-1:1)*Math.sqrt(d)),r=[q/a,q===0?0:c/q].sort(function(x,y){return x-y;});s=[['x₁',N(r[0],6)],['x₂',N(r[1],6)]];}else if(d===0)s=[['x (repeated root)',N(vx,6)]];else{var im=Math.sqrt(-d)/(2*Math.abs(a));s=[['x₁',N(vx,6)+' + '+N(im,6)+'i'],['x₂',N(vx,6)+' − '+N(im,6)+'i']];}s.push(['Discriminant',N(d,6)],['Vertex','('+N(vx,4)+', '+N(c-b*b/(4*a),4)+')'],['Sum of roots',N(-b/a,6)],['Product of roots',N(c/a,6)]);return{stats:s,note:'x = (−('+b+') ± √('+b+'² − 4 × '+a+' × '+c+')) ÷ (2 × '+a+') = ('+(-b)+' ± √'+N(d,6)+') ÷ '+2*a};}, {});
+})();
+</script>

@@ -1,0 +1,71 @@
+<div class="tool">
+  <div class="row"><label for="f-s" style="flex:0 1 230px">Shape</label><select id="f-s"><option value="rect" selected>Rectangle: length, width</option><option value="tri">Triangle: base, height</option><option value="trap">Trapezoid: side a, parallel side b, height</option><option value="par">Parallelogram: base, height</option><option value="rh">Rhombus or kite: two diagonals</option><option value="ell">Ellipse: two half-axes</option><option value="poly">Regular polygon: side length, number of sides</option></select></div>
+  <div class="row"><label for="f-a" style="flex:0 1 230px">First value</label><input type="number" id="f-a" value="5" step="any"></div>
+  <div class="row"><label for="f-b" style="flex:0 1 230px">Second value</label><input type="number" id="f-b" value="4" step="any"></div>
+  <div class="row"><label for="f-h" style="flex:0 1 230px">Height (trapezoid only)</label><input type="number" id="f-h" value="3" step="any"></div>
+  <div class="row"><label for="f-u" style="flex:0 1 230px">Unit</label><select id="f-u"><option value="m" selected>meters</option><option value="cm">centimeters</option><option value="ft">feet</option><option value="in">inches</option><option value="yd">yards</option></select></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to calculate area</h2>
+<p>Choose a shape, type its measurements in the order shown in the list and pick the unit. The area appears in that unit squared, along with square meters, square feet, acres and hectares.</p>
+<h2>Area formulas</h2>
+<ul>
+<li><b>Rectangle:</b> length × width</li>
+<li><b>Triangle:</b> ½ × base × height</li>
+<li><b>Trapezoid:</b> ½ × (a + b) × height, where a and b are the parallel sides</li>
+<li><b>Parallelogram:</b> base × height</li>
+<li><b>Rhombus or kite:</b> ½ × one diagonal × the other</li>
+<li><b>Ellipse:</b> π × half the long axis × half the short axis</li>
+</ul>
+<p>A 5 m by 4 m room has an area of 20 m², which is about 215 square feet.</p>
+<h2>Height is not the same as the sloping side</h2>
+<p>For triangles, trapezoids and parallelograms, the height is measured at a right angle to the base. Using the slanted side instead is the most common mistake, and it always gives an answer that is too big.</p>
+<h2>Rooms and gardens with odd shapes</h2>
+<p>Split the space into rectangles and triangles, work out each one and add them together. For an L-shaped room, you can also take the area of the full rectangle and subtract the missing corner.</p>
+<h2>Converting square units</h2>
+<p>Square units convert by the square of the length. A meter is about 3.28 feet, but a square meter is about 10.76 square feet, because 3.28 × 3.28 = 10.76. In the same way, one square meter is 10,000 square centimeters and not 100.</p>
+<p>When buying flooring or turf, add around 10% for cuts and mistakes. For circles, use the circle calculator instead.</p>
+</section>
+
+<script>
+(function () {
+function N(x,d){return Number(x).toLocaleString('en-US',{maximumFractionDigits:d===undefined?2:d});}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"s","l":"Shape","t":"s"},{"id":"a","l":"First value","t":"n","gt":0},{"id":"b","l":"Second value","t":"n","gt":0},{"id":"h","l":"Height (trapezoid only)","t":"n","opt":true,"gt":0},{"id":"u","l":"Unit","t":"s"}], function(v){var a=v.a,b=v.b,A,f;if(v.s==='rect'){A=a*b;f='length × width';}else if(v.s==='tri'){A=a*b/2;f='½ × base × height';}else if(v.s==='trap'){if(!v.h)return{hint:'Enter the height.'};A=(a+b)/2*v.h;f='½ × (a + b) × height';}else if(v.s==='par'){A=a*b;f='base × height';}else if(v.s==='rh'){A=a*b/2;f='½ × diagonal × diagonal';}else if(v.s==='ell'){A=Math.PI*a*b;f='π × half-axis × half-axis';}else{if(b%1||b<3)return{err:'A polygon needs a whole number of sides, 3 or more.'};A=b*a*a/(4*Math.tan(Math.PI/b));f='sides × side² ÷ (4 × tan(180° ÷ sides))';}var k={m:1,cm:0.01,ft:0.3048,in:0.0254,yd:0.9144}[v.u],m=A*k*k;return{stats:[['Area',N(A,4)+' '+v.u+'²'],['Square meters',N(m,4)],['Square feet',N(m/0.09290304,4)],['Acres',N(m/4046.8564224,6)],['Hectares',N(m/10000,6)]],note:'Area = '+f};}, {});
+})();
+</script>
