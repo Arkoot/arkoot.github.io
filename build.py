@@ -177,6 +177,12 @@ def ad_slot(position):
     return f'<div class="ad-slot ad-{position}">{ins}<script>{push}</script></div>'
 
 
+def verification_tag():
+    """Google Search Console ownership tag, home page only. Must stay in place to remain verified."""
+    code = (config.get("google_site_verification") or "").strip()
+    return f'<meta name="google-site-verification" content="{esc(code)}">' if code else ""
+
+
 def page(*, path, title, description, body, jsonld=(), og_type="website", kind="page", slug=""):
     canonical = url(path)
     full_title = title if title == NAME else f"{title} | {NAME}"
@@ -209,6 +215,7 @@ def page(*, path, title, description, body, jsonld=(), og_type="website", kind="
 <link rel="stylesheet" href="{url('assets/style.css')}">
 <script>try{{var t=localStorage.getItem('utl.theme');if(t)document.documentElement.setAttribute('data-theme',t)}}catch(e){{}}</script>
 {ads_head() if kind == "tool" and ADS_ON else ""}
+{verification_tag() if not path else ""}
 {ld}
 </head>
 <body class="{' '.join(classes)}"{slug_attr}>
