@@ -4451,5 +4451,27 @@
         "a": "Speed changes with region, prompt length and provider. Add your own measurements from 0 to 100 and the picker will include them."
       }
     ]
+  },
+  {
+    "slug": "confidence-interval-calculator",
+    "name": "Confidence Interval Calculator",
+    "title": "Confidence Interval Calculator - Mean & Proportion",
+    "description": "Free confidence interval calculator for a mean (t) or proportion from summary stats or raw data. Runs privately in your browser.",
+    "category": "Data Science",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How do I calculate a 95% confidence interval for a mean?",
+        "a": "Compute mean ± t* × s/√n, where t* is the t critical value for n−1 degrees of freedom. This tool does it for you from summary stats or pasted data."
+      },
+      {
+        "q": "What does a 95% confidence interval mean?",
+        "a": "If you repeated the study many times, about 95% of the intervals built this way would contain the true value. It is not a 95% chance for one fixed interval."
+      },
+      {
+        "q": "When should I use a t interval instead of z?",
+        "a": "Use t when the population standard deviation is unknown, which is almost always, especially for small samples."
+      }
+    ]
   }
 ]
