@@ -5,3 +5,4 @@ __pycache__/
 *.pyc
 staging/
 mcp/tools.gen.js
+check-report.json

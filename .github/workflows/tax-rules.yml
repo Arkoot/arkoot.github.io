@@ -40,6 +40,7 @@ jobs:
         run: |
           echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          python3 scripts/check_report.py start tax
       - name: Look for changed tax rules
         if: steps.auth.outputs.ok == 'true'
         uses: anthropics/claude-code-action@v1
@@ -52,7 +53,7 @@ jobs:
           claude_args: >-
             --model claude-sonnet-5-5
             --max-turns 60
-            --allowedTools "Read,Grep,Glob,Edit(tools/**),Edit(tools.json),Edit(tax-changes.json),Edit(scripts/tax_tests.json),WebFetch,WebSearch"
+            --allowedTools "Read,Grep,Glob,Edit(tools/**),Edit(tools.json),Edit(tax-changes.json),Edit(check-report.json),Edit(scripts/tax_tests.json),WebFetch,WebSearch"
             --disallowedTools "Bash,Write,Agent"
       - uses: actions/upload-artifact@v4
         if: steps.auth.outputs.ok == 'true'
@@ -62,6 +63,7 @@ jobs:
             tools
             tools.json
             tax-changes.json
+            check-report.json
             scripts/tax_tests.json
 
   verify:
@@ -96,14 +98,16 @@ jobs:
           for f in $(diff -rq /tmp/old/tools /tmp/new/tools | sed -n 's#^Files /tmp/old/tools/\([^ ]*\)\.html .*#\1#p'); do
             python -c "import json,sys; t={x['slug']:x for x in json.load(open('tools.json'))}; sys.exit(t[sys.argv[1]]['category']!='Tax')" "$f" || { echo "$f is not a tax tool"; exit 1; }
           done
-          cp -r /tmp/new/. .
+          cp -r /tmp/new/tools /tmp/new/tools.json /tmp/new/tax-changes.json . && cp /tmp/new/scripts/tax_tests.json scripts/
           python scripts/check_js.py
           OUT_DIR=_check SITE_URL=https://example.com/ python build.py
           flag=""; node scripts/test_tax.mjs --list-failures /tmp/out/failures.txt || flag="--tests-failed"
           node scripts/test_mcp.mjs || flag="--tests-failed"
           python scripts/tax_gate.py /tmp/old /tmp/new $flag | tee /tmp/out/gate.txt
           cat /tmp/out/gate.txt >> "$GITHUB_STEP_SUMMARY"
-          exit "${PIPESTATUS[0]}"
+          # Last, so that a real correction is kept even when other topics could not be confirmed.
+          python scripts/check_report.py verify /tmp/new/check-report.json > /tmp/out/report.md || echo weak > /tmp/out/weak
+          cat /tmp/out/report.md | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash --noprofile --norc -eo pipefail {0}
       - uses: actions/upload-artifact@v4
         with:
@@ -161,3 +165,15 @@ jobs:
             n=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
             if [ -n "$n" ]; then gh issue comment "$n" --body-file /tmp/body.md; else gh issue create --title "$title" --body-file /tmp/body.md; fi
           fi
+
+  # Turns the run red (GitHub then emails you) when Claude could not confirm most rules on official pages.
+  confirmed:
+    needs: [verify]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verdict
+      - run: |
+          cat report.md
+          if [ -f weak ]; then echo "::error::Too few tax rules could be confirmed on official pages."; exit 1; fi
