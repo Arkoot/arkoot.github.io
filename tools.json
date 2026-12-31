@@ -4473,5 +4473,27 @@
         "a": "Use t when the population standard deviation is unknown, which is almost always, especially for small samples."
       }
     ]
+  },
+  {
+    "slug": "chi-square-test-calculator",
+    "name": "Chi-Square Test Calculator",
+    "title": "Chi-Square Test Calculator (p-value) Online",
+    "description": "Free chi-square test calculator for goodness of fit and independence. Paste counts, get chi-square, df and p-value. Runs privately in your browser.",
+    "category": "Data Science",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is a chi-square test?",
+        "a": "It compares observed counts with expected counts to see whether differences are bigger than chance would explain."
+      },
+      {
+        "q": "How do I get the p-value?",
+        "a": "The p-value is the upper-tail probability of the chi-square distribution at your statistic with the given degrees of freedom; small values (e.g. below 0.05) suggest a real difference."
+      },
+      {
+        "q": "When is the test unreliable?",
+        "a": "When expected counts are very small (below about 5 in many cells); use Fisher's exact test or merge categories."
+      }
+    ]
   }
 ]
