@@ -1,0 +1,72 @@
+<div class="tool">
+  <div class="row"><label for="f-a" style="flex:0 1 230px">Undisclosed foreign assets, value on 31 March 2026 (₹)</label><input type="number" id="f-a" value="3000000" step="any"></div>
+  <div class="row"><label for="f-i" style="flex:0 1 230px">Undisclosed foreign income (₹)</label><input type="number" id="f-i" value="500000" step="any"></div>
+  <div class="row"><label for="f-b" style="flex:0 1 230px">Foreign assets bought with explained money but not reported (₹)</label><input type="number" id="f-b" value="0" step="any"></div>
+  <div class="row"><label for="f-late" style="flex:0 1 230px">Months late with payment</label><select id="f-late"><option value="0" selected>Paid on time</option><option value="1">Up to 1 month late</option><option value="2">1 to 2 months late</option></select></div>
+  <div class="row"><label for="f-ord" style="flex:0 1 230px">Month you received the Form 2 order (optional)</label><input type="date" id="f-ord" value="" autocomplete="off"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>What FAST-DS 2026 is</h2>
+<p>The Foreign Assets of Small Taxpayers Disclosure Scheme, 2026 (FAST-DS, also shown as FADS 2026 on the tax portal) is a one-time chance to declare foreign assets or foreign income that were left out of Indian tax returns. Common examples are shares from an overseas employer, an old bank account from study abroad, or a foreign brokerage account. It opened on 16 August 2026. The last date to file Form 1 was moved from 31 December 2026 to 31 January 2027.</p>
+<h2>The two categories</h2>
+<ul>
+<li><b>Undisclosed assets or income, up to ₹1 crore in total:</b> you pay 30% tax plus an additional amount equal to that tax, so 60% overall.</li>
+<li><b>Assets bought with explained money, up to ₹5 crore in total:</b> for example, money already taxed in India or earned while you were a non-resident, where the asset was not reported in the foreign asset schedule. You pay one flat fee of ₹1 lakh.</li>
+</ul>
+<p>For example, ₹30 lakh of undisclosed shares and ₹5 lakh of undisclosed income come to ₹35 lakh. The tax is ₹10.5 lakh, the additional amount is ₹10.5 lakh, and the total is ₹21 lakh.</p>
+<h2>How to value the assets</h2>
+<p>Use the value in rupees on 31 March 2026. The rules generally take the higher of cost and market price. A foreign bank account is different: it is valued by adding up its deposits since opening, not by its closing balance. Money you withdrew and put back is not counted twice.</p>
+<h2>Payment dates</h2>
+<p>After you file Form 1, the department sends an order in Form 2. Payment is due within two months from the end of the month in which you receive it. You get up to two more months with simple interest of 1% a month. If you still do not pay, the declaration lapses.</p>
+<h2>Before you decide</h2>
+<p>Some people cannot use the scheme, including where the assets are proceeds of crime or a Black Money Act assessment for that year is complete. A mistake can be costly, so speak to a chartered accountant first. This page gives an estimate and is not legal or tax advice.</p>
+</section>
+
+<script>
+(function () {
+function I(x){return '₹'+Math.round(x).toLocaleString('en-IN');}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"a","l":"Undisclosed foreign assets, value on 31 March 2026 (₹)","t":"n","min":0},{"id":"i","l":"Undisclosed foreign income (₹)","t":"n","min":0},{"id":"b","l":"Foreign assets bought with explained money but not reported (₹)","t":"n","min":0},{"id":"late","l":"Months late with payment","t":"s"},{"id":"ord","l":"Month you received the Form 2 order (optional)","t":"d"}], function(v){var A=v.a+v.i,e=[];if(!A&&!v.b)return{hint:'Enter the value of at least one asset or income.'};
+ if(A>1e7)e.push('Undisclosed assets and income together are above the ₹1 crore limit');if(v.b>5e7)e.push('assets from explained money are above the ₹5 crore limit');
+ if(e.length)return{err:e.join(', and ').replace(/^./,function(c){return c.toUpperCase();})+', so the scheme does not cover them.'};
+ var t=A*0.3,f=v.b>0?1e5:0,p=2*t+f,n=p*Number(v.late)/100,rows=[['Item','Amount'],['30% tax on undisclosed assets and income',I(t)],['Additional amount equal to that tax',I(t)],['Flat fee for explained assets',I(f)],['Late interest, 1% a month',I(n)],['Total to pay',I(p+n)]];
+ var m=/^(\d{4})-(\d\d)/.exec(v.ord);if(m){var q=function(k){return new Date(Date.UTC(+m[1],+m[2]+k,0)).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});};rows.push(['Pay without interest by',q(2)],['Last date with interest',q(4)]);}
+ var over=Date.now()>Date.UTC(2027,0,31,18,30);
+ return{stats:[['Total to pay',I(p+n)],['Tax and additional amount',I(2*t)],['Flat fee',I(f)]],table:rows,warn:over,note:over?'The last date to file Form 1 was 31 January 2027. Check whether it has been extended again.':'Form 1 must be filed by 31 January 2027.'};}, {});
+})();
+</script>

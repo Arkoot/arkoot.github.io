@@ -154,6 +154,24 @@ HAS_RAIL = bool(ADS_CLIENT and (AD_SLOTS.get("side") or "").strip())
 ADS_ON = bool(ADS_CLIENT and any((v or "").strip() for v in AD_SLOTS.values()))
 
 
+def analytics_head():
+    """Google Analytics 4, off until config.json has a ga_measurement_id (G-XXXXXXX).
+    No analytics cookies in the EEA, UK and Switzerland, and no ad features anywhere."""
+    gid = (config.get("ga_measurement_id") or "").strip()
+    if not re.fullmatch(r"G-[A-Z0-9]{4,}", gid):
+        return ""
+    region = json.dumps("AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB CH".split())
+    off = "ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'"
+    return (
+        f'<script async src="https://www.googletagmanager.com/gtag/js?id={gid}"></script>'
+        "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
+        f"gtag('consent','default',{{{off},analytics_storage:'granted'}});"
+        f"gtag('consent','default',{{{off},analytics_storage:'denied',region:{region}}});"
+        f"gtag('js',new Date());gtag('config','{gid}',{{allow_google_signals:false,allow_ad_personalization_signals:false,"
+        "page_location:location.origin+location.pathname,page_path:location.pathname});</script>"
+    )
+
+
 def ad_slot(position):
     """At most two ads per page, tool pages only: 'side' (desktop rail) and 'bottom' (below the FAQ).
     Ads are off until config.json has adsense_client and slot ids."""
@@ -221,21 +239,22 @@ def page(*, path, title, description, body, jsonld=(), og_type="website", kind="
 <script>try{{var t=localStorage.getItem('utl.theme');if(t)document.documentElement.setAttribute('data-theme',t)}}catch(e){{}}</script>
 {ads_head() if kind == "tool" and ADS_ON else ""}
 {verification_tag() if not path else ""}
+{analytics_head()}
 {ld}
 </head>
 <body class="{' '.join(classes)}"{slug_attr}>
 <header class="site-header"><div class="wrap">
   <a class="logo" href="{url()}"><span class="logo-mark" aria-hidden="true">&#9889;</span><span>{esc(NAME)}</span></a>
   <form class="hsearch" role="search" action="{url()}" method="get"><input type="search" name="q" placeholder="Search tools" aria-label="Search tools" autocomplete="off"></form>
-  <nav><a href="{url()}#all-tools">All tools</a><a href="{url('about/')}">About</a><button type="button" id="theme" class="icon-btn" aria-label="Switch light or dark theme" title="Switch light or dark theme">&#9680;</button></nav>
+  <nav><a href="{url()}#all-tools">All tools</a><a href="{url('connect/')}">AI connect</a><a href="{url('about/')}">About</a><button type="button" id="theme" class="icon-btn" aria-label="Switch light or dark theme" title="Switch light or dark theme">&#9680;</button></nav>
 </div></header>
 <main class="wrap">
 {body}
 </main>
 <footer class="site-footer"><div class="wrap">
   <nav class="foot-cats" aria-label="Tool categories">{category_links()}</nav>
-  <a href="{url()}">Home</a><a href="{url('about/')}">About</a><a href="{url('privacy/')}">Privacy</a>
-  <p>&copy; {date.today().year} {esc(NAME)}. All tools run in your browser &mdash; your data never leaves your device.</p>
+  <a href="{url()}">Home</a><a href="{url('connect/')}">Connect to AI (MCP)</a><a href="{url('about/')}">About</a><a href="{url('privacy/')}">Privacy</a>
+  <p>&copy; {date.today().year} {esc(NAME)}. On this website, tools run in your browser and what you enter stays on your device.</p>
 </div></footer>
 <script src="{url('assets/app.js')}" defer></script>
 </body>
@@ -432,7 +451,7 @@ home_body = f"""
 <h1>Free online tools that just work</h1>
 <p class="lede">{esc(config['tagline'])}</p>
 <div class="searchbar"><input class="search" type="search" id="q" placeholder="Search {total_tools} tools: json, bmi, regex, password..." aria-label="Search tools" autocomplete="off"><kbd>/</kbd></div>
-<div class="hero-actions"><button type="button" id="surprise" class="btn primary">&#127922; Surprise me</button><a class="btn" href="#all-tools">Browse all tools</a></div>
+<div class="hero-actions"><button type="button" id="surprise" class="btn primary">&#127922; Surprise me</button><a class="btn" href="#all-tools">Browse all tools</a><a class="btn" href="{url('connect/')}">Use in Claude or Codex</a></div>
 <div class="hero-stats">
 <div><b data-count="{total_tools}">{total_tools}</b><span>free tools</span></div>
 <div><b data-count="{len(chips) - 1}">{len(chips) - 1}</b><span>categories</span></div>
@@ -481,10 +500,13 @@ write("index.html", page(path="", title=config.get("home_title") or NAME,
 # Static pages
 STATIC = {
     "about": (f"About {NAME}", f"About {NAME}: who it is for, how the free browser-based tools work, and how your data stays on your device."),
-    "privacy": ("Privacy Policy", f"Privacy policy for {NAME}, including how advertising cookies are used."),
+    "privacy": ("Privacy Policy", f"Privacy policy for {NAME}: what stays on your device, and how analytics and advertising cookies are used."),
+    "connect": ("Free MCP Server With 180+ Tools for AI Assistants", f"Connect {NAME} to Claude, Codex, Cursor or VS Code with one free MCP server. Your assistant can run calculators, converters and text tools."),
 }
+# Counted by scripts/build_mcp.mjs; without it (local preview, forwarding pages) use a safe wording.
+MCP_COUNT = os.environ.get("MCP_COUNT", "").strip() or "more than 180"
 for name, (title, desc) in STATIC.items():
-    body = "<section class='content'>" + read(os.path.join(ROOT, "pages", f"{name}.html")).replace("{{SITE_NAME}}", esc(NAME)).replace("{{TOOL_COUNT}}", str(len(tools))).replace("{{HOME_URL}}", url()).replace("{{CATEGORY_LINKS}}", "<p class='foot-cats'>" + category_links() + "</p>") + "</section>"
+    body = "<section class='content'>" + read(os.path.join(ROOT, "pages", f"{name}.html")).replace("{{SITE_NAME}}", esc(NAME)).replace("{{TOOL_COUNT}}", str(len(tools))).replace("{{MCP_COUNT}}", MCP_COUNT).replace("{{HOME_URL}}", url()).replace("{{CATEGORY_LINKS}}", "<p class='foot-cats'>" + category_links() + "</p>") + "</section>"
     write(f"{name}/index.html", page(path=f"{name}/", title=title, description=desc, body=body))
     sitemap.append((url(f"{name}/"), "2026-12-31"))  # update when the text in pages/ changes
 
@@ -503,5 +525,7 @@ if ADS_CLIENT:
     pub = ADS_CLIENT.replace("ca-", "")
     write("ads.txt", f"google.com, {pub}, DIRECT, f08c47fec0942fa0\n")
 write(".nojekyll", "")
+# Only the MCP server runs on Cloudflare Functions; every page stays a free static file.
+write("_routes.json", json.dumps({"version": 1, "include": ["/mcp"], "exclude": []}) + "\n")
 
 print(f"Built {len(tools)} tools -> {OUT} (SITE_URL={SITE})")

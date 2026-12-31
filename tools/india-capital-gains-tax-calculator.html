@@ -1,0 +1,80 @@
+<div class="tool">
+  <div class="row"><label for="f-k" style="flex:0 1 230px">What you sold</label><select id="f-k"><option value="eq" selected>Listed shares or equity mutual funds</option><option value="pr">Land or building</option><option value="ot">Gold or unlisted shares</option></select></div>
+  <div class="row"><label for="f-b" style="flex:0 1 230px">Purchase cost (₹)</label><input type="number" id="f-b" value="500000" step="any"></div>
+  <div class="row"><label for="f-s" style="flex:0 1 230px">Sale price (₹)</label><input type="number" id="f-s" value="900000" step="any"></div>
+  <div class="row"><label for="f-x" style="flex:0 1 230px">Selling costs and improvements (₹)</label><input type="number" id="f-x" value="0" step="any"></div>
+  <div class="row"><label for="f-bd" style="flex:0 1 230px">Purchase date</label><input type="date" id="f-bd" value="2023-06-01" autocomplete="off"></div>
+  <div class="row"><label for="f-sd" style="flex:0 1 230px">Sale date</label><input type="date" id="f-sd" value="2026-10-01" autocomplete="off"></div>
+  <div class="row"><label for="f-sl" style="flex:0 1 230px">Your slab rate, for short-term gains on property or gold (%)</label><input type="number" id="f-sl" value="30" step="any"></div>
+  <div class="row"><label for="f-u" style="flex:0 1 230px">Equity exemption already used this year (₹)</label><input type="number" id="f-u" value="0" step="any"></div>
+  <div class="row"><label for="f-c1" style="flex:0 1 230px">Cost inflation index, purchase year (optional)</label><input type="number" id="f-c1" value="" step="any"></div>
+  <div class="row"><label for="f-c2" style="flex:0 1 230px">Cost inflation index, sale year (optional)</label><input type="number" id="f-c2" value="" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use this calculator</h2>
+<p>Choose what you sold, then enter what you paid, what you received and the two dates. The calculator decides whether the gain is short term or long term, applies the rate for the year 2026-27 and adds 4% cess.</p>
+<h2>Rates used</h2>
+<p><table><tr><th>Asset</th><th>Long term after</th><th>Short-term rate</th><th>Long-term rate</th></tr><tr><td>Listed shares, equity funds</td><td>12 months</td><td>20%</td><td>12.5% above ₹1.25 lakh</td></tr><tr><td>Land or building</td><td>24 months</td><td>Your slab</td><td>12.5%</td></tr><tr><td>Gold, unlisted shares</td><td>24 months</td><td>Your slab</td><td>12.5%</td></tr></table></p>
+<p>Budget 2026 did not change these rates.</p>
+<h2>Property bought before 23 July 2024</h2>
+<p>Resident individuals and HUFs who sell land or a building bought before 23 July 2024 can pay the lower of two amounts: 12.5% on the plain gain, or 20% after raising the cost for inflation. To compare, enter the Cost Inflation Index for the year of purchase and the year of sale from the Income Tax Department's table. For property bought before April 2001, use the 2001 value.</p>
+<h2>An example</h2>
+<p>You bought shares for ₹5 lakh and sold them after three years for ₹9 lakh. The gain is ₹4 lakh. The first ₹1.25 lakh of long-term equity gains each year is exempt, so 12.5% applies to ₹2.75 lakh. The tax is ₹34,375, or ₹35,750 with cess.</p>
+<h2>What is not covered</h2>
+<ul>
+<li>Surcharge for income above ₹50 lakh, and the rebate for small incomes.</li>
+<li>Savings from buying a new home or specified bonds with the money.</li>
+<li>Debt funds bought from April 2023, crypto and other assets with special rules.</li>
+<li>Shares bought before February 2018, where the 31 January 2018 price can replace the cost.</li>
+</ul>
+<p>The equity rates assume securities transaction tax was paid. This is an estimate, not tax advice.</p>
+</section>
+
+<script>
+(function () {
+function I(x){return '₹'+Math.round(x).toLocaleString('en-IN');}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"k","l":"What you sold","t":"s"},{"id":"b","l":"Purchase cost (₹)","t":"n","min":0},{"id":"s","l":"Sale price (₹)","t":"n","min":0},{"id":"x","l":"Selling costs and improvements (₹)","t":"n","min":0},{"id":"bd","l":"Purchase date","t":"d"},{"id":"sd","l":"Sale date","t":"d"},{"id":"sl","l":"Your slab rate, for short-term gains on property or gold (%)","t":"n","min":0,"max":30},{"id":"u","l":"Equity exemption already used this year (₹)","t":"n","min":0,"max":125000},{"id":"c1","l":"Cost inflation index, purchase year (optional)","t":"n","opt":1,"gt":0},{"id":"c2","l":"Cost inflation index, sale year (optional)","t":"n","opt":1,"gt":0}], function(v){if(!v.bd||!v.sd)return{hint:'Choose the purchase and sale dates.'};if(v.sd<v.bd)return{err:'The sale date is before the purchase date.'};if(v.sd<'2024-07-23')return{err:'These rates apply to sales on or after 23 July 2024.'};
+ var g=v.s-v.b-v.x,mo=v.k==='eq'?12:24,p=v.bd.split('-').map(Number),e=new Date(Date.UTC(p[0],p[1]-1+mo,p[2])).toISOString().slice(0,10),L=v.sd>e;
+ if(g<=0)return{stats:[['Gain or loss',(g<0?'−':'')+I(Math.abs(g))],['Tax',I(0)]],note:g<0?'This is a '+(L?'long':'short')+'-term loss, which may be set off against other gains.':'There is no gain to tax.'};
+ var r=L?12.5:v.k==='eq'?20:v.sl,ex=L&&v.k==='eq'?Math.min(g,125000-v.u):0,t=(g-ex)*r/100,rows=[['Step','Amount'],['Gain',I(g)],['Exempt',I(ex)],['Taxable gain',I(g-ex)],['Tax at '+r+'%',I(t)]],nt=(L?'Long':'Short')+'-term gain: held for more than '+(L?'':'the limit of ')+mo+' months.';
+ if(!L)nt='Short-term gain: held for '+mo+' months or less.';
+ if(L&&v.k==='pr'&&v.bd<'2024-07-23'){if(v.c1&&v.c2){var ig=Math.max(0,v.s-v.x-v.b*v.c2/v.c1),t2=ig*0.2;rows.push(['Tax at 20% with indexation',I(t2)]);if(t2<t){t=t2;nt+=' The 20% option with indexation is cheaper.';}else nt+=' The 12.5% option is cheaper.';}else nt+=' Resident individuals can also choose 20% with indexation. Add both index values to compare.';}
+ rows.push(['Cess at 4%',I(t*0.04)]);return{stats:[['Tax including cess',I(t*1.04)],['Gain',I(g)],['Type',L?'Long term':'Short term']],table:rows,note:nt};}, {});
+})();
+</script>

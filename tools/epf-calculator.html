@@ -1,0 +1,71 @@
+<div class="tool">
+  <div class="row"><label for="f-w" style="flex:0 1 230px">Monthly basic pay plus DA (₹)</label><input type="number" id="f-w" value="50000" step="any"></div>
+  <div class="row"><label for="f-bal" style="flex:0 1 230px">Current EPF balance (₹)</label><input type="number" id="f-bal" value="200000" step="any"></div>
+  <div class="row"><label for="f-y" style="flex:0 1 230px">Years until you withdraw</label><input type="number" id="f-y" value="20" step="any"></div>
+  <div class="row"><label for="f-g" style="flex:0 1 230px">Yearly pay rise (%)</label><input type="number" id="f-g" value="5" step="any"></div>
+  <div class="row"><label for="f-r" style="flex:0 1 230px">EPF interest rate (%)</label><input type="number" id="f-r" value="8.25" step="any"></div>
+  <div class="row"><label for="f-k" style="flex:0 1 230px">PF is paid on</label><select id="f-k"><option value="f" selected>Full basic pay</option><option value="c">Only up to the ₹25,000 ceiling</option></select></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How EPF contributions work</h2>
+<p>You pay 12% of basic pay plus dearness allowance into the Employees' Provident Fund. Your employer also pays 12%, but part of it goes to the pension scheme (EPS). The pension share is 8.33% of wages up to the wage ceiling, and the rest of the employer's money goes to your EPF account.</p>
+<h2>The new ₹25,000 ceiling</h2>
+<p>The wage ceiling rose from ₹15,000 to ₹25,000 a month on 17 September 2026. Two things follow. More employees must join the scheme, and the largest pension share rises from ₹1,250 to about ₹2,083 a month. For people paid more than ₹25,000, a little more of the employer's money goes to pension and a little less to EPF.</p>
+<p>Some employers pay PF on full basic pay and others only up to the ceiling. Your payslip shows which one applies, so choose the matching option.</p>
+<h2>How interest is added</h2>
+<p>Interest is worked out each month on the opening balance and credited once a year. The rate is announced for every financial year. For 2025-26 the recommended rate is 8.25%, which is filled in for you. Future rates can be higher or lower, so try a lower rate to see a careful estimate.</p>
+<h2>An example</h2>
+<p>On basic pay of ₹50,000, you pay ₹6,000 a month. Your employer's 12% is also ₹6,000, of which about ₹2,083 goes to pension and ₹3,918 to EPF.</p>
+<h2>Points to remember</h2>
+<ul>
+<li>The result does not include your pension or any withdrawals.</li>
+<li>Interest on your own contributions above ₹2.5 lakh a year is taxable.</li>
+<li>Withdrawing before five years of continuous service can be taxable.</li>
+<li>This tool assumes the same ceiling and interest rate in every year.</li>
+</ul>
+<p>Treat the result as a planning estimate and check your passbook on the EPFO site for actual figures.</p>
+</section>
+
+<script>
+(function () {
+function I(x){return '₹'+Math.round(x).toLocaleString('en-IN');}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"w","l":"Monthly basic pay plus DA (₹)","t":"n","gt":0},{"id":"bal","l":"Current EPF balance (₹)","t":"n","min":0},{"id":"y","l":"Years until you withdraw","t":"n","int":1,"min":1,"max":50},{"id":"g","l":"Yearly pay rise (%)","t":"n","min":0,"max":50},{"id":"r","l":"EPF interest rate (%)","t":"n","min":0,"max":20},{"id":"k","l":"PF is paid on","t":"s"}], function(v){var bal=v.bal,w=v.w,own=0,emp=0,int=0,rows=[['Year','You pay','Employer pays into EPF','Interest','Balance']],f;for(var y=1;y<=v.y;y++){var b=v.k==='c'?Math.min(w,25000):w,e=b*0.12,p=Math.min(w,25000)*0.0833,r=e-p,run=bal,ii=0;if(y===1)f=[e,r,p];for(var m=0;m<12;m++){ii+=run*v.r/1200;run+=e+r;}bal=run+ii;own+=e*12;emp+=r*12;int+=ii;rows.push([String(y),I(e*12),I(r*12),I(ii),I(bal)]);w*=1+v.g/100;}
+ return{stats:[['Balance at the end',I(bal)],['Your contributions',I(own)],['Employer EPF share',I(emp)],['Interest earned',I(int)]],table:rows,note:'First month: you pay '+I(f[0])+', your employer adds '+I(f[1])+' to EPF and '+I(f[2])+' to the pension scheme.'};}, {});
+})();
+</script>

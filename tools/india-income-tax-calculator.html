@@ -1,0 +1,86 @@
+<div class="tool">
+  <div class="row"><label for="f-sal" style="flex:0 1 230px">Yearly salary before tax (₹)</label><input type="number" id="f-sal" value="1500000" step="any"></div>
+  <div class="row"><label for="f-oth" style="flex:0 1 230px">Other income, such as interest (₹)</label><input type="number" id="f-oth" value="0" step="any"></div>
+  <div class="row"><label for="f-age" style="flex:0 1 230px">Age</label><select id="f-age"><option value="0" selected>Under 60</option><option value="60">60 to 79</option><option value="80">80 or over</option></select></div>
+  <div class="row"><label for="f-c80" style="flex:0 1 230px">80C investments (old regime, max 1.5 lakh)</label><input type="number" id="f-c80" value="150000" step="any"></div>
+  <div class="row"><label for="f-d80" style="flex:0 1 230px">80D health insurance (old regime)</label><input type="number" id="f-d80" value="25000" step="any"></div>
+  <div class="row"><label for="f-nps" style="flex:0 1 230px">Own extra NPS, 80CCD(1B) (old regime, max 50,000)</label><input type="number" id="f-nps" value="0" step="any"></div>
+  <div class="row"><label for="f-hl" style="flex:0 1 230px">Interest on a home you live in (old regime, max 2 lakh)</label><input type="number" id="f-hl" value="0" step="any"></div>
+  <div class="row"><label for="f-hra" style="flex:0 1 230px">HRA exemption and other deductions (old regime)</label><input type="number" id="f-hra" value="0" step="any"></div>
+  <div class="row"><label for="f-enps" style="flex:0 1 230px">Employer NPS contribution (both regimes)</label><input type="number" id="f-enps" value="0" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use the income tax calculator</h2>
+<p>Enter your yearly salary before tax and any other income taxed at normal rates. Add the deductions you can prove. The calculator works out your tax under both regimes for the financial year 2026-27, which the Income-tax Act, 2025 calls tax year 2026-27, and tells you which one costs less.</p>
+<h2>Slabs used</h2>
+<p><table><tr><th>New regime income</th><th>Rate</th></tr><tr><td>Up to ₹4 lakh</td><td>Nil</td></tr><tr><td>₹4 to 8 lakh</td><td>5%</td></tr><tr><td>₹8 to 12 lakh</td><td>10%</td></tr><tr><td>₹12 to 16 lakh</td><td>15%</td></tr><tr><td>₹16 to 20 lakh</td><td>20%</td></tr><tr><td>₹20 to 24 lakh</td><td>25%</td></tr><tr><td>Above ₹24 lakh</td><td>30%</td></tr></table></p>
+<p>The old regime charges 5% from ₹2.5 lakh, 20% from ₹5 lakh and 30% above ₹10 lakh. The tax-free part rises to ₹3 lakh from age 60 and ₹5 lakh from age 80.</p>
+<h2>Why salary up to ₹12.75 lakh can be tax-free</h2>
+<p>In the new regime a rebate of up to ₹60,000 cancels the tax when taxable income is ₹12 lakh or less. The ₹75,000 standard deduction for salaried people lifts that to a salary of ₹12.75 lakh. Just above the limit, marginal relief stops the tax from being more than the income over ₹12 lakh.</p>
+<h2>What is included and what is not</h2>
+<ul>
+<li>Surcharge starts above ₹50 lakh, and its marginal relief is applied. Cess of 4% is added at the end.</li>
+<li>The rebate is for residents. Non-residents pay the slab tax without it.</li>
+<li>Capital gains, lottery and crypto income have their own rates, so leave them out here.</li>
+<li>Employer NPS has a limit linked to your basic pay. Enter only the part within the limit.</li>
+<li>The 80D cap depends on the ages of you and your parents, and ₹1 lakh is the most it can be.</li>
+</ul>
+<p>This is an estimate and not tax advice. Check the result on the Income Tax Department's portal before filing.</p>
+</section>
+
+<script>
+(function () {
+function I(x){return '₹'+Math.round(x).toLocaleString('en-IN');}
+function slab(x,b){var t=0,lo=0;for(var i=0;i<b.length;i++){var hi=b[i][0];if(x>lo)t+=(Math.min(x,hi)-lo)*b[i][1]/100;lo=hi;}return t;}
+function inTax(x,reg,age){
+  var B=reg==='new'?[[4e5,0],[8e5,5],[12e5,10],[16e5,15],[20e5,20],[24e5,25],[Infinity,30]]:[[age==='80'?5e5:age==='60'?3e5:25e4,0],[5e5,5],[1e6,20],[Infinity,30]];
+  var S=reg==='new'?[[5e6,10],[1e7,15],[2e7,25]]:[[5e6,10],[1e7,15],[2e7,25],[5e7,37]];
+  var base=slab(x,B),t=base,reb=0,sc=0,rel=0;
+  if(reg==='new'){if(x<=12e5)reb=Math.min(t,6e4);else if(t>x-12e5)reb=t-(x-12e5);}else if(x<=5e5)reb=Math.min(t,12500);
+  t-=reb;
+  for(var i=S.length-1;i>=0;i--)if(x>S[i][0]){sc=t*S[i][1]/100;var T0=slab(S[i][0],B),cap=T0*(1+(i?S[i-1][1]:0)/100)+x-S[i][0];if(t+sc>cap){rel=t+sc-cap;sc-=rel;}break;}
+  var cess=(t+sc)*0.04;return{base:base,reb:reb,sc:sc,cess:cess,total:t+sc+cess};}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"sal","l":"Yearly salary before tax (₹)","t":"n","min":0},{"id":"oth","l":"Other income, such as interest (₹)","t":"n","min":0},{"id":"age","l":"Age","t":"s"},{"id":"c80","l":"80C investments (old regime, max 1.5 lakh)","t":"n","min":0},{"id":"d80","l":"80D health insurance (old regime)","t":"n","min":0},{"id":"nps","l":"Own extra NPS, 80CCD(1B) (old regime, max 50,000)","t":"n","min":0},{"id":"hl","l":"Interest on a home you live in (old regime, max 2 lakh)","t":"n","min":0},{"id":"hra","l":"HRA exemption and other deductions (old regime)","t":"n","min":0},{"id":"enps","l":"Employer NPS contribution (both regimes)","t":"n","min":0}], function(v){var g=v.sal+v.oth;if(g>1e12)return{err:'Please enter a smaller income.'};
+ var nd=Math.min(v.sal,75000)+v.enps,od=Math.min(v.sal,50000)+Math.min(v.c80,150000)+Math.min(v.d80,100000)+Math.min(v.nps,50000)+Math.min(v.hl,200000)+v.hra+v.enps;
+ var ni=Math.max(0,g-nd),oi=Math.max(0,g-od),n=inTax(ni,'new'),o=inTax(oi,'old',v.age),d=Math.round(o.total)-Math.round(n.total);
+ return{stats:[['New regime tax',I(n.total)],['Old regime tax',I(o.total)],['Monthly pay after tax (better regime)',I((g-Math.min(n.total,o.total))/12)]],
+ table:[['Step','New regime','Old regime'],['Total income',I(g),I(g)],['Deductions',I(Math.min(g,nd)),I(Math.min(g,od))],['Taxable income',I(ni),I(oi)],['Tax from slabs',I(n.base),I(o.base)],['Rebate and marginal relief','−'+I(n.reb),'−'+I(o.reb)],['Surcharge',I(n.sc),I(o.sc)],['Cess (4%)',I(n.cess),I(o.cess)],['Total tax',I(n.total),I(o.total)]],
+ note:d>0?'The new regime saves you '+I(d)+' a year.':d<0?'The old regime saves you '+I(-d)+' a year.':'Both regimes give the same tax.'};}, {});
+})();
+</script>

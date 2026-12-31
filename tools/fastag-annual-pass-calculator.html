@@ -1,0 +1,68 @@
+<div class="tool">
+  <div class="row"><label for="f-t" style="flex:0 1 230px">Average toll per crossing (₹)</label><input type="number" id="f-t" value="85" step="any"></div>
+  <div class="row"><label for="f-n" style="flex:0 1 230px">Toll crossings per month</label><input type="number" id="f-n" value="12" step="any"></div>
+  <div class="row"><label for="f-p" style="flex:0 1 230px">Pass price (₹)</label><input type="number" id="f-p" value="3075" step="any"></div>
+  <div class="row"><label for="f-k" style="flex:0 1 230px">Crossings in one pass</label><input type="number" id="f-k" value="200" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>What the FASTag annual pass is</h2>
+<p>The annual pass lets a private car, jeep or van cross toll plazas on national highways and national expressways for a fixed price. For 2026-27 the price is ₹3,075, up from ₹3,000 at launch in August 2025. One pass lasts for one year or 200 crossings, whichever comes first, and works on your existing FASTag.</p>
+<h2>When it saves money</h2>
+<p>At full use, each crossing costs about ₹15.38. You start to save once your normal tolls would pass ₹3,075. With an average toll of ₹85, that happens at the 37th crossing. The calculator finds this point for your own toll.</p>
+<p>If you cross more than 200 times a year, you will need another pass. The calculator adds a second pass only when it costs less than paying the remaining tolls.</p>
+<h2>Where it does not work</h2>
+<ul>
+<li>State highways, state expressways and local toll roads charge the normal toll. Leave those crossings out.</li>
+<li>Commercial vehicles cannot use it.</li>
+<li>The pass is tied to one vehicle and cannot be moved to another.</li>
+</ul>
+<h2>How crossings are counted</h2>
+<p>On most highways, each toll plaza you pass counts as one crossing, so a return trip through one plaza counts as two. On closed toll systems, where you pay according to entry and exit, the entry and exit together count as one.</p>
+<h2>An example</h2>
+<p>Someone who crosses 12 plazas a month at ₹85 pays ₹12,240 a year. With one pass for ₹3,075, all 144 crossings are covered and the saving is ₹9,165.</p>
+<p>The price is usually reviewed every April. If it has changed, type the new price in the box. Buy the pass only through the official Rajmargyatra app or the highway authority's website, because fake sites exist.</p>
+</section>
+
+<script>
+(function () {
+function I(x){return '₹'+Math.round(x).toLocaleString('en-IN');}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"t","l":"Average toll per crossing (₹)","t":"n","gt":0},{"id":"n","l":"Toll crossings per month","t":"n","min":0},{"id":"p","l":"Pass price (₹)","t":"n","gt":0},{"id":"k","l":"Crossings in one pass","t":"n","int":1,"min":1}], function(v){var y=v.n*12;if(!y)return{hint:'Enter how many tolls you cross in a month.'};if(y>1e6)return{err:'Please enter a smaller number of crossings.'};var full=Math.floor(y/v.k+1e-9),rest=y-full*v.k,restCost=Math.min(rest*v.t,v.p),worth=v.p<v.k*v.t,cost=worth?full*v.p+restCost:y*v.t,no=y*v.t,n=worth?full+(rest*v.t>v.p?1:0):0,be=Math.floor(v.p/v.t)+1;
+ return{stats:[['Yearly toll without a pass',I(no)],['Cheapest way with passes',I(cost)],['You save',I(no-cost)]],table:[['Detail','Value'],['Crossings a year',Math.round(y).toLocaleString('en-IN')],['Passes to buy',String(n)],['Cost per crossing with a full pass','₹'+(v.p/v.k).toFixed(2)],['Crossings needed to save money',be>v.k?'Not possible at this toll':String(be)]],note:n?'The pass is worth it for you.':'Paying the normal toll is cheaper for you.',warn:!n};}, {});
+})();
+</script>

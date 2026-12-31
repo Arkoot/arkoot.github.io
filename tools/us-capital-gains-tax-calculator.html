@@ -1,0 +1,89 @@
+<div class="tool">
+  <div class="row"><label for="f-y" style="flex:0 1 230px">Tax year</label><select id="f-y"><option value="2026" selected>2026 (return filed in 2027)</option><option value="2027">2027 (return filed in 2028)</option></select></div>
+  <div class="row"><label for="f-st" style="flex:0 1 230px">Filing status</label><select id="f-st"><option value="s" selected>Single</option><option value="j">Married filing jointly</option><option value="p">Married filing separately</option><option value="h">Head of household</option></select></div>
+  <div class="row"><label for="f-b" style="flex:0 1 230px">What you paid, including fees ($)</label><input type="number" id="f-b" value="10000" step="any"></div>
+  <div class="row"><label for="f-s" style="flex:0 1 230px">What you sold it for, after fees ($)</label><input type="number" id="f-s" value="25000" step="any"></div>
+  <div class="row"><label for="f-h" style="flex:0 1 230px">How long you held it</label><select id="f-h"><option value="l" selected>More than one year</option><option value="s">One year or less</option></select></div>
+  <div class="row"><label for="f-i" style="flex:0 1 230px">Other income this year, before deductions ($)</label><input type="number" id="f-i" value="80000" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How capital gains tax works</h2>
+<p>When you sell something for more than you paid, the profit is a capital gain. How long you held it decides how it is taxed.</p>
+<ul>
+<li><b>One year or less</b> is short term, and the gain is taxed like wages, at 10% to 37%.</li>
+<li><b>More than one year</b> is long term, and the gain is taxed at 0%, 15% or 20%.</li>
+</ul>
+<h2>Long-term limits for 2026</h2>
+<p><table><tr><th>Status</th><th>0% up to</th><th>15% up to</th></tr><tr><td>Single</td><td>$49,450</td><td>$545,500</td></tr><tr><td>Married filing jointly</td><td>$98,900</td><td>$613,700</td></tr><tr><td>Head of household</td><td>$66,200</td><td>$579,600</td></tr></table></p>
+<p>These limits are for taxable income, which is what remains after deductions. The 2027 limits are higher and are built in. Both sets come from IRS revenue procedures.</p>
+<h2>Gains sit on top of other income</h2>
+<p>Your wages fill the lower brackets first, and the long-term gain is stacked on top. Part of a gain can fall in the 0% band and the rest in the 15% band. The table under the result shows the split.</p>
+<h2>The extra 3.8% tax</h2>
+<p>The net investment income tax applies when total income is above $200,000, or $250,000 on a joint return. It is 3.8% of the smaller of the gain and the income over that line.</p>
+<h2>An example</h2>
+<p>A single person earning $80,000 sells shares for a $15,000 long-term gain in 2026. After the $16,100 standard deduction, other taxable income is $63,900, which is already above the 0% limit. All $15,000 is taxed at 15%, so the tax is $2,250.</p>
+<h2>What is not covered</h2>
+<ul>
+<li>The home sale exclusion of up to $250,000, or $500,000 for couples.</li>
+<li>Collectibles, depreciation on rental property and small business stock, which have other rates.</li>
+<li>State tax, and losses carried over from earlier years.</li>
+</ul>
+<p>This is an estimate, not tax advice.</p>
+</section>
+
+<script>
+(function () {
+function D(x){return '$'+Number(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function P(x){return Number(x).toLocaleString('en-US',{maximumFractionDigits:2})+'%';}
+function slab(x,b){var t=0,lo=0;for(var i=0;i<b.length;i++){var hi=b[i][0];if(x>lo)t+=(Math.min(x,hi)-lo)*b[i][1]/100;lo=hi;}return t;}
+function usData(y){return y==='2027'?{ss:192300,ctc:2300,sd:{s:16600,j:33200,p:16600,h:24925},ax:[2100,1700],
+  b:{s:[12800,52025,109125,208325,264550,661375],j:[25600,104050,218250,416650,529100,793650],p:[12800,52025,109125,208325,264550,396825],h:[18250,69650,109100,208300,264550,661350]},
+  g:{s:[51050,563200],j:[102100,633600],p:[51050,316800],h:[68350,598400]}}
+ :{ss:184500,ctc:2200,sd:{s:16100,j:32200,p:16100,h:24150},ax:[2050,1650],
+  b:{s:[12400,50400,105700,201775,256225,640600],j:[24800,100800,211400,403550,512450,768700],p:[12400,50400,105700,201775,256225,384350],h:[17700,67450,105700,201750,256200,640600]},
+  g:{s:[49450,545500],j:[98900,613700],p:[49450,306850],h:[66200,579600]}};}
+function usTax(x,y,s){var r=[10,12,22,24,32,35,37],b=usData(y).b[s];return slab(Math.max(0,x),r.map(function(q,i){return[i<6?b[i]:Infinity,q];}));}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"y","l":"Tax year","t":"s"},{"id":"st","l":"Filing status","t":"s"},{"id":"b","l":"What you paid, including fees ($)","t":"n","min":0},{"id":"s","l":"What you sold it for, after fees ($)","t":"n","min":0},{"id":"h","l":"How long you held it","t":"s"},{"id":"i","l":"Other income this year, before deductions ($)","t":"n","min":0}], function(v){var u=usData(v.y),g=v.s-v.b;if(g<=0)return{stats:[['Gain or loss',(g<0?'−':'')+D(Math.abs(g))],['Tax',D(0)]],note:g<0?'Losses offset other gains, then up to $3,000 of ordinary income a year ($1,500 if married filing separately).':'There is no gain to tax.'};
+ var sd=u.sd[v.st],o=Math.max(0,v.i-sd),left=Math.max(0,sd-v.i),tg=Math.max(0,g-left),t,rows=[['Step','Amount'],['Gain',D(g)],['Gain covered by the standard deduction',D(g-tg)]];
+ if(v.h==='s'){t=usTax(o+tg,v.y,v.st)-usTax(o,v.y,v.st);rows.push(['Tax at ordinary rates',D(t)]);}
+ else{var z=u.g[v.st],a=Math.max(0,Math.min(tg,z[0]-o)),b=Math.max(0,Math.min(tg-a,z[1]-Math.max(o,z[0]))),c=tg-a-b;t=b*0.15+c*0.2;rows.push(['Taxed at 0%',D(a)],['Taxed at 15%',D(b)],['Taxed at 20%',D(c)]);}
+ var th=v.st==='j'?250000:v.st==='p'?125000:200000,ni=Math.min(g,Math.max(0,v.i+g-th))*0.038;rows.push(['Net investment income tax (3.8%)',D(ni)]);
+ return{stats:[['Federal tax on the gain',D(t+ni)],['Gain',D(g)],['Share of the gain',P((t+ni)/g*100)],['You keep',D(g-t-ni)]],table:rows,note:'Federal estimate. State tax is not included.'};}, {});
+})();
+</script>

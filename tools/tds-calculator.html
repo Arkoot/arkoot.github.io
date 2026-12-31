@@ -1,0 +1,73 @@
+<div class="tool">
+  <div class="row"><label for="f-k" style="flex:0 1 230px">Type of payment</label><select id="f-k"><option value="ci">Contractor, individual or HUF</option><option value="co">Contractor, company or firm</option><option value="pf" selected>Professional fees or royalty</option><option value="tf">Technical services or call centre</option><option value="cm">Commission or brokerage</option><option value="rb">Rent of land, building or furniture</option><option value="rp">Rent of plant or machinery</option><option value="ri">Rent paid by an individual not under tax audit</option><option value="bi">Bank interest, under 60</option><option value="bs">Bank interest, senior citizen</option><option value="oi">Other interest</option><option value="dv">Dividend</option><option value="pt">Payment to a partner of a firm</option><option value="pr">Purchase of property</option><option value="gd">Purchase of goods</option><option value="lt">Lottery or betting winnings</option></select></div>
+  <div class="row"><label for="f-a" style="flex:0 1 230px">This payment, without GST (₹)</label><input type="number" id="f-a" value="60000" step="any"></div>
+  <div class="row"><label for="f-e" style="flex:0 1 230px">Paid earlier this year with no TDS (₹)</label><input type="number" id="f-e" value="0" step="any"></div>
+  <div class="row"><label><input type="checkbox" id="f-pan" checked> Payee has given a valid PAN</label></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>What TDS is</h2>
+<p>Tax Deducted at Source means the person making certain payments keeps back part of the money and pays it to the government. The receiver gets credit for it when filing a return. Choose the kind of payment, enter the amount without GST, and the calculator shows the rate, the threshold and what to deduct.</p>
+<h2>Rates for FY 2026-27</h2>
+<p><table><tr><th>Payment to a resident</th><th>Rate</th><th>Threshold</th></tr><tr><td>Contractor</td><td>1% or 2%</td><td>₹30,000 once or ₹1 lakh a year</td></tr><tr><td>Professional fees</td><td>10%</td><td>₹50,000 a year</td></tr><tr><td>Technical services</td><td>2%</td><td>₹50,000 a year</td></tr><tr><td>Commission or brokerage</td><td>2%</td><td>₹20,000 a year</td></tr><tr><td>Rent of building</td><td>10%</td><td>₹50,000 a month</td></tr><tr><td>Bank interest</td><td>10%</td><td>₹50,000, or ₹1 lakh for seniors</td></tr><tr><td>Property purchase</td><td>1%</td><td>₹50 lakh</td></tr><tr><td>Goods purchase</td><td>0.1%</td><td>Part above ₹50 lakh</td></tr></table></p>
+<h2>New section numbers</h2>
+<p>From 1 April 2026 the Income-tax Act, 2025 applies. Most TDS rules that had separate sections, such as 194C for contractors, 194J for professional fees and 194-I for rent, are now in tables under section 393. Salary is in section 392.</p>
+<h2>When the yearly total crosses the limit</h2>
+<p>Suppose you paid a designer ₹30,000 in May and ₹40,000 in August. The first payment is under ₹50,000, so nothing is deducted. The second takes the total to ₹70,000, so 10% applies to the full ₹70,000. Enter earlier payments in the third box to include them.</p>
+<h2>Limits of this tool</h2>
+<ul>
+<li>It covers payments to residents. Payments to non-residents have other rates.</li>
+<li>Not everyone has to deduct TDS. Individuals and small businesses are exempt from many of these rules.</li>
+<li>The property rate applies to the higher of the price and the stamp duty value.</li>
+<li>A payee can hold a lower deduction certificate.</li>
+</ul>
+<p>Use this as a quick check and confirm the rate on the Income Tax portal before you deposit tax.</p>
+</section>
+
+<script>
+(function () {
+function I(x){return '₹'+Math.round(x).toLocaleString('en-IN');}
+function tdsRow(k){return{ci:['Contractor, individual or HUF',1,100000],co:['Contractor, company or firm',2,100000],pf:['Professional fees or royalty',10,50000],tf:['Technical services or call centre',2,50000],cm:['Commission or brokerage',2,20000],rb:['Rent of land, building or furniture',10,50000],rp:['Rent of plant or machinery',2,50000],ri:['Rent paid by an individual not under tax audit',2,50000],bi:['Bank interest, under 60',10,50000],bs:['Bank interest, senior citizen',10,100000],oi:['Other interest',10,10000],dv:['Dividend',10,10000],pt:['Payment to a partner of a firm',10,20000],pr:['Purchase of property',1,5000000],gd:['Purchase of goods',0.1,5000000],lt:['Lottery or betting winnings',30,10000]}[k];}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"k","l":"Type of payment","t":"s"},{"id":"a","l":"This payment, without GST (₹)","t":"n","min":0},{"id":"e","l":"Paid earlier this year with no TDS (₹)","t":"n","min":0},{"id":"pan","l":"Payee has given a valid PAN","t":"c"}], function(v){var q=tdsRow(v.k),r=q[1],lim=q[2],mon=/^r[bpi]$/.test(v.k),one=v.k==='lt',sum=mon||one?v.a:v.a+v.e,base=0,why;
+ if(v.k==='pr'?sum>=lim:sum>lim)base=v.k==='gd'?sum-Math.max(lim,0):sum;else if((v.k==='ci'||v.k==='co')&&v.a>30000)base=v.a;
+ if(!v.pan)r=Math.max(r,v.k==='gd'?5:20);var t=Math.round(base*r/100);
+ why=mon?'a month':one?'for each win':'a year';
+ return{stats:[['TDS to deduct',I(t)],['Pay to the other party',I(v.a-t)],['Rate',r+'%']],table:[['Detail','Value'],['Threshold',I(lim)+' '+why+(/^c[io]$/.test(v.k)?', or ₹30,000 for one payment':'')],['Amount TDS applies to',I(base)]],
+ note:base?(base>v.a?'The yearly total has crossed the threshold, so TDS also covers the earlier payments.':'TDS applies to this payment.')+(v.pan?'':' The higher rate applies because there is no PAN.'):'No TDS is needed, because the amount is within the threshold.'};}, {});
+})();
+</script>

@@ -20,7 +20,8 @@
     "Generators",
     "Calculators",
     "Security",
-    "Everyday"
+    "Everyday",
+    "Tax"
   ],
   "category_icons": {
     "Developer": "💻",
@@ -33,13 +34,16 @@
     "Security": "🔒",
     "Everyday": "🌟",
     "Data Science": "📈",
-    "AI Engineering": "🤖"
+    "AI Engineering": "🤖",
+    "Tax": "🧾"
   },
   "popular": [
     "json-formatter",
     "qr-code-generator",
     "word-counter",
     "password-generator",
+    "india-income-tax-calculator",
+    "us-income-tax-calculator",
     "image-compressor",
     "typing-speed-test",
     "mortgage-calculator",
@@ -50,6 +54,8 @@
     "gst-vat-calculator",
     "base64",
     "unit-converter",
+    "fast-ds-calculator",
+    "us-take-home-pay-calculator",
     "age-calculator",
     "bmi-calculator",
     "percentage-calculator",

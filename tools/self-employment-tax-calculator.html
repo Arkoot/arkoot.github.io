@@ -1,0 +1,78 @@
+<div class="tool">
+  <div class="row"><label for="f-y" style="flex:0 1 230px">Tax year</label><select id="f-y"><option value="2026" selected>2026 (return filed in 2027)</option><option value="2027">2027 (return filed in 2028)</option></select></div>
+  <div class="row"><label for="f-st" style="flex:0 1 230px">Filing status</label><select id="f-st"><option value="s" selected>Single</option><option value="j">Married filing jointly</option><option value="p">Married filing separately</option><option value="h">Head of household</option></select></div>
+  <div class="row"><label for="f-p" style="flex:0 1 230px">Net profit from self-employment ($)</label><input type="number" id="f-p" value="60000" step="any"></div>
+  <div class="row"><label for="f-w" style="flex:0 1 230px">W-2 wages from a job ($)</label><input type="number" id="f-w" value="0" step="any"></div>
+  <div class="row"><label><input type="checkbox" id="f-q" checked> Include the 20% business income deduction</label></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>What self-employment tax is</h2>
+<p>Employees split Social Security and Medicare tax with their employer. When you work for yourself, you pay both halves. The rate is 15.3%: 12.4% for Social Security and 2.9% for Medicare. It is charged on top of income tax, and it often surprises people in their first year of freelancing.</p>
+<h2>How it is worked out</h2>
+<ul>
+<li>Start with net profit, which is income minus business expenses.</li>
+<li>Multiply by 92.35%. This gives you the same treatment as an employee, whose employer's share is not taxed.</li>
+<li>Charge 12.4% up to the Social Security limit, which is $184,500 for 2026 and $192,300 for 2027. Wages from a job use up this limit first.</li>
+<li>Charge 2.9% on all of it, plus 0.9% on earnings above $200,000, or $250,000 on a joint return.</li>
+</ul>
+<p>You then deduct half of the 15.3% tax when working out your income tax.</p>
+<h2>An example</h2>
+<p>On $60,000 of profit, $55,410 is counted. Social Security is $6,870.84 and Medicare is $1,606.89, which makes $8,477.73.</p>
+<h2>Paying during the year</h2>
+<p>Nobody withholds tax for you, so the IRS expects estimated payments four times a year if you will owe $1,000 or more. The quarterly figure on this page adds self-employment tax to the extra income tax caused by your profit. Many people move that share of each payment they receive into a separate account.</p>
+<h2>Limits</h2>
+<p>The 20% business income deduction has extra rules at higher incomes and for some professions, which this tool does not apply. Untick the box if you do not qualify. State tax, credits and itemized deductions are not included. This is an estimate, not tax advice.</p>
+</section>
+
+<script>
+(function () {
+function D(x){return '$'+Number(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function P(x){return Number(x).toLocaleString('en-US',{maximumFractionDigits:2})+'%';}
+function slab(x,b){var t=0,lo=0;for(var i=0;i<b.length;i++){var hi=b[i][0];if(x>lo)t+=(Math.min(x,hi)-lo)*b[i][1]/100;lo=hi;}return t;}
+function usData(y){return y==='2027'?{ss:192300,ctc:2300,sd:{s:16600,j:33200,p:16600,h:24925},ax:[2100,1700],
+  b:{s:[12800,52025,109125,208325,264550,661375],j:[25600,104050,218250,416650,529100,793650],p:[12800,52025,109125,208325,264550,396825],h:[18250,69650,109100,208300,264550,661350]},
+  g:{s:[51050,563200],j:[102100,633600],p:[51050,316800],h:[68350,598400]}}
+ :{ss:184500,ctc:2200,sd:{s:16100,j:32200,p:16100,h:24150},ax:[2050,1650],
+  b:{s:[12400,50400,105700,201775,256225,640600],j:[24800,100800,211400,403550,512450,768700],p:[12400,50400,105700,201775,256225,384350],h:[17700,67450,105700,201750,256200,640600]},
+  g:{s:[49450,545500],j:[98900,613700],p:[49450,306850],h:[66200,579600]}};}
+function usTax(x,y,s){var r=[10,12,22,24,32,35,37],b=usData(y).b[s];return slab(Math.max(0,x),r.map(function(q,i){return[i<6?b[i]:Infinity,q];}));}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"y","l":"Tax year","t":"s"},{"id":"st","l":"Filing status","t":"s"},{"id":"p","l":"Net profit from self-employment ($)","t":"n","min":0},{"id":"w","l":"W-2 wages from a job ($)","t":"n","min":0},{"id":"q","l":"Include the 20% business income deduction","t":"c"}], function(v){var u=usData(v.y),e=v.p*0.9235;if(e<400)e=0;var ss=Math.min(e,Math.max(0,u.ss-v.w))*0.124,md=e*0.029,th=v.st==='j'?250000:v.st==='p'?125000:200000,ad=(Math.max(0,e-Math.max(0,th-v.w)))*0.009,se=ss+md,agi=v.p+v.w-se/2,b=Math.max(0,agi-u.sd[v.st]),qb=v.q?Math.min(0.2*Math.max(0,v.p-se/2),0.2*b):0,all=usTax(b-qb,v.y,v.st),jobOnly=usTax(Math.max(0,v.w-u.sd[v.st]),v.y,v.st),it=Math.max(0,all-jobOnly),tot=se+ad+it;
+ return{stats:[['Self-employment tax',D(se+ad)],['Income tax on this profit',D(it)],['Set aside each quarter',D(tot/4)],['Share of profit',P(v.p?tot/v.p*100:0)]],table:[['Step','Amount'],['Profit counted (92.35%)',D(e)],['Social Security (12.4%)',D(ss)],['Medicare (2.9%)',D(md)],['Additional Medicare (0.9%)',D(ad)],['Half you can deduct',D(se/2)],['Business income deduction',D(qb)]],note:e?'Quarterly payments are normally due in April, June, September and January.':'No self-employment tax is due when the counted profit is under $400.'};}, {});
+})();
+</script>

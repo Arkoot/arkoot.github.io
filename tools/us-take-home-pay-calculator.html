@@ -1,0 +1,80 @@
+<div class="tool">
+  <div class="row"><label for="f-y" style="flex:0 1 230px">Tax year</label><select id="f-y"><option value="2026" selected>2026 (return filed in 2027)</option><option value="2027">2027 (return filed in 2028)</option></select></div>
+  <div class="row"><label for="f-st" style="flex:0 1 230px">Filing status</label><select id="f-st"><option value="s" selected>Single</option><option value="j">Married filing jointly</option><option value="p">Married filing separately</option><option value="h">Head of household</option></select></div>
+  <div class="row"><label for="f-w" style="flex:0 1 230px">Yearly salary before tax ($)</label><input type="number" id="f-w" value="75000" step="any"></div>
+  <div class="row"><label for="f-f" style="flex:0 1 230px">Paid</label><select id="f-f"><option value="52">Every week</option><option value="26" selected>Every two weeks</option><option value="24">Twice a month</option><option value="12">Once a month</option></select></div>
+  <div class="row"><label for="f-k" style="flex:0 1 230px">Traditional 401(k) contribution (%)</label><input type="number" id="f-k" value="5" step="any"></div>
+  <div class="row"><label for="f-h" style="flex:0 1 230px">Pre-tax health insurance per paycheck ($)</label><input type="number" id="f-h" value="50" step="any"></div>
+  <div class="row"><label for="f-s" style="flex:0 1 230px">State and local income tax rate (%)</label><input type="number" id="f-s" value="0" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>What this calculator does</h2>
+<p>Enter your yearly salary, how often you are paid and your pre-tax deductions. The calculator estimates each deduction and shows what reaches your bank account per paycheck and per year.</p>
+<h2>What comes out of a US paycheck</h2>
+<ul>
+<li><b>Federal income tax</b> uses the IRS brackets for your filing status after the standard deduction.</li>
+<li><b>Social Security</b> is 6.2% of wages up to a yearly limit: $184,500 in 2026 and $192,300 in 2027. After you reach the limit, later paychecks are larger.</li>
+<li><b>Medicare</b> is 1.45% of all wages. Employers hold back another 0.9% on wages above $200,000.</li>
+<li><b>State and local tax</b> depends on where you live. Several states, including Texas and Florida, have no tax on wages. Enter an average rate for your state.</li>
+</ul>
+<h2>How pre-tax deductions help</h2>
+<p>A traditional 401(k) contribution lowers your federal income tax, but you still pay Social Security and Medicare on it. Health insurance paid through an employer's pre-tax plan lowers all three. That is why putting $100 into a 401(k) reduces your paycheck by less than $100.</p>
+<h2>Why your real paycheck may differ</h2>
+<p>Employers follow your Form W-4, so extra withholding, a second job, a working spouse, dependents or bonuses change the amount. This tool assumes one job, the standard deduction and no credits. It treats your state rate as a flat percentage, although many states use brackets.</p>
+<h2>An example</h2>
+<p>Two people earn the same $75,000. The first puts nothing into a 401(k) and the second puts in 5%. The second saves $3,750 a year for retirement, but the paycheck falls by less because the saved money is not hit by federal income tax now.</p>
+<p>Use the result for planning a budget or comparing job offers. It is not tax advice.</p>
+</section>
+
+<script>
+(function () {
+function D(x){return '$'+Number(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function P(x){return Number(x).toLocaleString('en-US',{maximumFractionDigits:2})+'%';}
+function slab(x,b){var t=0,lo=0;for(var i=0;i<b.length;i++){var hi=b[i][0];if(x>lo)t+=(Math.min(x,hi)-lo)*b[i][1]/100;lo=hi;}return t;}
+function usData(y){return y==='2027'?{ss:192300,ctc:2300,sd:{s:16600,j:33200,p:16600,h:24925},ax:[2100,1700],
+  b:{s:[12800,52025,109125,208325,264550,661375],j:[25600,104050,218250,416650,529100,793650],p:[12800,52025,109125,208325,264550,396825],h:[18250,69650,109100,208300,264550,661350]},
+  g:{s:[51050,563200],j:[102100,633600],p:[51050,316800],h:[68350,598400]}}
+ :{ss:184500,ctc:2200,sd:{s:16100,j:32200,p:16100,h:24150},ax:[2050,1650],
+  b:{s:[12400,50400,105700,201775,256225,640600],j:[24800,100800,211400,403550,512450,768700],p:[12400,50400,105700,201775,256225,384350],h:[17700,67450,105700,201750,256200,640600]},
+  g:{s:[49450,545500],j:[98900,613700],p:[49450,306850],h:[66200,579600]}};}
+function usTax(x,y,s){var r=[10,12,22,24,32,35,37],b=usData(y).b[s];return slab(Math.max(0,x),r.map(function(q,i){return[i<6?b[i]:Infinity,q];}));}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"y","l":"Tax year","t":"s"},{"id":"st","l":"Filing status","t":"s"},{"id":"w","l":"Yearly salary before tax ($)","t":"n","gt":0},{"id":"f","l":"Paid","t":"s"},{"id":"k","l":"Traditional 401(k) contribution (%)","t":"n","min":0,"max":100},{"id":"h","l":"Pre-tax health insurance per paycheck ($)","t":"n","min":0},{"id":"s","l":"State and local income tax rate (%)","t":"n","min":0,"max":20}], function(v){var u=usData(v.y),n=Number(v.f),k=v.w*v.k/100,h=v.h*n;if(k+h>v.w)return{err:'The 401(k) and insurance are more than the salary.'};var lim=v.y==='2027'?null:24500,fw=v.w-h,ss=Math.min(fw,u.ss)*0.062,md=fw*0.0145+Math.max(0,fw-200000)*0.009,ti=Math.max(0,v.w-k-h-u.sd[v.st]),t=usTax(ti,v.y,v.st),s=Math.max(0,v.w-k-h)*v.s/100,net=v.w-k-h-ss-md-t-s;
+ var row=function(a,b){return[a,D(b/n),D(b)];};return{stats:[['Take-home per paycheck',D(net/n)],['Take-home per year',D(net)],['Share of salary you keep',P(net/v.w*100)]],table:[['Item','Per paycheck','Per year'],row('Gross pay',v.w),row('Federal income tax',t),row('Social Security',ss),row('Medicare',md),row('State and local tax',s),row('401(k)',k),row('Health insurance',h),row('Take-home pay',net)],note:lim&&k>lim?'Your 401(k) amount is above the 2026 employee limit of $24,500. Older workers can add catch-up contributions.':'Estimate for one job with the standard deduction.',warn:!!(lim&&k>lim)};}, {});
+})();
+</script>

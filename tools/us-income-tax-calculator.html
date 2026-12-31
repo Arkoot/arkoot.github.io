@@ -1,0 +1,83 @@
+<div class="tool">
+  <div class="row"><label for="f-y" style="flex:0 1 230px">Tax year</label><select id="f-y"><option value="2026" selected>2026 (return filed in 2027)</option><option value="2027">2027 (return filed in 2028)</option></select></div>
+  <div class="row"><label for="f-st" style="flex:0 1 230px">Filing status</label><select id="f-st"><option value="s" selected>Single</option><option value="j">Married filing jointly</option><option value="p">Married filing separately</option><option value="h">Head of household</option></select></div>
+  <div class="row"><label for="f-w" style="flex:0 1 230px">Wages and other ordinary income ($)</label><input type="number" id="f-w" value="85000" step="any"></div>
+  <div class="row"><label for="f-k" style="flex:0 1 230px">Pre-tax 401(k), IRA and other adjustments ($)</label><input type="number" id="f-k" value="5000" step="any"></div>
+  <div class="row"><label for="f-it" style="flex:0 1 230px">Itemized deductions (leave 0 for standard) ($)</label><input type="number" id="f-it" value="0" step="any"></div>
+  <div class="row"><label for="f-old" style="flex:0 1 230px">People aged 65 or over on the return</label><select id="f-old"><option value="0" selected>None</option><option value="1">1</option><option value="2">2 (joint return)</option></select></div>
+  <div class="row"><label for="f-ch" style="flex:0 1 230px">Children under 17</label><input type="number" id="f-ch" value="0" step="any"></div>
+  <div class="row"><label for="f-wh" style="flex:0 1 230px">Federal tax already withheld ($)</label><input type="number" id="f-wh" value="0" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How to use this calculator</h2>
+<p>Choose the tax year and filing status, then enter your income before tax. The calculator subtracts pre-tax contributions and the larger of the standard deduction and your itemized deductions, applies the brackets, and takes off the child tax credit. Use 2026 for the return you file in early 2027.</p>
+<h2>2026 brackets</h2>
+<p><table><tr><th>Rate</th><th>Single, taxable income up to</th><th>Married filing jointly, up to</th></tr><tr><td>10%</td><td>$12,400</td><td>$24,800</td></tr><tr><td>12%</td><td>$50,400</td><td>$100,800</td></tr><tr><td>22%</td><td>$105,700</td><td>$211,400</td></tr><tr><td>24%</td><td>$201,775</td><td>$403,550</td></tr><tr><td>32%</td><td>$256,225</td><td>$512,450</td></tr><tr><td>35%</td><td>$640,600</td><td>$768,700</td></tr><tr><td>37%</td><td>No limit</td><td>No limit</td></tr></table></p>
+<p>The figures come from IRS Revenue Procedure 2025-32 for 2026 and 2026-35 for 2027.</p>
+<h2>Standard deduction</h2>
+<p>For 2026 it is $16,100 for single filers, $32,200 for joint returns and $24,150 for heads of household. For 2027 it rises to $16,600, $33,200 and $24,925. People aged 65 or over get an extra amount, and may also get a separate senior deduction of up to $6,000 each, which shrinks above $75,000 of income, or $150,000 on a joint return.</p>
+<h2>Moving into a higher bracket</h2>
+<p>Only the income inside a bracket is taxed at its rate. If a raise takes you $100 into the 22% bracket, you pay 22% on that $100 and nothing changes for the rest. That is why the effective rate is lower than the top bracket.</p>
+<h2>What is not included</h2>
+<ul>
+<li>State and local income tax, Social Security and Medicare.</li>
+<li>Lower rates for long-term capital gains.</li>
+<li>The earned income credit, education credits, the refundable child credit and the alternative minimum tax.</li>
+<li>New deductions for tips, overtime and car loan interest.</li>
+</ul>
+<p>This is an estimate, not tax advice. Check the IRS instructions or a tax professional before you file.</p>
+</section>
+
+<script>
+(function () {
+function D(x){return '$'+Number(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function P(x){return Number(x).toLocaleString('en-US',{maximumFractionDigits:2})+'%';}
+function slab(x,b){var t=0,lo=0;for(var i=0;i<b.length;i++){var hi=b[i][0];if(x>lo)t+=(Math.min(x,hi)-lo)*b[i][1]/100;lo=hi;}return t;}
+function usData(y){return y==='2027'?{ss:192300,ctc:2300,sd:{s:16600,j:33200,p:16600,h:24925},ax:[2100,1700],
+  b:{s:[12800,52025,109125,208325,264550,661375],j:[25600,104050,218250,416650,529100,793650],p:[12800,52025,109125,208325,264550,396825],h:[18250,69650,109100,208300,264550,661350]},
+  g:{s:[51050,563200],j:[102100,633600],p:[51050,316800],h:[68350,598400]}}
+ :{ss:184500,ctc:2200,sd:{s:16100,j:32200,p:16100,h:24150},ax:[2050,1650],
+  b:{s:[12400,50400,105700,201775,256225,640600],j:[24800,100800,211400,403550,512450,768700],p:[12400,50400,105700,201775,256225,384350],h:[17700,67450,105700,201750,256200,640600]},
+  g:{s:[49450,545500],j:[98900,613700],p:[49450,306850],h:[66200,579600]}};}
+function usTax(x,y,s){var r=[10,12,22,24,32,35,37],b=usData(y).b[s];return slab(Math.max(0,x),r.map(function(q,i){return[i<6?b[i]:Infinity,q];}));}
+function usRate(x,y,s){var r=[10,12,22,24,32,35,37],b=usData(y).b[s],i=0;while(i<6&&x>b[i])i++;return r[i];}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"y","l":"Tax year","t":"s"},{"id":"st","l":"Filing status","t":"s"},{"id":"w","l":"Wages and other ordinary income ($)","t":"n","min":0},{"id":"k","l":"Pre-tax 401(k), IRA and other adjustments ($)","t":"n","min":0},{"id":"it","l":"Itemized deductions (leave 0 for standard) ($)","t":"n","min":0},{"id":"old","l":"People aged 65 or over on the return","t":"s"},{"id":"ch","l":"Children under 17","t":"n","int":1,"min":0,"max":20},{"id":"wh","l":"Federal tax already withheld ($)","t":"n","min":0}], function(v){var u=usData(v.y),n=Number(v.old);if(v.st!=='j'&&n>1)n=1;var agi=Math.max(0,v.w-v.k),sd=u.sd[v.st]+n*u.ax[v.st==='s'||v.st==='h'?0:1],use=Math.max(sd,v.it),sen=v.st==='p'?0:n*Math.max(0,6000-0.06*Math.max(0,agi-(v.st==='j'?150000:75000))),ti=Math.max(0,agi-use-sen),t=usTax(ti,v.y,v.st),cr=Math.max(0,v.ch*u.ctc-50*Math.ceil(Math.max(0,agi-(v.st==='j'?400000:200000))/1000)),cu=Math.min(cr,t),net=t-cu,due=net-v.wh;
+ return{stats:[['Federal income tax',D(net)],['Effective rate',P(v.w?net/v.w*100:0)],['Top bracket',usRate(ti,v.y,v.st)+'%'],[due>=0?'Still to pay':'Refund',D(Math.abs(due))]],table:[['Step','Amount'],['Adjusted gross income',D(agi)],[v.it>sd?'Itemized deductions':'Standard deduction',D(use)],['Senior deduction',D(sen)],['Taxable income',D(ti)],['Tax from brackets',D(t)],['Child tax credit used',D(cu)]],note:cr>cu?'Part of the child tax credit was not used. Some of it may be refundable, which is not included here.':'Estimate of regular federal income tax only.'};}, {});
+})();
+</script>

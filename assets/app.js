@@ -60,6 +60,23 @@
     }
   }
 
+  /* copy buttons on code boxes (connect page) */
+  $$('.copy-box').forEach(function (box) {
+    var b = doc.createElement('button'); b.type = 'button'; b.textContent = 'Copy';
+    b.addEventListener('click', function () {
+      navigator.clipboard.writeText(box.querySelector('pre').textContent).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); }, function () { b.textContent = 'Press Ctrl+C'; });
+    });
+    box.appendChild(b);
+  });
+
+  /* count that a tool was used, once per visit and only if analytics is on. Never sends what was typed. */
+  var toolBox = doc.querySelector('.tool'), used = false;
+  function markUsed(e) {
+    if (used || !slug || !e.isTrusted || typeof window.gtag !== 'function') return;
+    used = true; window.gtag('event', 'tool_used', { tool: slug });
+  }
+  if (toolBox) ['input', 'change', 'click'].forEach(function (t) { toolBox.addEventListener(t, function (e) { if (t !== 'click' || e.target.closest('button')) markUsed(e); }); });
+
   /* ---------- home page ---------- */
   var dataEl = $('#tools-data');
   if (!dataEl) return;

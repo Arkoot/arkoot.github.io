@@ -1,0 +1,74 @@
+<div class="tool">
+  <div class="row"><label for="f-b" style="flex:0 1 230px">Basic salary plus DA, per month (₹)</label><input type="number" id="f-b" value="50000" step="any"></div>
+  <div class="row"><label for="f-h" style="flex:0 1 230px">HRA received, per month (₹)</label><input type="number" id="f-h" value="25000" step="any"></div>
+  <div class="row"><label for="f-r" style="flex:0 1 230px">Rent paid, per month (₹)</label><input type="number" id="f-r" value="22000" step="any"></div>
+  <div class="row"><label for="f-ct" style="flex:0 1 230px">City where you rent</label><select id="f-ct"><option value="50" selected>One of the 8 listed cities</option><option value="40">Any other place</option></select></div>
+  <div class="row"><label for="f-m" style="flex:0 1 230px">Months in the year</label><input type="number" id="f-m" value="12" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How the HRA exemption works</h2>
+<p>If you live in a rented home and your salary includes House Rent Allowance, part of that allowance can be tax-free. The tax-free part is the smallest of three amounts:</p>
+<ul>
+<li>the HRA you actually received</li>
+<li>the rent you paid minus 10% of your salary</li>
+<li>50% of your salary in the listed cities, or 40% elsewhere</li>
+</ul>
+<p>The eight listed cities are Delhi, Mumbai, Kolkata, Chennai, Bengaluru, Hyderabad, Pune and Ahmedabad.</p>
+<p>Salary here means basic pay plus dearness allowance that counts for retirement benefits. It can also include commission based on a fixed percentage of turnover.</p>
+<h2>Four more cities now get 50%</h2>
+<p>Until 31 March 2026, only Delhi, Mumbai, Kolkata and Chennai had the 50% limit. From 1 April 2026, the Income-tax Rules, 2026 add Bengaluru, Hyderabad, Pune and Ahmedabad. For the return covering April 2025 to March 2026, those four cities still use 40%, so choose "Any other place" for that year.</p>
+<h2>An example</h2>
+<p>Suppose your basic pay is ₹50,000 a month, your HRA is ₹25,000 and you pay ₹22,000 rent in Pune. Rent minus 10% of salary is ₹17,000. That is lower than both the HRA received and 50% of salary, so ₹17,000 a month, or ₹2.04 lakh a year, is tax-free.</p>
+<h2>Points to check</h2>
+<ul>
+<li>The exemption is only available in the old tax regime. In the new regime all HRA is taxable.</li>
+<li>What matters is the city where the rented home is, not where your office is.</li>
+<li>Keep rent receipts and a rent agreement. Your employer will ask for the landlord's PAN when the rent is above ₹1 lakh a year.</li>
+<li>If your salary, rent or city changed during the year, calculate each period separately and add the results.</li>
+</ul>
+<p>The result is an estimate and not tax advice.</p>
+</section>
+
+<script>
+(function () {
+function I(x){return '₹'+Math.round(x).toLocaleString('en-IN');}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"b","l":"Basic salary plus DA, per month (₹)","t":"n","min":0},{"id":"h","l":"HRA received, per month (₹)","t":"n","min":0},{"id":"r","l":"Rent paid, per month (₹)","t":"n","min":0},{"id":"ct","l":"City where you rent","t":"s"},{"id":"m","l":"Months in the year","t":"n","int":1,"min":1,"max":12}], function(v){var a=v.h*v.m,b=Math.max(0,v.r-v.b*0.1)*v.m,c=v.b*v.ct/100*v.m,e=Math.min(a,b,c);
+ return{stats:[['Tax-free HRA',I(e)],['Taxable HRA',I(a-e)],['Tax-free per month',I(e/v.m)]],table:[['Limit','Amount'],['HRA received',I(a)],['Rent minus 10% of salary',I(b)],[v.ct+'% of salary',I(c)]],note:'The smallest of the three amounts is tax-free. This applies in the old regime only.'};}, {});
+})();
+</script>

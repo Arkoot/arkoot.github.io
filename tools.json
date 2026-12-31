@@ -4113,5 +4113,317 @@
         "a": "No. The keys only light up on the page, and nothing is stored or sent."
       }
     ]
+  },
+  {
+    "slug": "india-income-tax-calculator",
+    "name": "India Income Tax Calculator",
+    "title": "India Income Tax Calculator FY 2026-27 - Old vs New",
+    "description": "Compare income tax under the old and new regimes for FY 2026-27 with rebate, marginal relief, surcharge and cess. Free, no sign-up.",
+    "category": "Tax",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Is income up to 12 lakh tax-free in India?",
+        "a": "In the new regime, yes for resident individuals: the rebate removes the tax when taxable income is ₹12 lakh or less. Income with special rates, such as capital gains, is treated separately."
+      },
+      {
+        "q": "Which regime is better?",
+        "a": "The new regime usually wins unless you claim large deductions such as HRA, home loan interest and 80C. Enter your own figures to compare."
+      },
+      {
+        "q": "What is marginal relief?",
+        "a": "It limits the tax just above ₹12 lakh so that you never pay more in extra tax than the extra income you earned."
+      },
+      {
+        "q": "Did Budget 2026 change the slabs?",
+        "a": "No. The slabs for FY 2026-27 are the same as for FY 2025-26."
+      }
+    ]
+  },
+  {
+    "slug": "fast-ds-calculator",
+    "name": "FAST-DS 2026 Calculator",
+    "title": "FAST-DS 2026 Calculator - Foreign Asset Disclosure",
+    "description": "Work out what you would pay under India's FAST-DS 2026 foreign asset disclosure scheme: 60% or a flat ₹1 lakh fee, plus late interest.",
+    "category": "Tax",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is the last date for FAST-DS 2026?",
+        "a": "The last date to file Form 1 is 31 January 2027, extended from 31 December 2026 by a notification dated 30 December 2026. Confirm it on the Income Tax portal."
+      },
+      {
+        "q": "How much tax is payable under FAST-DS?",
+        "a": "For undisclosed assets and income, 30% tax plus an equal additional amount, which makes 60%. For assets bought with explained money, a flat ₹1 lakh."
+      },
+      {
+        "q": "Is the ₹1 lakh fee charged for each asset?",
+        "a": "No. It is one fee for all eligible assets in that category."
+      },
+      {
+        "q": "Does this page store what I enter?",
+        "a": "No. The calculation happens in your browser and nothing is uploaded."
+      }
+    ]
+  },
+  {
+    "slug": "hra-exemption-calculator",
+    "name": "HRA Exemption Calculator",
+    "title": "HRA Exemption Calculator 2026-27 - 8 Metro Cities",
+    "description": "Work out how much of your House Rent Allowance is tax-free, with the new 50% limit for Bengaluru, Pune, Hyderabad and Ahmedabad. Free.",
+    "category": "Tax",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "Is Bengaluru a metro city for HRA?",
+        "a": "Yes from 1 April 2026, together with Hyderabad, Pune and Ahmedabad. For FY 2025-26 the limit there was still 40%."
+      },
+      {
+        "q": "Can I claim HRA in the new tax regime?",
+        "a": "No. The HRA exemption is available only in the old regime."
+      },
+      {
+        "q": "What if I do not receive HRA?",
+        "a": "You may be able to claim a deduction for rent under a separate rule, formerly section 80GG, in the old regime."
+      },
+      {
+        "q": "Can I pay rent to my parents?",
+        "a": "Yes, if you really pay it and they own the home. They must report the rent as income."
+      }
+    ]
+  },
+  {
+    "slug": "india-capital-gains-tax-calculator",
+    "name": "India Capital Gains Tax Calculator",
+    "title": "India Capital Gains Tax Calculator - Shares, Property",
+    "description": "Estimate capital gains tax in India on shares, equity funds, property and gold for FY 2026-27, short or long term, with cess. Free.",
+    "category": "Tax",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How much long-term gain on shares is tax-free?",
+        "a": "The first ₹1.25 lakh of long-term gains on listed shares and equity funds in a financial year."
+      },
+      {
+        "q": "When does property become long term?",
+        "a": "When you have held it for more than 24 months."
+      },
+      {
+        "q": "Is indexation still available?",
+        "a": "Only as an option for land and buildings bought before 23 July 2024 by resident individuals and HUFs, at a 20% rate."
+      },
+      {
+        "q": "Are losses taxed?",
+        "a": "No. Short-term losses can be set off against any capital gains, and long-term losses only against long-term gains, subject to filing on time."
+      }
+    ]
+  },
+  {
+    "slug": "tds-calculator",
+    "name": "TDS Calculator",
+    "title": "TDS Calculator FY 2026-27 - Rates and Thresholds",
+    "description": "Find the TDS rate, threshold and amount to deduct on rent, contractor, professional fee, commission and interest payments. Free.",
+    "category": "Tax",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is the TDS rate on professional fees?",
+        "a": "10% when payments to that person cross ₹50,000 in the year. Technical services and call centres are at 2%."
+      },
+      {
+        "q": "What happens if the payee has no PAN?",
+        "a": "The rate is generally the higher of the normal rate and 20%. For purchase of goods it is 5%."
+      },
+      {
+        "q": "Is TDS calculated on GST?",
+        "a": "No, if GST is shown separately on the invoice. Enter the amount before GST."
+      },
+      {
+        "q": "What is the TDS on rent?",
+        "a": "10% on buildings when rent is above ₹50,000 a month. Individuals and HUFs not under tax audit deduct 2%."
+      }
+    ]
+  },
+  {
+    "slug": "gratuity-calculator",
+    "name": "Gratuity Calculator",
+    "title": "Gratuity Calculator India 2026 - Amount and Tax-Free Part",
+    "description": "Calculate gratuity from your last salary and years of service, with the 2026 labour code rules and the ₹20 lakh tax-free limit. Free.",
+    "category": "Tax",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How many years do I need for gratuity?",
+        "a": "Five years for permanent employees and one year for fixed-term employees. There is no minimum in cases of death or disability."
+      },
+      {
+        "q": "Why is it divided by 26?",
+        "a": "The law treats a month as 26 working days, leaving out four weekly days off."
+      },
+      {
+        "q": "Is gratuity taxable?",
+        "a": "It is tax-free up to ₹20 lakh over your lifetime for private employees. The rest is taxed as salary."
+      },
+      {
+        "q": "Does CTC count?",
+        "a": "No. Gratuity uses wages, which is mainly basic pay plus dearness allowance, though the 50% rule can add part of your allowances."
+      }
+    ]
+  },
+  {
+    "slug": "epf-calculator",
+    "name": "EPF Calculator",
+    "title": "EPF Calculator 2026 - PF Maturity and Monthly Share",
+    "description": "Estimate your EPF balance at retirement using the ₹25,000 wage ceiling and your own interest rate, with the pension share split out.",
+    "category": "Tax",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is the EPF wage ceiling now?",
+        "a": "₹25,000 a month from 17 September 2026. It was ₹15,000 before that."
+      },
+      {
+        "q": "What is the EPF interest rate?",
+        "a": "8.25% was recommended for 2025-26. The rate is reviewed every year, and you can change it in the calculator."
+      },
+      {
+        "q": "Why is the employer share smaller than mine?",
+        "a": "Because 8.33% of wages up to the ceiling goes to the pension scheme instead of your EPF account."
+      },
+      {
+        "q": "Does this show my pension?",
+        "a": "No. It estimates only the EPF balance."
+      }
+    ]
+  },
+  {
+    "slug": "fastag-annual-pass-calculator",
+    "name": "FASTag Annual Pass Calculator",
+    "title": "FASTag Annual Pass Calculator - Is It Worth It?",
+    "description": "See if the ₹3,075 FASTag annual pass saves you money, based on your highway toll cost and number of trips a year. Free to use.",
+    "category": "Tax",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How much is the FASTag annual pass?",
+        "a": "₹3,075 for 2026-27, for up to 200 crossings or one year."
+      },
+      {
+        "q": "Does it work on state highways?",
+        "a": "No. It covers national highways and national expressways only."
+      },
+      {
+        "q": "What happens after 200 crossings?",
+        "a": "Normal tolls apply again until you buy another pass."
+      },
+      {
+        "q": "Do I need a new FASTag?",
+        "a": "No. The pass is activated on the FASTag already fixed to your vehicle, if it is valid and linked to the vehicle."
+      }
+    ]
+  },
+  {
+    "slug": "us-income-tax-calculator",
+    "name": "US Income Tax Calculator",
+    "title": "US Income Tax Calculator 2026 and 2027 - Federal",
+    "description": "Estimate US federal income tax for 2026 or 2027 with official IRS brackets, standard deduction and child tax credit. Free.",
+    "category": "Tax",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is the standard deduction for 2026?",
+        "a": "$16,100 for single filers, $32,200 for married couples filing jointly and $24,150 for heads of household."
+      },
+      {
+        "q": "Which year should I choose?",
+        "a": "Choose 2026 for the return due in April 2027, and 2027 to plan for income earned in 2027."
+      },
+      {
+        "q": "Does this include Social Security and Medicare?",
+        "a": "No. Use a take-home pay calculator to include payroll taxes."
+      },
+      {
+        "q": "How much is the child tax credit?",
+        "a": "Up to $2,200 per child for 2026 and $2,300 for 2027, reduced at higher incomes."
+      }
+    ]
+  },
+  {
+    "slug": "us-take-home-pay-calculator",
+    "name": "US Take-Home Pay Calculator",
+    "title": "US Take-Home Pay Calculator 2026-2027 - Paycheck",
+    "description": "Estimate your US paycheck after federal income tax, Social Security, Medicare, 401(k) and state tax for 2026 or 2027. Free.",
+    "category": "Tax",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How much is the Social Security wage limit?",
+        "a": "$184,500 for 2026 and $192,300 for 2027. Wages above that are not charged Social Security tax."
+      },
+      {
+        "q": "Why does a 401(k) not lower Medicare tax?",
+        "a": "Traditional 401(k) contributions are exempt from federal income tax only. Payroll taxes still apply to them."
+      },
+      {
+        "q": "Does this work for freelancers?",
+        "a": "No. Self-employed people pay both halves of payroll tax, so use a self-employment tax calculator."
+      },
+      {
+        "q": "What state rate should I enter?",
+        "a": "Use the average share of your pay that goes to state and local income tax, which you can find on last year's return. Enter 0 in a state with no income tax."
+      }
+    ]
+  },
+  {
+    "slug": "self-employment-tax-calculator",
+    "name": "Self-Employment Tax Calculator",
+    "title": "Self-Employment Tax Calculator 2026-2027 - 1099",
+    "description": "Work out US self-employment tax on freelance or 1099 income for 2026 or 2027, plus income tax and quarterly payments. Free.",
+    "category": "Tax",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "What is the self-employment tax rate?",
+        "a": "15.3%, made up of 12.4% for Social Security and 2.9% for Medicare, applied to 92.35% of net profit."
+      },
+      {
+        "q": "Do I pay it on small side income?",
+        "a": "You pay it when net earnings from self-employment are $400 or more in the year."
+      },
+      {
+        "q": "Can I deduct self-employment tax?",
+        "a": "You can deduct half of the 15.3% tax from your income when you work out income tax. It does not reduce the self-employment tax itself."
+      },
+      {
+        "q": "Does my day job change the result?",
+        "a": "Yes. Your wages count toward the Social Security limit first, and they decide which income tax bracket your profit falls in."
+      }
+    ]
+  },
+  {
+    "slug": "us-capital-gains-tax-calculator",
+    "name": "US Capital Gains Tax Calculator",
+    "title": "US Capital Gains Tax Calculator 2026 and 2027",
+    "description": "Estimate US federal tax on stock or property gains for 2026 or 2027: short or long term, 0%, 15% and 20% rates, plus the 3.8% tax.",
+    "category": "Tax",
+    "added": "2026-12-31",
+    "faq": [
+      {
+        "q": "How long must I hold shares for the lower rate?",
+        "a": "More than one year. The day after you buy counts as day one."
+      },
+      {
+        "q": "Can I pay 0% on a capital gain?",
+        "a": "Yes. In 2026 a single person with taxable income up to $49,450, including the gain, pays 0% on long-term gains."
+      },
+      {
+        "q": "Can I use losses to reduce the tax?",
+        "a": "Yes. Losses cancel gains first, then up to $3,000 of other income a year. The rest carries forward."
+      },
+      {
+        "q": "Is crypto covered?",
+        "a": "Crypto held as an investment follows the same short-term and long-term rules."
+      }
+    ]
   }
 ]

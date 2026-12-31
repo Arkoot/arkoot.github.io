@@ -1,0 +1,70 @@
+<div class="tool">
+  <div class="row"><label for="f-w" style="flex:0 1 230px">Last monthly wages: basic plus DA (₹)</label><input type="number" id="f-w" value="60000" step="any"></div>
+  <div class="row"><label for="f-tot" style="flex:0 1 230px">Total monthly pay (optional, for the 50% rule) (₹)</label><input type="number" id="f-tot" value="" step="any"></div>
+  <div class="row"><label for="f-y" style="flex:0 1 230px">Full years of service</label><input type="number" id="f-y" value="7" step="any"></div>
+  <div class="row"><label for="f-m" style="flex:0 1 230px">Extra months</label><input type="number" id="f-m" value="8" step="any"></div>
+  <div class="row"><label for="f-k" style="flex:0 1 230px">Type of job</label><select id="f-k"><option value="p" selected>Permanent</option><option value="f">Fixed term</option><option value="d">Left due to death or disability</option></select></div>
+  <div class="row"><label for="f-u" style="flex:0 1 230px">Tax-free gratuity used in earlier jobs (₹)</label><input type="number" id="f-u" value="0" step="any"></div>
+  <div class="stats" id="stats"></div>
+  <div id="tbl" style="overflow-x:auto"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+
+<section class="content">
+<h2>How gratuity is calculated</h2>
+<p>Gratuity is a lump sum an employer pays when a worker leaves after long service. The formula is last monthly wages × 15 ÷ 26 × years of service. The 15 stands for 15 days' pay and the 26 for the working days in a month. Wages normally mean basic pay plus dearness allowance.</p>
+<p>A final part-year of more than six months counts as a full year. Seven years and eight months count as eight years, while seven years and five months count as seven.</p>
+<h2>What the labour codes changed</h2>
+<ul>
+<li><b>The 50% rule.</b> Allowances that are left out of wages, such as HRA and conveyance, cannot be more than half of total pay. Anything above half is added back to wages. If you enter your total monthly pay, the calculator uses at least half of it, which can raise the gratuity.</li>
+<li><b>Fixed-term workers.</b> They can qualify after one year instead of five.</li>
+</ul>
+<p>The codes have applied since 21 November 2025.</p>
+<h2>An example</h2>
+<p>With wages of ₹60,000 and eight counted years, the sum is 60,000 × 15 ÷ 26 × 8, which is about ₹2,76,923.</p>
+<h2>Tax on gratuity</h2>
+<p>For private employees, gratuity up to ₹20 lakh is tax-free. This is a lifetime limit that covers all your jobs, so enter any amount you have already used. Government employees generally pay no tax on gratuity.</p>
+<h2>Limits</h2>
+<p>Five years of service is the normal minimum, but it does not apply when employment ends because of death or disability. Your employer may offer better terms than the law requires. This is an estimate, not legal advice, so check your contract and your HR policy.</p>
+</section>
+
+<script>
+(function () {
+function I(x){return '₹'+Math.round(x).toLocaleString('en-IN');}
+
+function RT(FIELDS,calc,HAS){
+  var $=function(id){return document.getElementById(id);},st=$('status');
+  function el(t,x){var e=document.createElement(t);if(x!==undefined)e.textContent=x;return e;}
+  function say(m,k){st.textContent=m||'';st.className='status'+(k?' '+k:'');}
+  function run(){
+  var v={},bad=null,hint=null;
+  FIELDS.forEach(function(f){var e=$('f-'+f.id),x=e.value;
+  if(f.t==='c')x=e.checked;
+  else if(f.t==='n'){
+  if(x.trim()===''){x=null;if(e.validity&&e.validity.badInput)bad=bad||f.l+' must be a number.';else if(!f.opt)hint=hint||'Enter a value for: '+f.l+'.';}
+  else{x=Number(x);if(!isFinite(x))bad=bad||f.l+' must be a number.';
+  else if(f.int&&x%1)bad=bad||f.l+' must be a whole number.';
+  else if(f.gt!==undefined&&x<=f.gt)bad=bad||f.l+' must be more than '+f.gt+'.';
+  else if(f.min!==undefined&&x<f.min)bad=bad||f.l+' must be at least '+f.min+'.';
+  else if(f.max!==undefined&&x>f.max)bad=bad||f.l+' must be at most '+f.max+'.';}}
+  v[f.id]=x;});
+  var r;if(bad)r={err:bad};else if(hint)r={hint:hint};else{try{r=calc(v);}catch(e){r={err:e.message||'Please check the values.'};}}
+  var s=$('stats'),t=$('tbl'),o=$('out');s.textContent='';t.textContent='';
+  (r.stats||[]).forEach(function(p){var d=el('div');d.className='stat';d.appendChild(el('b',p[1]));d.appendChild(el('span',p[0]));s.appendChild(d);});
+  if(r.table&&r.table.length){var tb=el('table'),h=el('tr');tb.style.cssText='width:100%;margin-top:14px';r.table[0].forEach(function(c){var x=el('th',c);x.style.textAlign='left';h.appendChild(x);});tb.appendChild(h);
+  r.table.slice(1).forEach(function(row){var tr=el('tr');row.forEach(function(c){tr.appendChild(el('td',c));});tb.appendChild(tr);});t.appendChild(tb);}
+  if(o){o.value=r.out===undefined?'':r.out;$('copy').disabled=!o.value;}
+  if($('prev'))$('prev').style.cssText=$('prev').getAttribute('data-base')+(r.css||'');
+  if($('sw')){$('sw').textContent='';(r.colors||[]).forEach(function(c){var d=el('div',c[1]||c[0]);d.style.cssText='flex:1 1 90px;min-height:70px;padding:8px;border-radius:8px;font:13px monospace;background:'+c[0]+';color:'+c[2];$('sw').appendChild(d);});}
+  say(r.err||r.hint||r.note||'',r.err?'err':r.hint?'':r.note?(r.warn?'err':'ok'):'');
+  }
+  FIELDS.forEach(function(f){if(HAS.manual)return;$('f-'+f.id).addEventListener('input',run);$('f-'+f.id).addEventListener('change',run);});
+  if($('go'))$('go').addEventListener('click',run);
+  if($('copy'))$('copy').addEventListener('click',function(){navigator.clipboard.writeText($('out').value).then(function(){say('Copied.','ok');},function(){$('out').select();say('Press Ctrl+C to copy.');});});
+  run();
+}
+RT([{"id":"w","l":"Last monthly wages: basic plus DA (₹)","t":"n","min":0},{"id":"tot","l":"Total monthly pay (optional, for the 50% rule) (₹)","t":"n","opt":1,"min":0},{"id":"y","l":"Full years of service","t":"n","int":1,"min":0,"max":60},{"id":"m","l":"Extra months","t":"n","int":1,"min":0,"max":11},{"id":"k","l":"Type of job","t":"s"},{"id":"u","l":"Tax-free gratuity used in earlier jobs (₹)","t":"n","min":0}], function(v){if(v.tot!==null&&v.tot<v.w)return{err:'Total monthly pay cannot be less than the wages.'};var w=v.tot?Math.max(v.w,v.tot/2):v.w,yr=v.y+(v.m>6?1:0),min=v.k==='p'?5:v.k==='f'?1:0,g=w*15/26*yr,pay=Math.min(g,2e6),tf=Math.min(pay,Math.max(0,2e6-v.u));
+ if(v.y<min)return{stats:[['Gratuity due',I(0)],['Years counted',String(yr)]],note:'At least '+min+' year'+(min>1?'s':'')+' of service '+(min>1?'are':'is')+' normally needed for this type of job.',warn:1};
+ return{stats:[['Gratuity due',I(pay)],['Tax-free part',I(tf)],['Taxable part',I(pay-tf)]],table:[['Step','Value'],['Wages used',I(w)],['Years counted',String(yr)],['Formula result',I(g)]],note:g>2e6?'The law limits gratuity to ₹20 lakh, though an employer may pay more.':I(w)+' × 15 ÷ 26 × '+yr+' = '+I(g)};}, {});
+})();
+</script>

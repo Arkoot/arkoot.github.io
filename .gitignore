@@ -4,3 +4,4 @@ public/
 __pycache__/
 *.pyc
 staging/
+mcp/tools.gen.js
