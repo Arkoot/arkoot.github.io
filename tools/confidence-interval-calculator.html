@@ -1,0 +1,359 @@
+<div class="tool">
+  <div class="row">
+    <label>Mode
+      <select id="mode">
+        <option value="mean" selected>Mean (t interval)</option>
+        <option value="proportion">Proportion (Wilson and Wald)</option>
+      </select>
+    </label>
+    <label id="input-type-wrap">Mean input
+      <select id="input-type">
+        <option value="summary" selected>Summary statistics</option>
+        <option value="raw">Raw data</option>
+      </select>
+    </label>
+    <label>Confidence level
+      <select id="level">
+        <option value="90">90%</option>
+        <option value="95" selected>95%</option>
+        <option value="99">99%</option>
+      </select>
+    </label>
+  </div>
+  <div class="row" id="summary-inputs">
+    <label>Sample mean <input type="number" id="mean" step="any" style="max-width:150px"></label>
+    <label>Sample standard deviation <input type="number" id="sd" min="0" step="any" style="max-width:150px"></label>
+    <label>Sample size (n) <input type="number" id="n" min="2" step="1" style="max-width:150px"></label>
+  </div>
+  <div class="row" id="raw-inputs" style="display:none">
+    <label style="width:100%">Raw data (numbers separated by commas, spaces or new lines)
+      <textarea id="raw" rows="5" style="width:100%"></textarea>
+    </label>
+  </div>
+  <div class="row" id="prop-inputs" style="display:none">
+    <label>Successes <input type="number" id="successes" min="0" step="1" style="max-width:150px"></label>
+    <label>Trials <input type="number" id="trials" min="1" step="1" style="max-width:150px"></label>
+  </div>
+  <div class="row">
+    <button class="primary" id="calc">Calculate</button>
+    <button id="copy">Copy result</button>
+  </div>
+  <div class="status" id="error" role="alert"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="stats" id="result"></div>
+  <p id="method"></p>
+</div>
+
+<section class="content">
+<h2>What a confidence interval tells you</h2>
+<p>A confidence interval is a range of values that is likely to contain an unknown population quantity, such as a mean or a proportion. You estimate the quantity from a sample, then add and subtract a margin of error to get the lower and upper bounds. The confidence level, for example 95%, describes the method rather than one particular interval. If you repeated the sampling process many times and built an interval each time, about 95% of those intervals would contain the true value.</p>
+<p>A wider interval means more uncertainty. Larger samples and less variable data produce narrower intervals. The interval does not tell you the probability that the true value lies inside this specific range, because the true value is fixed and it is the interval that changes from sample to sample.</p>
+
+<h2>How the interval for a mean is calculated</h2>
+<p>Start with the sample mean, the sample standard deviation s, and the sample size n. The standard error is s divided by the square root of n. The standard deviation here uses the n minus 1 formula, which corrects for estimating the mean from the same data. Use summary mode if you already have these three numbers, or raw data mode to paste individual values and let the calculator compute the mean and standard deviation for you.</p>
+<p>The margin of error is t star times the standard error. The value t star is the two-sided critical value from Student's t distribution with n minus 1 degrees of freedom at your chosen confidence level. Because the population standard deviation is usually unknown, the t distribution is the right choice. It has heavier tails than the normal distribution, so its critical values are larger for small samples and move closer to the normal values as n grows. The calculator finds t star numerically, so no lookup table is needed. A sample size of at least 2 is required, because the standard deviation cannot be estimated from a single value.</p>
+
+<h2>Interval for a proportion (Wilson vs Wald)</h2>
+<p>For a proportion, enter the number of successes and the number of trials. The estimate is successes divided by trials. The calculator reports the Wilson score interval as its main result. The Wilson interval uses the normal critical value z and is pulled slightly toward one half. That keeps its bounds inside the range from 0 to 1, and its real coverage stays much closer to the stated confidence level when the sample is small or the proportion is near 0 or 1.</p>
+<p>The Wald interval, p plus or minus z times the square root of p times one minus p divided by n, is the textbook formula many people learn first. It is shown for comparison only. It can produce bounds below zero or above one, and its real coverage can fall well short of the confidence level for small samples or extreme proportions. When the two intervals disagree noticeably, trust the Wilson result.</p>
+
+<h2>Common mistakes when reading intervals</h2>
+<p>A common error is to say that there is a 95% probability the true value lies in the interval. The correct reading concerns the long-run behaviour of the method. Another mistake is to treat an interval that contains zero as proof of no difference, when the data is simply not precise enough to rule one out. Look at the width as well as the location. A very wide interval means the study cannot yet tell you much.</p>
+<p>Also check your inputs. The standard deviation and the standard error are different quantities, and mixing them up changes the interval by a factor of the square root of n. Confirm that you entered the sample size and not the number of groups. For proportions, make sure successes and trials are counted in the same units. Finally, a confidence interval only describes random sampling error. It does not correct for biased sampling, measurement problems, or confounding factors.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var NUM_RE = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+  var INT_RE = /^\d+$/;
+  var lastText = '';
+
+  // Log-gamma via the Lanczos approximation (g = 7).
+  function lgamma(x) {
+    var c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+      771.32342877765313, -176.61503916999385, 12.507343278686905,
+      -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+    x -= 1;
+    var a = c[0], t = x + 7.5;
+    for (var i = 1; i < 9; i++) a += c[i] / (x + i);
+    return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+  }
+
+  // Complementary error function. Series for small x, continued fraction for large x.
+  function erfc(x) {
+    if (x < 0) return 2 - erfc(-x);
+    if (x < 3) {
+      var sum = 0, t = x, n = 0;
+      while (n < 200) {
+        var term = t / (2 * n + 1);
+        sum += term;
+        if (Math.abs(term) < 1e-17) break;
+        n++;
+        t = -t * x * x / n;
+      }
+      return 1 - 2 / Math.sqrt(Math.PI) * sum;
+    }
+    var f = x;
+    for (var k = 60; k >= 1; k--) f = x + (k / 2) / f;
+    return Math.exp(-x * x) / (Math.sqrt(Math.PI) * f);
+  }
+
+  function normalCdf(z) { return 0.5 * erfc(-z / Math.SQRT2); }
+
+  // Inverse normal by bisection on the CDF.
+  function zQuantile(p) {
+    var lo = 0, hi = 40;
+    for (var i = 0; i < 200; i++) {
+      var mid = (lo + hi) / 2;
+      if (normalCdf(mid) < p) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
+  // Continued fraction used by the regularized incomplete beta function (modified Lentz).
+  function betacf(a, b, x) {
+    var FPMIN = 1e-300, EPS = 1e-15;
+    var qab = a + b, qap = a + 1, qam = a - 1;
+    var c = 1, d = 1 - qab * x / qap;
+    if (Math.abs(d) < FPMIN) d = FPMIN;
+    d = 1 / d;
+    var h = d;
+    for (var m = 1; m <= 500; m++) {
+      var m2 = 2 * m;
+      var aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d;
+      h *= d * c;
+      aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d;
+      var del = d * c;
+      h *= del;
+      if (Math.abs(del - 1) < EPS) break;
+    }
+    return h;
+  }
+
+  // Regularized incomplete beta I_x(a, b).
+  function betaInc(a, b, x) {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    var bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    if (x < (a + 1) / (a + b + 2)) return bt * betacf(a, b, x) / a;
+    return 1 - bt * betacf(b, a, 1 - x) / b;
+  }
+
+  // Inverse Student t CDF by bisection. For t >= 0: P(T <= t) = 1 - I_{df/(df+t^2)}(df/2, 1/2) / 2.
+  function tQuantile(p, df) {
+    var lo = 0, hi = 1e6;
+    for (var i = 0; i < 300; i++) {
+      var mid = (lo + hi) / 2;
+      var cdf = 1 - 0.5 * betaInc(df / 2, 0.5, df / (df + mid * mid));
+      if (cdf < p) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
+  function fmt4(v) { return v.toFixed(4); }
+  function pct(v) { return (v * 100).toFixed(2) + '%'; }
+
+  function setError(msg) {
+    var e = $('error');
+    e.textContent = msg;
+    e.className = msg ? 'status err' : 'status';
+  }
+
+  function setStatus(msg, cls) {
+    var s = $('status');
+    s.textContent = msg;
+    s.className = cls || 'status';
+  }
+
+  function clearResult() {
+    $('result').textContent = '';
+    $('method').textContent = '';
+    lastText = '';
+  }
+
+  function hint(msg) {
+    clearResult();
+    setError('');
+    setStatus(msg, 'status');
+  }
+
+  function fail(msg) {
+    clearResult();
+    setStatus('', 'status');
+    setError(msg);
+  }
+
+  function showResults(rows, method, level, lo, hi) {
+    clearResult();
+    var lines = [];
+    rows.forEach(function (r) {
+      var wrap = document.createElement('div');
+      wrap.className = 'stat';
+      var label = document.createElement('span');
+      label.textContent = r[0];
+      var value = document.createElement('b');
+      value.textContent = r[1];
+      wrap.appendChild(label);
+      wrap.appendChild(value);
+      $('result').appendChild(wrap);
+      lines.push(r[0] + ': ' + r[1]);
+    });
+    $('method').textContent = method;
+    lastText = lines.join('\n');
+    setError('');
+    setStatus(level + '% interval: lower ' + lo + ', upper ' + hi + '.', 'status ok');
+  }
+
+  function allFinite(values) {
+    for (var i = 0; i < values.length; i++) {
+      if (typeof values[i] !== 'number' || !isFinite(values[i])) return false;
+    }
+    return true;
+  }
+
+  function computeMean(level) {
+    var mean, sd, n;
+    if ($('input-type').value === 'raw') {
+      var raw = $('raw').value.trim();
+      if (raw === '') return hint('Paste at least two numbers to see the interval.');
+      var parts = raw.split(/[\s,]+/).filter(function (s) { return s !== ''; });
+      var vals = [];
+      for (var i = 0; i < parts.length; i++) {
+        if (!NUM_RE.test(parts[i])) {
+          return fail('"' + parts[i].slice(0, 30) + '" is not a number. Separate numbers with commas, spaces or new lines.');
+        }
+        vals.push(+parts[i]);
+      }
+      n = vals.length;
+      if (n < 2) return fail('Raw data needs at least 2 numbers.');
+      var sum = 0;
+      vals.forEach(function (v) { sum += v; });
+      mean = sum / n;
+      var sq = 0;
+      vals.forEach(function (v) { sq += (v - mean) * (v - mean); });
+      sd = Math.sqrt(sq / (n - 1));
+    } else {
+      var sm = $('mean').value.trim();
+      var ssd = $('sd').value.trim();
+      var sn = $('n').value.trim();
+      if (sm === '' || ssd === '' || sn === '') {
+        return hint('Enter the mean, standard deviation and sample size to see the interval.');
+      }
+      if (!NUM_RE.test(sm)) return fail('The mean must be a number.');
+      if (!NUM_RE.test(ssd) || +ssd < 0) return fail('The standard deviation must be a number that is zero or more.');
+      if (!INT_RE.test(sn) || +sn < 2) return fail('The sample size must be a whole number of at least 2.');
+      mean = +sm;
+      sd = +ssd;
+      n = +sn;
+    }
+
+    var se = sd / Math.sqrt(n);
+    var df = n - 1;
+    var crit = tQuantile(1 - (1 - level / 100) / 2, df);
+    var me = crit * se;
+    var lo = mean - me, hi = mean + me;
+    if (!allFinite([mean, sd, se, crit, me, lo, hi])) {
+      return fail('These numbers are too large to compute an interval. Try smaller values.');
+    }
+    var loS = fmt4(lo), hiS = fmt4(hi);
+    showResults([
+      ['Sample mean', fmt4(mean)],
+      ['Sample standard deviation (n - 1)', fmt4(sd)],
+      ['Sample size (n)', String(n)],
+      ['Standard error (s / sqrt n)', fmt4(se)],
+      ['Critical value t*', fmt4(crit)],
+      ['Degrees of freedom', String(df)],
+      ['Margin of error (t* x SE)', fmt4(me)],
+      ['Lower bound', loS],
+      ['Upper bound', hiS]
+    ], 'Method: t interval, mean plus or minus t* times SE, with SE = s / sqrt(n) and df = n - 1. The standard deviation uses the n - 1 formula.', level, loS, hiS);
+  }
+
+  function computeProp(level) {
+    var s = $('successes').value.trim();
+    var t = $('trials').value.trim();
+    if (s === '' || t === '') return hint('Enter the number of successes and trials to see the interval.');
+    if (!INT_RE.test(s)) return fail('Successes must be a whole number, zero or more.');
+    if (!INT_RE.test(t) || +t < 1) return fail('Trials must be a whole number of at least 1.');
+    var x = +s, n = +t;
+    if (x > n) return fail('Successes cannot be more than trials.');
+
+    var p = x / n;
+    var z = zQuantile(1 - (1 - level / 100) / 2);
+    var z2 = z * z;
+    var denom = 1 + z2 / n;
+    var center = (p + z2 / (2 * n)) / denom;
+    var wHalf = z * Math.sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / denom;
+    var wlo = center - wHalf, whi = center + wHalf;
+    var se = Math.sqrt(p * (1 - p) / n);
+    var dHalf = z * se;
+    var dlo = p - dHalf, dhi = p + dHalf;
+    if (!allFinite([p, z, wlo, whi, se, dlo, dhi])) {
+      return fail('The result could not be computed. Check the numbers and try again.');
+    }
+    var wloS = fmt4(wlo), whiS = fmt4(whi);
+    showResults([
+      ['Proportion (estimate)', fmt4(p)],
+      ['Percent', pct(p)],
+      ['Standard error (Wald, sqrt(p(1-p)/n))', fmt4(se)],
+      ['Critical value z*', fmt4(z)],
+      ['Wilson lower bound', wloS],
+      ['Wilson upper bound', whiS],
+      ['Wilson interval (percent)', pct(wlo) + ' to ' + pct(whi)],
+      ['Wald lower bound (comparison)', fmt4(dlo)],
+      ['Wald upper bound (comparison)', fmt4(dhi)]
+    ], 'Method: Wilson score interval, using z from the inverse normal distribution. The Wald interval, p plus or minus z times SE, is shown for comparison only. It can fall below 0 or above 1 and is less accurate for small samples or extreme proportions.', level, wloS, whiS);
+  }
+
+  function syncVisibility() {
+    var isMean = $('mode').value === 'mean';
+    var isRaw = $('input-type').value === 'raw';
+    $('input-type-wrap').style.display = isMean ? '' : 'none';
+    $('summary-inputs').style.display = isMean && !isRaw ? '' : 'none';
+    $('raw-inputs').style.display = isMean && isRaw ? '' : 'none';
+    $('prop-inputs').style.display = isMean ? 'none' : '';
+  }
+
+  function run() {
+    syncVisibility();
+    var level = +$('level').value;
+    if (level !== 90 && level !== 95 && level !== 99) {
+      return fail('Choose a confidence level of 90, 95 or 99.');
+    }
+    if ($('mode').value === 'mean') computeMean(level);
+    else computeProp(level);
+  }
+
+  ['mode', 'input-type', 'level', 'mean', 'sd', 'n', 'raw', 'successes', 'trials'].forEach(function (id) {
+    $(id).addEventListener('input', run);
+    $(id).addEventListener('change', run);
+  });
+
+  $('calc').onclick = run;
+
+  $('copy').onclick = function () {
+    if (!lastText) {
+      setStatus('Calculate a result first, then copy it.', 'status');
+      return;
+    }
+    if (!navigator.clipboard) {
+      setError('Copying is not available in this browser. Select the results and copy them by hand.');
+      return;
+    }
+    navigator.clipboard.writeText(lastText).then(function () {
+      setStatus('Result copied to the clipboard.', 'status ok');
+    }, function () {
+      setError('Copy failed. Select the results and copy them by hand.');
+    });
+  };
+
+  run();
+})();
+</script>
