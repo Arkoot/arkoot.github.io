@@ -1,0 +1,1248 @@
+{
+ "note": "Facts come from official government pages. checked = the last date they were compared with those pages. See .github/workflows/visa-guides.yml.",
+ "guides": [
+  {
+   "slug": "ds-160-form",
+   "name": "How to Fill In the DS-160 Form",
+   "country": "United States",
+   "title": "How to Fill In the DS-160 Form - Steps and Documents",
+   "description": "A plain guide to the US DS-160 visa form: what to have ready, what each section asks, photo rules, saving, and mistakes to avoid.",
+   "intro": [
+    "The DS-160 is the online application form for a temporary US visa, such as a visitor, student or work visa. Everyone who applies needs one, including each child. You fill it in on the US government site, submit it, and bring the confirmation page to your interview.",
+    "The form itself is free. The visa fee is paid separately when you book your appointment."
+   ],
+   "facts": [
+    [
+     "Where",
+     "ceac.state.gov/genniv, the only official site"
+    ],
+    [
+     "Language",
+     "English, except your full name in your own alphabet"
+    ],
+    [
+     "Time-out",
+     "20 minutes without activity"
+    ],
+    [
+     "Drafts",
+     "Kept for 30 days"
+    ],
+    [
+     "Photo",
+     "2 × 2 inches, taken in the last 6 months"
+    ]
+   ],
+   "steps": [
+    [
+     "Choose where you will have the interview",
+     "Pick the embassy or consulate where you will apply. The US State Department says to apply in the country where you are a citizen or live. Applying elsewhere can make it harder to qualify, and the fee is not refunded."
+    ],
+    [
+     "Write down your application ID",
+     "It appears at the top right when you start. With it and the answer to your security question you can return to a draft for 30 days. Without it, you start again."
+    ],
+    [
+     "Fill in each section",
+     "Save at the end of every page. The site signs you out after 20 minutes without activity and unsaved answers are lost."
+    ],
+    [
+     "Upload your photo",
+     "If the upload fails, the embassy will usually tell you to bring a printed photo instead."
+    ],
+    [
+     "Review every page",
+     "Check your passport number, date of birth and travel dates against your documents."
+    ],
+    [
+     "Sign and submit",
+     "You must sign it yourself, even if somebody helped you. After that you cannot edit it."
+    ],
+    [
+     "Print the confirmation page",
+     "This is the page with the barcode. Email yourself a copy too."
+    ],
+    [
+     "Book the interview with the same DS-160 number",
+     "The number in your appointment account must match the confirmation page you bring."
+    ]
+   ],
+   "documents": [
+    [
+     "Have these beside you while you fill in the form",
+     [
+      "Passport",
+      "Travel plans, if you have already made them",
+      "Dates of your last five visits to the US, if any",
+      "Countries you visited in the last five years",
+      "Your current job, and details of your last two employers",
+      "Education details",
+      "Every social media username you used in the last five years",
+      "Name and address of your contact in the US",
+      "Students: Form I-20 or DS-2019, for your SEVIS ID",
+      "H-1B, L and O workers: a copy of the I-129 petition"
+     ]
+    ],
+    [
+     "Take these to the interview",
+     [
+      "Passport valid for at least 6 months after your planned stay, unless your country is exempt",
+      "DS-160 confirmation page with the barcode",
+      "Appointment confirmation and fee receipt",
+      "A printed photo, if your upload failed or your embassy asks for one",
+      "Papers that support your answers, such as proof of work, study, money and family ties"
+     ]
+    ]
+   ],
+   "form": [
+    [
+     "Personal information",
+     "Write your name exactly as in the machine-readable lines of your passport. If your passport has no first name, enter FNU as the given name."
+    ],
+    [
+     "Travel information",
+     "Give your purpose, planned dates and address in the US. Estimates are fine if you have not booked."
+    ],
+    [
+     "Travel companions",
+     "List anyone travelling with you. Each of them needs a separate form."
+    ],
+    [
+     "Previous US travel",
+     "Include past visas, visits and any refusal. A past refusal is not an automatic no, but hiding one can be."
+    ],
+    [
+     "Address, phone and social media",
+     "List all usernames used in the last five years, including on accounts you no longer use."
+    ],
+    [
+     "Passport",
+     "Copy the number, place of issue and dates. The \"passport book number\" is not on every passport, so choose \"Does not apply\" if yours has none."
+    ],
+    [
+     "US contact",
+     "A person or organisation in the US. A hotel is acceptable for tourists."
+    ],
+    [
+     "Family",
+     "Parents' names and dates of birth, and your spouse's details."
+    ],
+    [
+     "Work, education and training",
+     "Your present work, your last two employers, schools attended, languages and countries visited."
+    ],
+    [
+     "Security and background",
+     "Yes or no questions on health, crime and immigration history. Read each one slowly and answer truthfully."
+    ]
+   ],
+   "mistakes": [
+    "Letting the page time out before saving.",
+    "Using a photo that is older than 6 months, edited, or taken with glasses on.",
+    "Booking the interview with one DS-160 number and bringing another.",
+    "Leaving out a refusal, an overstay or a social media account.",
+    "Using a look-alike website that charges for the form.",
+    "Writing answers in a language other than English."
+   ],
+   "faq": [
+    [
+     "Can I change my DS-160 after submitting it?",
+     "Not the submitted form. If you find a serious mistake, complete a new form and update the DS-160 number in your appointment account. On the US appointment system this can usually be done only once and up to 3 business days before the interview."
+    ],
+    [
+     "How long is a DS-160 draft saved?",
+     "30 days. To keep it longer, use \"Save Application to File\" and upload that file later."
+    ],
+    [
+     "Does each family member need a DS-160?",
+     "Yes. Every person, including babies, needs their own form."
+    ],
+    [
+     "Is the DS-160 free?",
+     "Yes. You pay the visa application fee separately when you book the appointment."
+    ]
+   ],
+   "sources": [
+    [
+     "DS-160 online form",
+     "https://ceac.state.gov/genniv/"
+    ],
+    [
+     "DS-160 questions and answers, US State Department",
+     "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/forms/ds-160-online-nonimmigrant-visa-application/ds-160-faqs.html"
+    ],
+    [
+     "Visa photo rules, US State Department",
+     "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/photos.html"
+    ],
+    [
+     "Where to apply, US State Department",
+     "https://travel.state.gov/content/travel/en/News/visas-news/adjudicating-niv-applicants-in-their-country-of-residence.html"
+    ],
+    [
+     "Appointment questions, US visa service",
+     "https://ais.usvisa-info.com/en-us/niv/information/faqs"
+    ]
+   ],
+   "community": [
+    [
+     "r/usvisascheduling",
+     "https://www.reddit.com/r/usvisascheduling/"
+    ]
+   ],
+   "checked": "2026-12-31"
+  },
+  {
+   "slug": "us-visitor-visa-b1-b2",
+   "name": "US Visitor Visa (B1/B2)",
+   "country": "United States",
+   "title": "US Visitor Visa (B1/B2) - Steps, Documents and Fee",
+   "description": "How to apply for a US B1/B2 visitor visa: the steps in order, documents to take to the interview, the fee and common reasons for refusal.",
+   "intro": [
+    "The B1/B2 visa is for short visits to the United States. B1 covers business such as meetings and conferences. B2 covers tourism, family visits and medical treatment. Most people receive a combined B1/B2.",
+    "The officer decides mainly on one question: will you leave the US when your visit ends? Your answers and papers should make that clear."
+   ],
+   "facts": [
+    [
+     "Application fee",
+     "US$185, not refundable"
+    ],
+    [
+     "Form",
+     "DS-160"
+    ],
+    [
+     "Interview",
+     "Needed for nearly everyone, at any age"
+    ],
+    [
+     "Where",
+     "Country where you are a citizen or live"
+    ]
+   ],
+   "steps": [
+    [
+     "Check that you need a visa",
+     "Citizens of Visa Waiver Program countries can often use ESTA for visits up to 90 days."
+    ],
+    [
+     "Fill in the DS-160",
+     "See our separate DS-160 guide. Keep the confirmation number."
+    ],
+    [
+     "Create an appointment account and pay the fee",
+     "Use the official appointment site named on your US embassy's website."
+    ],
+    [
+     "Book the interview",
+     "Some countries have a separate fingerprint visit first. Waiting times differ a lot by city, so book early."
+    ],
+    [
+     "Prepare your papers",
+     "Bring originals. Officers may not ask for them, but you should have them ready."
+    ],
+    [
+     "Attend the interview",
+     "It usually lasts a few minutes. Give short, direct and true answers."
+    ],
+    [
+     "Wait for your passport",
+     "If approved, the passport is returned with the visa. Some cases need extra checks and take longer."
+    ]
+   ],
+   "documents": [
+    [
+     "Required",
+     [
+      "Passport valid for at least 6 months after your planned stay, unless your country is exempt",
+      "DS-160 confirmation page",
+      "Appointment letter",
+      "Fee receipt, if your embassy asks for it",
+      "One recent 2 × 2 inch photo, if needed"
+     ]
+    ],
+    [
+     "Helpful to support your answers",
+     [
+      "Proof of work: employer letter, recent payslips or business registration",
+      "Proof of money: bank statements and tax returns",
+      "Proof of ties: family, property, or study",
+      "Trip plan and who pays for it",
+      "Invitation letter, if visiting someone",
+      "Old passports with past visas"
+     ]
+    ]
+   ],
+   "mistakes": [
+    "Buying flights that cannot be refunded before the visa is approved.",
+    "Giving memorised answers, or answers that differ from the DS-160.",
+    "Handing over papers the officer did not ask for.",
+    "Saying \"tourism\" when you plan to work or study.",
+    "Paying an agent who promises approval. Nobody can guarantee a visa."
+   ],
+   "faq": [
+    [
+     "How much is the US visitor visa?",
+     "The application fee is US$185. A separate US$250 visa integrity fee became law in 2025, but reports in late November 2026 said it was not yet being collected. Check the State Department fee page before you pay."
+    ],
+    [
+     "Can the interview be waived?",
+     "Rarely. Since October 2025 nearly all applicants need an interview. One exception is some renewals of a B1/B2 visa within 12 months of its expiry."
+    ],
+    [
+     "Can I apply from another country?",
+     "You can be refused more easily. The State Department tells people to apply where they are citizens or live."
+    ],
+    [
+     "Does a visa guarantee entry?",
+     "No. The border officer decides whether you enter and how long you may stay."
+    ]
+   ],
+   "sources": [
+    [
+     "Visitor visa, US State Department",
+     "https://travel.state.gov/content/travel/en/us-visas/tourism-travel/visitor.html"
+    ],
+    [
+     "Fees for visa services",
+     "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/fees/fees-visa-services.html"
+    ],
+    [
+     "Interview rule, US Embassy in the Philippines",
+     "https://ph.usembassy.gov/updated-interview-requirement-for-nonimmigrant-visa-applicants/"
+    ],
+    [
+     "DS-160 online form",
+     "https://ceac.state.gov/genniv/"
+    ],
+    [
+     "Where to apply, US State Department",
+     "https://travel.state.gov/content/travel/en/News/visas-news/adjudicating-niv-applicants-in-their-country-of-residence.html"
+    ]
+   ],
+   "community": [
+    [
+     "r/usvisascheduling",
+     "https://www.reddit.com/r/usvisascheduling/"
+    ]
+   ],
+   "checked": "2026-12-31"
+  },
+  {
+   "slug": "us-student-visa-f1",
+   "name": "US Student Visa (F-1)",
+   "country": "United States",
+   "title": "US Student Visa (F-1) - Steps, Documents and Fees",
+   "description": "How to get a US F-1 student visa: the I-20, SEVIS fee, DS-160, interview papers and the social media rule, in the right order.",
+   "intro": [
+    "The F-1 visa is for full-time study at a US school, college or university. The order matters: you need an offer and a Form I-20 from the school before you can apply.",
+    "Start as soon as you have your I-20, because interview dates fill up before each term."
+   ],
+   "facts": [
+    [
+     "SEVIS fee (I-901)",
+     "US$350"
+    ],
+    [
+     "Visa application fee",
+     "US$185"
+    ],
+    [
+     "Key document",
+     "Form I-20 from your school"
+    ],
+    [
+     "Social media",
+     "Accounts must be set to public"
+    ]
+   ],
+   "steps": [
+    [
+     "Get accepted by an approved school",
+     "The school must be certified to enrol foreign students."
+    ],
+    [
+     "Receive and check your Form I-20",
+     "Check your name, course, start date and costs. Sign it."
+    ],
+    [
+     "Pay the I-901 SEVIS fee",
+     "Pay at fmjfee.com and keep the receipt. Allow at least three business days before the interview for the payment to show."
+    ],
+    [
+     "Fill in the DS-160",
+     "Use the SEVIS ID from your I-20."
+    ],
+    [
+     "Set your social media to public",
+     "The State Department asks F, M and J applicants to do this so officers can review their accounts. List every username from the last five years on the DS-160."
+    ],
+    [
+     "Pay the visa fee and book the interview",
+     "Apply in the country where you are a citizen or live."
+    ],
+    [
+     "Attend the interview",
+     "Be ready to explain why this course, why this school, who pays, and what you plan to do afterwards."
+    ],
+    [
+     "Travel at the right time",
+     "You can normally enter up to 30 days before the start date on your I-20."
+    ]
+   ],
+   "documents": [
+    [
+     "Required",
+     [
+      "Passport valid for at least 6 months after your planned stay, unless your country is exempt",
+      "Signed Form I-20",
+      "SEVIS fee receipt",
+      "DS-160 confirmation page",
+      "Appointment letter",
+      "Recent 2 × 2 inch photo, if your embassy asks for one"
+     ]
+    ],
+    [
+     "Supporting papers",
+     [
+      "Admission letter",
+      "Mark sheets, degrees and test scores",
+      "Proof you can pay: bank statements, loan letter or scholarship letter",
+      "Sponsor's income papers and a letter, if someone else pays",
+      "Proof of ties to your home country"
+     ]
+    ]
+   ],
+   "mistakes": [
+    "Paying the SEVIS fee with a wrong SEVIS ID.",
+    "Going to the interview before the SEVIS payment is recorded.",
+    "Showing money that cannot be explained, such as a large deposit made last week.",
+    "Deleting or hiding social media accounts just before applying.",
+    "Not being able to describe your own course."
+   ],
+   "faq": [
+    [
+     "What is the SEVIS fee for F-1?",
+     "US$350 for most F-1 students, paid once before the interview. It is separate from the US$185 visa fee."
+    ],
+    [
+     "Can I book the interview before paying SEVIS?",
+     "Yes, but the fee must be paid and recorded before the interview."
+    ],
+    [
+     "Do I have to make my social media public?",
+     "The State Department instructs F, M and J applicants to do so. Embassies warn that not doing it can delay or harm the application."
+    ],
+    [
+     "How early can I enter the US?",
+     "Normally up to 30 days before the programme start date on your I-20."
+    ]
+   ],
+   "sources": [
+    [
+     "I-901 SEVIS fee, US Immigration and Customs Enforcement",
+     "https://www.ice.gov/sevis/i901"
+    ],
+    [
+     "Student visa, US State Department",
+     "https://travel.state.gov/content/travel/en/us-visas/study/student-visa.html"
+    ],
+    [
+     "Social media rule, US State Department",
+     "https://travel.state.gov/content/travel/en/News/visas-news/announcement-of-expanded-screening-and-vetting-for-visa-applicants.html"
+    ],
+    [
+     "Study in the States",
+     "https://studyinthestates.dhs.gov/"
+    ],
+    [
+     "DS-160 online form",
+     "https://ceac.state.gov/genniv/"
+    ]
+   ],
+   "community": [
+    [
+     "r/f1visa",
+     "https://www.reddit.com/r/f1visa/"
+    ]
+   ],
+   "checked": "2026-12-31"
+  },
+  {
+   "slug": "uk-standard-visitor-visa",
+   "name": "UK Standard Visitor Visa",
+   "country": "United Kingdom",
+   "title": "UK Standard Visitor Visa - Steps, Documents and Fee",
+   "description": "How to apply for a UK Standard Visitor visa: online form, fee, documents that help, documents that do not, and how long it takes.",
+   "intro": [
+    "The Standard Visitor visa is for tourism, family visits, some business activities and short study in the UK, for up to 6 months. Some nationalities need only an Electronic Travel Authorisation (ETA) instead, so check first.",
+    "You apply online and then visit a visa centre to give your fingerprints and a photo."
+   ],
+   "facts": [
+    [
+     "Fee, up to 6 months",
+     "£135"
+    ],
+    [
+     "Long-term visas",
+     "£506 for 2 years, £903 for 5, £1,128 for 10"
+    ],
+    [
+     "Earliest you can apply",
+     "3 months before travel"
+    ],
+    [
+     "Usual decision time",
+     "3 weeks"
+    ],
+    [
+     "Longest stay",
+     "6 months for most visits"
+    ]
+   ],
+   "steps": [
+    [
+     "Check whether you need a visa or an ETA",
+     "Use the checker on GOV.UK. An ETA costs £20 and is for nationalities that do not need a visa."
+    ],
+    [
+     "Check that your activity is allowed",
+     "You cannot work for a UK company, claim benefits, or marry on this visa."
+    ],
+    [
+     "Apply online",
+     "The form asks for travel dates, where you will stay, the cost of the trip, your income and any criminal or immigration history."
+    ],
+    [
+     "Pay the fee and book a visa centre appointment",
+     "The fee is not refunded if you are refused."
+    ],
+    [
+     "Attend the appointment",
+     "You give fingerprints and a photo and hand in your documents."
+    ],
+    [
+     "Wait for the decision",
+     "You usually get an answer within 3 weeks. A faster service may be available for an extra fee."
+    ],
+    [
+     "Set up your eVisa",
+     "Create a UKVI account to see your visa, and check that it is linked to your passport."
+    ]
+   ],
+   "documents": [
+    [
+     "Required",
+     [
+      "Passport valid for your whole stay",
+      "Certified translations of papers that are not in English or Welsh"
+     ]
+    ],
+    [
+     "Useful evidence",
+     [
+      "Bank statements that show where your money comes from",
+      "Employer letter with your job, salary and time in the job",
+      "Business registration, if you work for yourself",
+      "Letter from your school, if you study",
+      "Invitation and proof of your host's status in the UK, if visiting someone",
+      "Sponsor's bank statements, if someone else pays"
+     ]
+    ],
+    [
+     "Usually not useful, according to the official guide",
+     [
+      "Hotel bookings",
+      "Flight bookings, unless you are in transit",
+      "Travel insurance",
+      "Driving licence",
+      "Personal photographs"
+     ]
+    ]
+   ],
+   "mistakes": [
+    "Large deposits in the bank statement with no explanation.",
+    "A trip budget that does not match your income.",
+    "Booking travel that cannot be refunded before the decision.",
+    "Making long, repeated visits so that the UK looks like your home."
+   ],
+   "faq": [
+    [
+     "How much is a UK visitor visa?",
+     "£135 for a visit of up to 6 months. Long-term visas cost more but still allow only 6 months at a time."
+    ],
+    [
+     "How early can I apply?",
+     "Up to 3 months before you travel."
+    ],
+    [
+     "Do I need to book flights first?",
+     "No. The official guide says flight and hotel bookings are usually not useful evidence."
+    ],
+    [
+     "What is the difference between a visa and an ETA?",
+     "An ETA is a £20 permission for people whose nationality does not need a visitor visa. It lasts 2 years or until the passport expires."
+    ]
+   ],
+   "sources": [
+    [
+     "Standard Visitor visa, GOV.UK",
+     "https://www.gov.uk/standard-visitor"
+    ],
+    [
+     "Apply, GOV.UK",
+     "https://www.gov.uk/standard-visitor/apply-standard-visitor-visa"
+    ],
+    [
+     "Guide to supporting documents, GOV.UK",
+     "https://www.gov.uk/government/publications/visitor-visa-guide-to-supporting-documents/guide-to-supporting-documents-visiting-the-uk"
+    ],
+    [
+     "ETA, GOV.UK",
+     "https://www.gov.uk/eta"
+    ],
+    [
+     "Check if you need a visa",
+     "https://www.gov.uk/check-uk-visa"
+    ]
+   ],
+   "community": [
+    [
+     "r/ukvisa",
+     "https://www.reddit.com/r/ukvisa/"
+    ]
+   ],
+   "checked": "2026-12-31"
+  },
+  {
+   "slug": "schengen-visa",
+   "name": "Schengen Visa for Europe",
+   "country": "Europe (Schengen area)",
+   "title": "Schengen Visa - Steps, Documents, Fee and 90/180 Rule",
+   "description": "How to apply for a Schengen visa: which country to apply to, documents, insurance, the €90 fee, timing and the 90/180-day rule.",
+   "intro": [
+    "One Schengen visa lets you visit 29 European countries for short stays. You apply to one country only, and choosing the right one is the first step.",
+    "The visa allows up to 90 days in any 180-day period. Longer stays need a national visa from the country you will live in."
+   ],
+   "facts": [
+    [
+     "Fee, adults",
+     "€90"
+    ],
+    [
+     "Fee, children 6 to 12",
+     "€45"
+    ],
+    [
+     "When to apply",
+     "6 months to 15 days before travel"
+    ],
+    [
+     "Usual decision time",
+     "15 days, up to 45 in some cases"
+    ],
+    [
+     "Longest stay",
+     "90 days in any 180 days"
+    ]
+   ],
+   "steps": [
+    [
+     "Choose the right country",
+     "Apply to the country where you will spend the most days. If the days are equal, apply to the one you enter first."
+    ],
+    [
+     "Find where to apply",
+     "Apply in the country where you legally live. Many consulates use a visa centre, which charges its own service fee."
+    ],
+    [
+     "Book an appointment early",
+     "In busy months, appointments can run out weeks ahead."
+    ],
+    [
+     "Fill in the application form",
+     "Use the form on the consulate's or visa centre's site and sign it."
+    ],
+    [
+     "Buy travel medical insurance",
+     "It must cover emergency care, hospital treatment and return home, including in case of death. The minimum cover is €30,000 for the whole Schengen area."
+    ],
+    [
+     "Attend the appointment",
+     "You hand in the papers, pay the fee and give fingerprints."
+    ],
+    [
+     "Check the visa sticker",
+     "Look at the dates, the number of entries and the number of days before you leave."
+    ]
+   ],
+   "documents": [
+    [
+     "Required",
+     [
+      "Passport valid for at least 3 months after you leave the Schengen area",
+      "Completed and signed application form",
+      "Recent photo that meets passport photo standards",
+      "Travel medical insurance",
+      "Proof of where you will stay",
+      "Proof of money for the trip",
+      "Proof that you will return home, such as a job or family",
+      "Papers that show the purpose, such as an itinerary or invitation"
+     ]
+    ],
+    [
+     "Often requested by consulates",
+     [
+      "Round-trip flight reservation",
+      "Bank statements for recent months",
+      "Employer letter and approved leave",
+      "Tax returns",
+      "Consent letter and birth certificate for children"
+     ]
+    ]
+   ],
+   "mistakes": [
+    "Applying to the country with the easiest appointment instead of the one you will mostly visit.",
+    "Insurance that starts after arrival or ends before departure.",
+    "Booking dates that do not match across flights, hotels and the form.",
+    "Counting 90 days per country. The limit covers the whole area."
+   ],
+   "faq": [
+    [
+     "Which country do I apply to?",
+     "The one where you will spend the most days. If equal, the first one you enter."
+    ],
+    [
+     "How does the 90/180 rule work?",
+     "On any day of your trip, look back 180 days. The days you spent in the Schengen area in that period cannot be more than 90. The EU has a free calculator."
+    ],
+    [
+     "Do I need ETIAS with a Schengen visa?",
+     "No. ETIAS will be for people who do not need a visa, and it had not started at the end of 2026."
+    ],
+    [
+     "Is the fee refunded if I am refused?",
+     "No. You receive the reason in writing and can appeal."
+    ]
+   ],
+   "sources": [
+    [
+     "Applying for a Schengen visa, European Commission",
+     "https://home-affairs.ec.europa.eu/policies/schengen/schengen-visas/applying-schengen-visa_en"
+    ],
+    [
+     "Schengen visas, European Commission",
+     "https://home-affairs.ec.europa.eu/policies/schengen/schengen-visas_en"
+    ],
+    [
+     "EU travel site for EES and ETIAS",
+     "https://travel-europe.europa.eu/"
+    ]
+   ],
+   "community": [
+    [
+     "r/SchengenVisa",
+     "https://www.reddit.com/r/SchengenVisa/"
+    ]
+   ],
+   "checked": "2026-12-31"
+  },
+  {
+   "slug": "canada-visitor-visa",
+   "name": "Canada Visitor Visa",
+   "country": "Canada",
+   "title": "Canada Visitor Visa - Steps, Documents and Fees",
+   "description": "How to apply for a Canada visitor visa online: documents, the C$100 fee, biometrics, and what happens after you submit.",
+   "intro": [
+    "A visitor visa, also called a temporary resident visa, lets you visit Canada as a tourist, see family or do short business. Some nationalities need only an eTA to fly there.",
+    "You apply online. The government portal gives you a checklist that matches your answers, so use that list as the final word."
+   ],
+   "facts": [
+    [
+     "Visa fee",
+     "C$100 per person, or C$500 for a family of 5 or more"
+    ],
+    [
+     "Biometrics",
+     "C$85 per person, up to C$170 for a family"
+    ],
+    [
+     "Where",
+     "IRCC Portal on canada.ca"
+    ],
+    [
+     "Passport",
+     "Valid for at least 6 months from your travel date"
+    ]
+   ],
+   "steps": [
+    [
+     "Check whether you need a visa or an eTA",
+     "Use the tool on canada.ca."
+    ],
+    [
+     "Select your purpose and country on canada.ca",
+     "The page then shows the instructions and any extra papers your local visa office wants."
+    ],
+    [
+     "Scan your documents",
+     "You need clear digital copies of everything."
+    ],
+    [
+     "Complete the application in the IRCC Portal",
+     "Answer all questions, including past refusals from any country."
+    ],
+    [
+     "Pay the fees",
+     "You pay online by card at the end. First-time applicants usually pay for biometrics at the same time."
+    ],
+    [
+     "Give biometrics",
+     "Wait for the instruction letter, then book as soon as you can. Your application does not move until this is done."
+    ],
+    [
+     "Send your passport",
+     "If approved, you will be told how to send your passport for the visa."
+    ]
+   ],
+   "documents": [
+    [
+     "Required",
+     [
+      "Digital copy of a valid passport",
+      "Everything on your personal checklist in the portal",
+      "Extra papers for your country, shown on canada.ca",
+      "Permission letter for a child travelling alone or with one parent"
+     ]
+    ],
+    [
+     "Commonly requested",
+     [
+      "Bank statements that show you can pay for the trip",
+      "Employer letter, payslips or business papers",
+      "Travel plan",
+      "Invitation letter and your host's status in Canada",
+      "Family information form",
+      "Proof of past travel",
+      "A short letter that explains your visit"
+     ]
+    ]
+   ],
+   "mistakes": [
+    "Leaving out a past visa refusal.",
+    "Not explaining who pays for the trip.",
+    "Uploading unreadable scans.",
+    "Waiting too long to book biometrics.",
+    "Using an old form or checklist copied from another website."
+   ],
+   "faq": [
+    [
+     "How much does a Canada visitor visa cost?",
+     "C$100 per person plus C$85 for biometrics if you need to give them."
+    ],
+    [
+     "Can I visit my children for longer?",
+     "Parents and grandparents can look at the super visa, which allows longer stays and has its own rules on insurance and income."
+    ],
+    [
+     "Do I need an invitation letter?",
+     "Only if you are visiting someone, and your checklist will say so."
+    ],
+    [
+     "How long does it take?",
+     "It depends on your country and changes every week. Check the processing times tool on canada.ca."
+    ]
+   ],
+   "sources": [
+    [
+     "How to apply for a visitor visa, Government of Canada",
+     "https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/apply-visitor-visa.html"
+    ],
+    [
+     "Check processing times",
+     "https://www.canada.ca/en/immigration-refugees-citizenship/services/application/check-processing-times.html"
+    ]
+   ],
+   "community": [
+    [
+     "r/ImmigrationCanada",
+     "https://www.reddit.com/r/ImmigrationCanada/"
+    ]
+   ],
+   "checked": "2026-12-31"
+  },
+  {
+   "slug": "japan-tourist-visa-from-india",
+   "name": "Japan Tourist Visa from India",
+   "country": "Japan",
+   "title": "Japan Tourist Visa from India - Documents and Fee",
+   "description": "How to apply for a Japan tourist visa in India: documents, photo size, the ₹500 visa fee, the eVISA and where to submit.",
+   "intro": [
+    "Indian citizens need a visa to visit Japan. Applications in India go through VFS Global visa centres, not directly to the embassy, and tourists can receive an electronic visa (eVISA).",
+    "The visa fee for Indian nationals is low. Most of the cost is the VFS service charge."
+   ],
+   "facts": [
+    [
+     "Visa fee, Indian nationals",
+     "₹500 for single or multiple entry"
+    ],
+    [
+     "Extra cost",
+     "VFS service fee"
+    ],
+    [
+     "Earliest you can apply",
+     "3 months before travel"
+    ],
+    [
+     "Tourist eVISA",
+     "Single entry, up to 90 days"
+    ]
+   ],
+   "steps": [
+    [
+     "Find your visa centre",
+     "Your centre depends on the state where you live. The VFS Japan site shows which one covers it."
+    ],
+    [
+     "Download the application form and checklist",
+     "Take both from the VFS site for your own centre, because lists can differ by consulate."
+    ],
+    [
+     "Fill in and sign the form",
+     "Your signature must match the one in your passport."
+    ],
+    [
+     "Prepare a day-by-day plan",
+     "List dates, cities, hotels and phone numbers."
+    ],
+    [
+     "Submit at the visa centre",
+     "The embassy says no appointment is needed. You pay the visa fee and the service charge there."
+    ],
+    [
+     "Wait for the result",
+     "Processing time varies and cannot be rushed, so do not leave it to the last week."
+    ],
+    [
+     "Show the eVISA online at the airport",
+     "Open the \"visa issuance notice\" on your phone with internet. Printed copies, PDFs and screenshots are not accepted."
+    ]
+   ],
+   "documents": [
+    [
+     "Required for most tourists",
+     [
+      "Passport with at least two blank pages, and old passports if you have them",
+      "Signed application form",
+      "Recent colour photo with a white background, not older than 6 months. Check the size on your centre's checklist",
+      "Flight schedule to and from Japan",
+      "Day-by-day itinerary with hotel details",
+      "Latest income tax return, or bank statements for the last 6 months"
+     ]
+    ],
+    [
+     "Depending on your case",
+     [
+      "Employer letter and leave approval",
+      "Proof of address in the area your centre covers",
+      "Student letter, if you study",
+      "Invitation and guarantee letters, if a host in Japan pays or you stay with someone"
+     ]
+    ]
+   ],
+   "mistakes": [
+    "Applying at a centre that does not cover your state.",
+    "Using a photo of the wrong size.",
+    "Saving a screenshot of the eVISA instead of showing it live.",
+    "Paying someone who calls and offers to speed up the visa. The embassy never does this."
+   ],
+   "faq": [
+    [
+     "How much is a Japan visa for Indians?",
+     "₹500 from 1 July 2026 for single or multiple entry, plus the VFS service fee."
+    ],
+    [
+     "Can Indians apply on the Japan eVISA site directly?",
+     "No. In India the application goes through the accredited visa centre, even when the visa itself is electronic."
+    ],
+    [
+     "How early can I apply?",
+     "Up to 3 months before your travel date."
+    ],
+    [
+     "Can I print my eVISA?",
+     "A printout is not accepted. You must show the visa issuance notice online at the airport."
+    ]
+   ],
+   "sources": [
+    [
+     "Visa page, Embassy of Japan in India",
+     "https://www.in.emb-japan.go.jp/itpr_en/Visa.html"
+    ],
+    [
+     "Japan eVISA, Ministry of Foreign Affairs of Japan",
+     "https://www.mofa.go.jp/j_info/visit/visa/visaonline.html"
+    ],
+    [
+     "VFS Global, Japan visa centre in India",
+     "https://visa.vfsglobal.com/ind/en/jpn/"
+    ]
+   ],
+   "community": [
+    [
+     "r/JapanTravel",
+     "https://www.reddit.com/r/JapanTravel/"
+    ]
+   ],
+   "checked": "2026-12-31"
+  },
+  {
+   "slug": "australia-visitor-visa-600",
+   "name": "Australia Visitor Visa (Subclass 600)",
+   "country": "Australia",
+   "title": "Australia Visitor Visa (600) - Steps, Documents, Cost",
+   "description": "How to apply for the Australia Visitor visa, subclass 600: cost from A$250, documents, proof of money and how long you can stay.",
+   "intro": [
+    "The Visitor visa (subclass 600) Tourist stream is for holidays and family visits. Some passports can use the simpler eVisitor or ETA instead, so check that first.",
+    "You apply online, usually from outside Australia, and you must be outside the country when the decision is made."
+   ],
+   "facts": [
+    [
+     "Cost, applying from outside Australia",
+     "From A$250"
+    ],
+    [
+     "Cost, applying inside Australia",
+     "From A$630"
+    ],
+    [
+     "Usual stay",
+     "3 months, sometimes up to 12"
+    ],
+    [
+     "Form",
+     "Online, no paper visa"
+    ]
+   ],
+   "steps": [
+    [
+     "Check your options",
+     "Use the visa finder on the Home Affairs site. eVisitor and ETA are quicker if your passport qualifies."
+    ],
+    [
+     "Create an account on the Home Affairs site",
+     "The online service is called ImmiAccount."
+    ],
+    [
+     "Fill in the application",
+     "Explain why you are visiting, for how long and who pays."
+    ],
+    [
+     "Attach your documents",
+     "Upload clear colour scans. Add English translations where needed."
+    ],
+    [
+     "Pay the charge",
+     "It is generally not refunded if the visa is refused."
+    ],
+    [
+     "Do health checks or biometrics if asked",
+     "You will get instructions in your account."
+    ],
+    [
+     "Read the grant letter",
+     "Check how long each stay can be, the number of entries and any \"no further stay\" condition."
+    ]
+   ],
+   "documents": [
+    [
+     "Required",
+     [
+      "Valid passport",
+      "Proof you have enough money, such as bank statements for 3 months, payslips or tax records",
+      "Reason for your visit and your plans"
+     ]
+    ],
+    [
+     "Helpful",
+     [
+      "Letter from your host with your relationship, the purpose and the length of stay",
+      "Employer letter with approved leave",
+      "Proof of family, property or study at home",
+      "Papers about past travel",
+      "Consent form for children"
+     ]
+    ]
+   ],
+   "mistakes": [
+    "Travelling before the visa is granted.",
+    "Not declaring a past refusal or conviction.",
+    "Asking for a long stay with no reason or not enough money.",
+    "Missing a request for more information in your account."
+   ],
+   "faq": [
+    [
+     "How much does the subclass 600 visa cost?",
+     "From A$250 if you apply from outside Australia, and from A$630 inside. Health checks and biometrics cost extra."
+    ],
+    [
+     "How long can I stay?",
+     "Generally 3 months. A stay of up to 12 months is possible in some cases."
+    ],
+    [
+     "Can I work on a visitor visa?",
+     "No."
+    ],
+    [
+     "How long does it take?",
+     "It changes often. Check the processing time guide on the Home Affairs site."
+    ]
+   ],
+   "sources": [
+    [
+     "Visitor visa (subclass 600), Australian Home Affairs",
+     "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/visitor-600"
+    ],
+    [
+     "Tourist stream, apply outside Australia",
+     "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/visitor-600/tourist-stream-overseas"
+    ]
+   ],
+   "community": [
+    [
+     "r/AusVisa",
+     "https://www.reddit.com/r/AusVisa/"
+    ]
+   ],
+   "checked": "2026-12-31"
+  },
+  {
+   "slug": "india-e-visa",
+   "name": "India e-Visa for Foreign Visitors",
+   "country": "India",
+   "title": "India e-Visa - Steps, Documents, Photo and Timing",
+   "description": "How foreign visitors apply for an India e-Visa: official site, photo and passport scan rules, when to apply and the e-Arrival card.",
+   "intro": [
+    "Citizens of many countries can visit India with an e-Visa, which you request online without visiting an embassy. There are types for tourism, business, medical treatment, study and more.",
+    "Many look-alike websites charge extra. The only official site is indianvisaonline.gov.in."
+   ],
+   "facts": [
+    [
+     "Official site",
+     "indianvisaonline.gov.in/evisa"
+    ],
+    [
+     "Apply at least",
+     "4 days before arrival"
+    ],
+    [
+     "Tourist types",
+     "30 days, 1 year or 5 years"
+    ],
+    [
+     "Fee",
+     "Depends on your nationality, not refundable"
+    ],
+    [
+     "Passport",
+     "At least 6 months validity"
+    ]
+   ],
+   "steps": [
+    [
+     "Check that your country is eligible",
+     "The official site has the list."
+    ],
+    [
+     "Fill in the online form",
+     "You can save it and finish later. Copy your details exactly from your passport."
+    ],
+    [
+     "Upload your photo and passport page",
+     "Files that do not meet the rules are the main cause of delays."
+    ],
+    [
+     "Pay the fee online",
+     "The site shows the fee for your nationality. The government does not offer an \"urgent\" service for extra money."
+    ],
+    [
+     "Watch your email",
+     "You may be asked to upload a file again, normally within 24 hours."
+    ],
+    [
+     "Print the ETA",
+     "The Electronic Travel Authorization arrives by email. Check that the status says \"Granted\" before you fly."
+    ],
+    [
+     "Fill in the e-Arrival card",
+     "Do this online within 72 hours before you arrive. It is free and is not a visa."
+    ],
+    [
+     "Show both at immigration",
+     "The e-Visa is stamped in your passport at an approved airport, seaport or land checkpoint."
+    ]
+   ],
+   "documents": [
+    [
+     "Everyone",
+     [
+      "Passport valid for at least 6 months, with blank pages",
+      "Digital photo: JPEG, square, 10 KB to 1 MB, full face, no glasses, light background",
+      "Scan of the passport photo page as a PDF",
+      "Return or onward ticket, and enough money for the stay"
+     ]
+    ],
+    [
+     "Business and medical",
+     [
+      "Business card or invitation letter from the Indian company",
+      "Letter from the hospital in India"
+     ]
+    ]
+   ],
+   "mistakes": [
+    "Applying on an unofficial site.",
+    "Entering through a checkpoint that does not accept e-Visas.",
+    "Applying fewer than 4 days before arrival.",
+    "Travelling on a new passport without transferring the ETA from the old one.",
+    "Mixing up given name and surname."
+   ],
+   "faq": [
+    [
+     "How long before travel should I apply?",
+     "At least 4 days before arrival. For the 1-year and 5-year tourist types you can apply up to 120 days ahead."
+    ],
+    [
+     "How much is the India e-Visa?",
+     "It depends on nationality and type. The official site shows your fee before you pay, and it is not refunded if you are refused."
+    ],
+    [
+     "Is the e-Arrival card a visa?",
+     "No. It is a free arrival form that foreigners and OCI holders complete within 72 hours before landing."
+    ],
+    [
+     "Can I extend an e-Tourist visa?",
+     "The one-month type cannot be extended or converted."
+    ]
+   ],
+   "sources": [
+    [
+     "Official e-Visa site, Government of India",
+     "https://indianvisaonline.gov.in/evisa/tvoa.html"
+    ],
+    [
+     "Bureau of Immigration, India",
+     "https://boi.gov.in"
+    ]
+   ],
+   "community": [
+    [
+     "r/india_tourism",
+     "https://www.reddit.com/r/india_tourism/"
+    ]
+   ],
+   "checked": "2026-12-31"
+  }
+ ]
+}

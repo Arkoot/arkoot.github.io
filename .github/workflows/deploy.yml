@@ -31,7 +31,9 @@ jobs:
       - id: pages
         uses: actions/configure-pages@v5
       - name: Check utils (security rules + JS syntax)
-        run: python scripts/check_js.py
+        run: |
+          python scripts/check_js.py
+          python scripts/check_guides.py
       - name: Build forwarding pages for the old address
         run: |
           OUT_DIR=public SITE_URL="https://utilstool.pages.dev/" python build.py
@@ -84,6 +86,7 @@ jobs:
         if: steps.creds.outputs.ok == 'true'
         run: |
           python scripts/check_js.py
+          python scripts/check_guides.py
           node scripts/build_mcp.mjs --report
           node scripts/test_mcp.mjs
           OUT_DIR=public MCP_COUNT="$(node scripts/build_mcp.mjs --count)" python build.py

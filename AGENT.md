@@ -57,6 +57,6 @@ If it reports an error, send the error back once more (SendMessage to the same a
 
 ## Hard rules
 - Everything runs client-side. No `fetch`, `XMLHttpRequest`, external scripts, trackers, or ads inside utils (the check script rejects them).
-- Never edit `build.py`, `assets/style.css`, `.github/workflows/deploy.yml`, `config.json` or existing tools in a util run. If something there is broken, write a note in `NOTES.md` instead.
+- Never edit `build.py`, `assets/style.css`, `.github/workflows/deploy.yml`, `config.json`, `guides.json` (visa guides) or existing tools in a util run. If something there is broken, write a note in `NOTES.md` instead.
 - Never invent claims (security guarantees, medical advice, financial advice). Calculators that touch health or money get a one-line "for information only" disclaimer.
 - Keep pages honest and useful: the explanatory text must teach something real, not repeat the keyword.

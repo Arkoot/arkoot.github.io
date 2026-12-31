@@ -246,14 +246,14 @@ def page(*, path, title, description, body, jsonld=(), og_type="website", kind="
 <header class="site-header"><div class="wrap">
   <a class="logo" href="{url()}"><span class="logo-mark" aria-hidden="true">&#9889;</span><span>{esc(NAME)}</span></a>
   <form class="hsearch" role="search" action="{url()}" method="get"><input type="search" name="q" placeholder="Search tools" aria-label="Search tools" autocomplete="off"></form>
-  <nav><a href="{url()}#all-tools">All tools</a><a href="{url('connect/')}">AI connect</a><a href="{url('about/')}">About</a><button type="button" id="theme" class="icon-btn" aria-label="Switch light or dark theme" title="Switch light or dark theme">&#9680;</button></nav>
+  <nav><a href="{url()}#all-tools">All tools</a><a href="{url('guides/')}">Visas</a><a href="{url('connect/')}">AI connect</a><a href="{url('about/')}">About</a><button type="button" id="theme" class="icon-btn" aria-label="Switch light or dark theme" title="Switch light or dark theme">&#9680;</button></nav>
 </div></header>
 <main class="wrap">
 {body}
 </main>
 <footer class="site-footer"><div class="wrap">
   <nav class="foot-cats" aria-label="Tool categories">{category_links()}</nav>
-  <a href="{url()}">Home</a><a href="{url('connect/')}">Connect to AI (MCP)</a><a href="{url('about/')}">About</a><a href="{url('privacy/')}">Privacy</a>
+  <a href="{url()}">Home</a><a href="{url('guides/')}">Visa guides</a><a href="{url('connect/')}">Connect to AI (MCP)</a><a href="{url('about/')}">About</a><a href="{url('privacy/')}">Privacy</a>
   <p>&copy; {date.today().year} {esc(NAME)}. On this website, tools run in your browser and what you enter stays on your device.</p>
 </div></footer>
 <script src="{url('assets/app.js')}" defer></script>
@@ -421,6 +421,87 @@ for cat in config["categories"]:
     write(path + "index.html", page(path=path, title=title, description=desc, body=body, jsonld=ld, kind="category"))
     sitemap.append((url(path), max(changed(x) for x in items)))
 
+# Guides (guides.json: step-by-step visa help; checked by scripts/check_guides.py)
+GUIDES = load_json("guides.json")["guides"]
+MONTHS = "January February March April May June July August September October November December".split()
+
+
+def nice_date(iso):
+    y, m, d = iso.split("-")
+    return f"{int(d)} {MONTHS[int(m) - 1]} {y}"
+
+
+def guide_card(g):
+    return (f'<div class="card-wrap"><a class="card" href="{url("guides/" + g["slug"] + "/")}"><span class="ico" aria-hidden="true">\U0001F6C2</span>'
+            f'<span class="card-body"><strong>{esc(g["name"])}</strong><span class="desc">{esc(g["description"])}</span></span></a></div>')
+
+
+def ul(items):
+    return "<ul>" + "".join(f"<li>{esc(x)}</li>" for x in items) + "</ul>"
+
+
+GUIDE_NOTE = (f"{NAME} is not a government website and does not give legal advice. Rules and fees change, and they can differ by country. "
+              "Always confirm on the official pages before you pay or travel.")
+for g in GUIDES:
+    path = f"guides/{g['slug']}/"
+    others = [x for x in GUIDES if x is not g]
+    others.sort(key=lambda x: x["country"] != g["country"])
+    form = ""
+    if g.get("form"):
+        form = "<h2 id='form'>What each section asks</h2><dl class='faq'>" + "".join(f"<dt>{esc(a)}</dt><dd>{esc(b)}</dd>" for a, b in g["form"]) + "</dl>"
+    body = f"""
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{url()}">Home</a> &rsaquo; <a href="{url('guides/')}">Visa guides</a> &rsaquo; {esc(g['name'])}</nav>
+<h1>{esc(g['name'])}</h1>
+<p class="lede">{esc(g['description'])}</p>
+<p class="guide-checked">Last checked: <time datetime="{g['checked']}">{nice_date(g['checked'])}</time></p>
+<section class="content guide">
+{''.join(f'<p>{esc(x)}</p>' for x in g['intro'])}
+<dl class="guide-facts">{''.join(f'<div><dt>{esc(a)}</dt><dd>{esc(b)}</dd></div>' for a, b in g['facts'])}</dl>
+<h2 id="steps">Steps</h2>
+<ol class="guide-steps">{''.join(f'<li><b>{esc(a)}</b><p>{esc(b)}</p></li>' for a, b in g['steps'])}</ol>
+<h2 id="documents">Documents you need</h2>
+{''.join(f'<h3>{esc(a)}</h3>{ul(b)}' for a, b in g['documents'])}
+{form}
+<h2 id="mistakes">Common mistakes</h2>
+{ul(g['mistakes'])}
+<h2 id="faq">Frequently asked questions</h2>
+<dl class="faq">{''.join(f'<dt>{esc(a)}</dt><dd>{esc(b)}</dd>' for a, b in g['faq'])}</dl>
+<h2 id="sources">Official pages</h2>
+<ul>{''.join(f'<li><a href="{esc(b)}" rel="noopener">{esc(a)}</a></li>' for a, b in g['sources'])}</ul>
+<h2>Ask other applicants</h2>
+<p>{' '.join(f'<a href="{esc(b)}" rel="nofollow noopener">{esc(a)}</a>' for a, b in g['community'])} on Reddit is useful for recent waiting times and experiences. Posts there are personal opinions, not rules, so never share passport or application numbers.</p>
+<p class="guide-note">{esc(GUIDE_NOTE)}</p>
+</section>
+<section>
+<h2>Other visa guides</h2>
+<div class="grid related">{''.join(guide_card(x) for x in others[:4])}</div>
+<p><a href="{url('guides/')}">See all visa guides</a></p>
+</section>
+"""
+    ld = [
+        {"@context": "https://schema.org", "@type": "Article", "headline": g["title"], "description": g["description"], "url": url(path),
+         "dateModified": g["checked"], "author": {"@type": "Organization", "name": NAME, "url": url()}},
+        {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Home", "item": url()},
+            {"@type": "ListItem", "position": 2, "name": "Visa guides", "item": url("guides/")},
+            {"@type": "ListItem", "position": 3, "name": g["name"], "item": url(path)}]},
+        {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": a, "acceptedAnswer": {"@type": "Answer", "text": b}} for a, b in g["faq"]]},
+    ]
+    write(path + "index.html", page(path=path, title=g["title"], description=g["description"], body=body, jsonld=ld, og_type="article"))
+    sitemap.append((url(path), g["checked"]))
+write("guides/index.html", page(
+    path="guides/", title="Visa Guides - Steps, Forms and Documents by Country",
+    description="Plain step-by-step visa guides: how to fill in the DS-160, documents, fees and mistakes to avoid for the US, UK, Europe, Canada and more.",
+    body=f"""
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{url()}">Home</a> &rsaquo; Visa guides</nav>
+<h1>Visa guides</h1>
+<p class="lede">What to do, in what order, and which documents to have ready. Every guide links to the official pages and shows when it was last checked.</p>
+<div class="grid">{''.join(guide_card(g) for g in GUIDES)}</div>
+<section class="content"><p class="guide-note">{esc(GUIDE_NOTE)}</p></section>
+"""))
+sitemap.append((url("guides/"), max(g["checked"] for g in GUIDES)))
+
 # Home page
 total_tools = len(tools)
 chips = [f'<button type="button" class="chip on" data-cat="all" aria-pressed="true">All<small>{total_tools}</small></button>']
@@ -475,6 +556,10 @@ home_body = f"""
 <section id="popular">
 <div class="section-title"><h2>&#128293; Popular tools</h2><small>The ones people look for most</small></div>
 <div class="grid">{''.join(card(t) for t in popular)}</div>
+</section>
+<section id="visa-guides">
+<div class="section-title"><h2>&#128706; Visa guides</h2><small><a href="{url('guides/')}">See all {len(GUIDES)}</a></small></div>
+<div class="grid">{''.join(guide_card(g) for g in GUIDES[:3])}</div>
 </section>
 <section id="all-tools">
 <div class="section-title"><h2>All tools</h2></div>
