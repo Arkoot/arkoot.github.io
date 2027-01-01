@@ -4495,5 +4495,27 @@
         "a": "When expected counts are very small (below about 5 in many cells); use Fisher's exact test or merge categories."
       }
     ]
+  },
+  {
+    "slug": "anova-calculator",
+    "name": "One-Way ANOVA Calculator",
+    "title": "One-Way ANOVA Calculator (F-test, p-value) Online",
+    "description": "Free one-way ANOVA calculator. Paste group data, get F statistic, p-value, group means and the ANOVA table. Runs privately in your browser.",
+    "category": "Data Science",
+    "added": "2027-01-01",
+    "faq": [
+      {
+        "q": "What does one-way ANOVA test?",
+        "a": "It tests whether the means of three or more independent groups differ more than random variation would explain."
+      },
+      {
+        "q": "How do I read the F statistic and p-value?",
+        "a": "F is the ratio of between-group to within-group variance; a p-value below your alpha (e.g. 0.05) suggests at least one group mean differs."
+      },
+      {
+        "q": "Does a significant ANOVA say which groups differ?",
+        "a": "No, it only says some difference exists; follow up with a post-hoc test such as Tukey HSD."
+      }
+    ]
   }
 ]

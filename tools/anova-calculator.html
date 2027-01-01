@@ -1,0 +1,270 @@
+<div class="tool">
+  <div class="row">
+    <label style="flex:1 1 100%">Group data (one group per line, optional "Name: " prefix)
+      <textarea id="data" rows="8" placeholder="Control: 23 25 21 27 24 22&#10;Variant A: 29 31 28 26 30 33&#10;Variant B: 24 22 26 23 25 21"></textarea>
+    </label>
+  </div>
+  <div class="row">
+    <label>Alpha (significance level)
+      <input type="number" id="alpha" value="0.05" min="0.0001" max="0.9999" step="0.01" style="max-width:150px">
+    </label>
+    <button class="primary" id="calc" type="button">Calculate</button>
+    <button id="sample" type="button">Load example</button>
+    <button id="clear" type="button">Clear</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div id="result" aria-live="polite"></div>
+</div>
+
+<template id="sample-data">Control: 23 25 21 27 24 22
+Variant A: 29 31 28 26 30 33
+Variant B: 24 22 26 23 25 21</template>
+
+<section class="content">
+<h2>What one-way ANOVA does</h2>
+<p>One-way analysis of variance (ANOVA) tests whether the means of several independent groups are all the same. It works with one categorical factor (for example three website designs, four fertiliser types or five teaching methods) and one numeric outcome measured for each observation. Running a separate t-test for every pair of groups would multiply the chance of a false positive, so ANOVA asks one overall question first: is the spread between the group means larger than the spread you would expect from random variation inside the groups?</p>
+<p>Paste each group on its own line. Values can be separated by spaces or commas, and a label such as "Control:" before the values names the group in the results. Enter at least two groups, and each group needs at least two values. The calculator runs in your browser, so the numbers you paste are never uploaded.</p>
+
+<h2>How the F statistic is calculated</h2>
+<p>The calculator first finds the grand mean of all values and the mean of each group. It then splits the total variation into two parts. The between-group sum of squares (SSB) adds up n times the squared distance of each group mean from the grand mean. The within-group sum of squares (SSW) adds up the squared distances of every value from its own group mean. Their sum is the total sum of squares.</p>
+<p>Each sum of squares is divided by its degrees of freedom to give a mean square. Between-group degrees of freedom are k minus 1, where k is the number of groups. Within-group degrees of freedom are N minus k, where N is the total number of values. The F statistic is the between-group mean square divided by the within-group mean square. When the group means really are equal, F tends to be close to 1. Larger values mean the groups differ more than chance would explain. The sample standard deviation shown for each group uses n minus 1 in the denominator.</p>
+
+<h2>Reading the p-value and effect size</h2>
+<p>The p-value is the upper-tail probability of the F distribution with the two degrees of freedom above. It answers this question: if all group means were truly equal, how often would an F value at least this large appear by chance? The calculator compares the p-value with your alpha, which is usually 0.05. When the p-value is below alpha, the result is statistically significant and you can conclude that at least one group mean differs from the others. When it is not, the data do not show a reliable difference, which is not the same as proving the means are equal.</p>
+<p>Eta squared is the effect size. It equals SSB divided by the total sum of squares, so it is the share of all variation in the data that lies between groups. It ranges from 0 to 1. A significant result can still have a small eta squared when the sample is large, so read the p-value and the effect size together. Commonly cited rough benchmarks are about 0.01 for a small effect, 0.06 for a medium one and 0.14 for a large one.</p>
+
+<h2>Assumptions and post-hoc tests</h2>
+<p>Classic one-way ANOVA assumes that observations are independent of each other, that the values within each group are roughly normally distributed, and that the groups have similar variances. Independence depends on how the data were collected and cannot be checked by a calculator. For moderate sample sizes, mild departures from normality are usually tolerable. If the group spreads differ a lot, consider Welch's ANOVA, which does not assume equal variances, or a rank-based test such as Kruskal-Wallis.</p>
+<p>A significant ANOVA only says that some difference exists. It does not say which groups differ. To find out, run a post-hoc test such as Tukey's HSD, which compares every pair of groups while controlling the overall false-positive rate. Decide which comparisons matter before you look at the data where possible, and treat any single significant result as a lead to confirm rather than a final answer. This calculator gives the overall test only and is for information, not a substitute for review by a statistician.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function setStatus(msg, cls) {
+    var s = $('status');
+    s.textContent = msg;
+    s.className = cls ? 'status ' + cls : 'status';
+  }
+
+  function clearResult() { $('result').innerHTML = ''; }
+
+  // Natural log of the gamma function (Lanczos approximation), for z > 0.
+  function lgamma(z) {
+    var c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+      771.32342877765313, -176.61503916999385, 12.507343278686905,
+      -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+    if (z < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * z))) - lgamma(1 - z);
+    z -= 1;
+    var x = c[0];
+    for (var i = 1; i < 9; i++) x += c[i] / (z + i);
+    var t = z + 7.5;
+    return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+  }
+
+  // Continued fraction for the incomplete beta function (modified Lentz method).
+  function betacf(a, b, x) {
+    var FPMIN = 1e-300, EPS = 1e-15;
+    var qab = a + b, qap = a + 1, qam = a - 1;
+    var c = 1, d = 1 - qab * x / qap;
+    if (Math.abs(d) < FPMIN) d = FPMIN;
+    d = 1 / d;
+    var h = d;
+    for (var m = 1; m <= 1000; m++) {
+      var m2 = 2 * m;
+      var aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d;
+      h *= d * c;
+      aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d;
+      var del = d * c;
+      h *= del;
+      if (Math.abs(del - 1) < EPS) break;
+    }
+    return h;
+  }
+
+  // Regularized incomplete beta I_x(a, b).
+  function betaInc(x, a, b) {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    var bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    if (x < (a + 1) / (a + b + 2)) return bt * betacf(a, b, x) / a;
+    return 1 - bt * betacf(b, a, 1 - x) / b;
+  }
+
+  // Upper tail P(F > f) for F with d1 and d2 degrees of freedom.
+  function fUpperTail(f, d1, d2) {
+    if (f <= 0) return 1;
+    var x = d2 / (d2 + d1 * f);
+    return betaInc(x, d2 / 2, d1 / 2);
+  }
+
+  function num(v) { return v === 0 ? '0' : Math.abs(v) < 0.0001 || Math.abs(v) >= 1e6 ? v.toExponential(4) : v.toFixed(4); }
+
+  function parse(text) {
+    var lines = text.split(/\r?\n/);
+    var groups = [];
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) continue;
+      var name = '', body = line;
+      var colon = line.indexOf(':');
+      if (colon >= 0) {
+        name = line.slice(0, colon).trim();
+        body = line.slice(colon + 1);
+      }
+      if (!name) name = 'Group ' + (groups.length + 1);
+      var toks = body.split(/[\s,]+/).filter(Boolean);
+      if (!toks.length) return { error: 'Line ' + (i + 1) + ' (' + name + ') has no values.' };
+      var vals = [];
+      for (var j = 0; j < toks.length; j++) {
+        var v = Number(toks[j]);
+        if (!NUM.test(toks[j]) || !isFinite(v)) {
+          return { error: 'Line ' + (i + 1) + ': "' + toks[j] + '" is not a number. Separate values with spaces or commas.' };
+        }
+        vals.push(v);
+      }
+      groups.push({ name: name, values: vals });
+    }
+    return { groups: groups };
+  }
+
+  function run() {
+    var text = $('data').value;
+    if (text.trim() === '') {
+      clearResult();
+      setStatus('Paste at least two groups of numbers, one group per line, to run the test.', '');
+      return;
+    }
+
+    var parsed = parse(text);
+    if (parsed.error) { clearResult(); setStatus(parsed.error, 'err'); return; }
+    var groups = parsed.groups;
+    if (groups.length < 2) {
+      clearResult();
+      setStatus('ANOVA needs at least two groups. Put each group on its own line.', 'err');
+      return;
+    }
+
+    var alphaStr = $('alpha').value.trim();
+    var alpha = Number(alphaStr);
+    if (alphaStr === '' || !isFinite(alpha) || alpha <= 0 || alpha >= 1) {
+      clearResult();
+      setStatus('Alpha must be a number between 0 and 1, such as 0.05.', 'err');
+      return;
+    }
+
+    var k = groups.length, N = 0, total = 0, sumSq = 0, firstVal = groups[0].values[0], allSame = true;
+    for (var i = 0; i < k; i++) {
+      var g = groups[i];
+      g.n = g.values.length;
+      if (g.n < 2) {
+        clearResult();
+        setStatus('Group "' + g.name + '" has only ' + g.n + ' value. Each group needs at least 2 values.', 'err');
+        return;
+      }
+      N += g.n;
+      g.values.forEach(function (x) {
+        total += x;
+        sumSq += x * x;
+        if (x !== firstVal) allSame = false;
+      });
+    }
+    if (N <= k) {
+      clearResult();
+      setStatus('Not enough data: the total number of values must be greater than the number of groups.', 'err');
+      return;
+    }
+    if (allSame) {
+      clearResult();
+      setStatus('All values are identical, so there is no variation to test. ANOVA cannot be computed.', 'err');
+      return;
+    }
+
+    // Two-pass sums of squares for numerical stability.
+    var grand = total / N, SSB = 0, SSW = 0;
+    for (var a = 0; a < k; a++) {
+      var grp = groups[a], s = 0;
+      grp.values.forEach(function (x) { s += x; });
+      grp.mean = s / grp.n;
+      grp.ss = 0;
+      grp.values.forEach(function (x) { grp.ss += (x - grp.mean) * (x - grp.mean); });
+      grp.sd = Math.sqrt(grp.ss / (grp.n - 1));
+      SSB += grp.n * (grp.mean - grand) * (grp.mean - grand);
+      SSW += grp.ss;
+    }
+    var SST = SSB + SSW;
+    var dfB = k - 1, dfW = N - k;
+    var MSB = SSB / dfB, MSW = SSW / dfW;
+    var scale = Math.max(1, sumSq);
+    var zeroWithin = SSW <= 1e-12 * scale;
+
+    var F, p, Ftext, eta2;
+    if (zeroWithin) {
+      // Every group is constant but the group means differ: F is infinite and p is 0.
+      F = Infinity; p = 0; eta2 = 1;
+      Ftext = 'infinite (no variation within groups)';
+    } else {
+      F = MSB / MSW;
+      p = fUpperTail(F, dfB, dfW);
+      eta2 = SST > 0 ? SSB / SST : 0;
+      Ftext = num(F);
+    }
+    var pText = p < 0.0001 ? '&lt; 0.0001' : p.toFixed(4);
+    var significant = p < alpha;
+
+    var html = '';
+    html += '<table><caption>Group summary</caption><thead><tr><th>Group</th><th>n</th><th>Mean</th><th>SD (n-1)</th></tr></thead><tbody>';
+    groups.forEach(function (grp) {
+      html += '<tr><td>' + esc(grp.name) + '</td><td>' + grp.n + '</td><td>' + num(grp.mean) + '</td><td>' + num(grp.sd) + '</td></tr>';
+    });
+    html += '</tbody></table>';
+
+    html += '<table><caption>ANOVA table</caption><thead><tr><th>Source</th><th>Sum of squares (SS)</th><th>df</th><th>Mean square (MS)</th></tr></thead><tbody>';
+    html += '<tr><td>Between groups</td><td>' + num(SSB) + '</td><td>' + dfB + '</td><td>' + num(MSB) + '</td></tr>';
+    html += '<tr><td>Within groups</td><td>' + num(SSW) + '</td><td>' + dfW + '</td><td>' + num(MSW) + '</td></tr>';
+    html += '<tr><td>Total</td><td>' + num(SST) + '</td><td>' + (N - 1) + '</td><td></td></tr>';
+    html += '</tbody></table>';
+
+    html += '<div class="stats">';
+    html += '<div class="stat"><span>F statistic (df ' + dfB + ', ' + dfW + ')</span><b>' + Ftext + '</b></div>';
+    html += '<div class="stat"><span>p-value (upper tail)</span><b>' + pText + '</b></div>';
+    html += '<div class="stat"><span>Eta squared</span><b>' + num(eta2) + '</b></div>';
+    html += '</div>';
+    html += '<p><strong>Decision at alpha = ' + alpha + ':</strong> ' +
+      (significant
+        ? 'the p-value is below alpha, so at least one group mean differs from the others. This does not show which groups differ; use a post-hoc test such as Tukey HSD.'
+        : 'the p-value is not below alpha, so the data do not show a reliable difference between the group means.') + '</p>';
+    html += '<p class="note">For information only. Formulas: SSB = sum of n times (group mean minus grand mean) squared; SSW = sum of squared deviations from each group mean; F = (SSB/dfB) / (SSW/dfW); eta squared = SSB / (SSB + SSW). The p-value uses the regularized incomplete beta function.</p>';
+    $('result').innerHTML = html;
+
+    setStatus('Result: ' + (significant ? 'statistically significant' : 'not significant') + ' at alpha = ' + alpha + '.', 'ok');
+  }
+
+  $('data').addEventListener('input', run);
+  $('alpha').addEventListener('input', run);
+  $('alpha').addEventListener('change', run);
+  $('calc').onclick = run;
+  $('sample').onclick = function () {
+    $('data').value = $('sample-data').content.textContent.trim();
+    run();
+  };
+  $('clear').onclick = function () {
+    $('data').value = '';
+    clearResult();
+    setStatus('Cleared. Paste at least two groups of numbers to run the test.', '');
+  };
+  run();
+})();
+</script>
