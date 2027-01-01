@@ -1,0 +1,274 @@
+<div class="tool">
+  <div class="row">
+    <label for="input">Labels and scores (one pair per line)</label>
+  </div>
+  <textarea id="input" rows="10" placeholder="label,score&#10;1,0.92&#10;0,0.15&#10;1,0.71"></textarea>
+  <div class="row">
+    <button class="primary" id="calc">Calculate</button>
+    <button id="sample">Load sample</button>
+    <button id="clear">Clear</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="stats" id="results"></div>
+  <canvas id="roc" aria-label="ROC curve. Run the calculator to see the curve, the diagonal random line and the best threshold point." style="display:block;width:100%;max-width:420px;aspect-ratio:1 / 1;"></canvas>
+  <table id="points">
+    <thead>
+      <tr><th>Threshold</th><th>TPR</th><th>FPR</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<section class="content">
+<h2>What is a ROC curve</h2>
+<p>A ROC curve (receiver operating characteristic curve) shows how well a score separates two classes, such as spam and not spam, or disease and healthy. Each point on the curve comes from one cut-off value, called a threshold. Every row with a score at or above that threshold is predicted as positive. The vertical axis is the true positive rate (TPR), the share of real positives that were caught. The horizontal axis is the false positive rate (FPR), the share of real negatives that were wrongly flagged. A useful classifier bends toward the top-left corner, where it catches many positives while flagging few negatives. The dashed diagonal line is what random guessing looks like.</p>
+
+<h2>How AUC is calculated</h2>
+<p>AUC is the area under the ROC curve. This calculator sorts all rows by score from highest to lowest, then walks down the list one distinct score at a time. Rows that share the same score are moved together, so ties are handled fairly and the curve does not depend on the order of equal rows in your input. The curve starts at (0, 0) and ends at (1, 1). The area is then added up with the trapezoid rule, which sums the width of each step times the average of its two heights. The result is a number from 0 to 1. An AUC of 0.5 means the ranking is no better than chance, and 1.0 means every positive scores above every negative. AUC can also be read as the chance that a randomly chosen positive gets a higher score than a randomly chosen negative.</p>
+
+<h2>Choosing a threshold</h2>
+<p>A single cut-off has to be picked before a model can make decisions. This tool reports the threshold that maximises Youden's J statistic, which is TPR minus FPR at that threshold. J is largest where the gain in caught positives is greatest compared with the extra false alarms. It gives equal weight to missed positives and false alarms, so it is a reasonable default but not the right answer for every problem. If a missed case is much more costly than a false alarm, choose a threshold with a higher TPR even if its FPR is worse. The results box also shows precision and accuracy at the chosen threshold, so you can judge the trade-off in plain numbers.</p>
+
+<h2>Input format and limits</h2>
+<p>Enter one pair per line, with the label first and the score second. Fields can be separated by a comma, a tab or a space. Labels 1, true, yes and positive count as positive, and 0, false, no and negative count as negative. A header line such as <code>label,score</code> is skipped automatically. Any other line that cannot be read is left out, and the number of skipped lines is shown in the status box. Scores must be numbers. You need at least one positive and one negative row, otherwise no curve can be drawn. All calculations run in your browser, and your data is never uploaded. The points table lists every distinct threshold, so very large inputs produce long tables, but the AUC and the best threshold are always calculated from the full data.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var last = null;
+
+  var SAMPLE = 'label,score\n1,0.95\n1,0.88\n0,0.84\n1,0.80\n1,0.77\n0,0.77\n0,0.65\n1,0.60\n0,0.48\n1,0.44\n0,0.35\n0,0.20\n1,0.18\n0,0.05';
+
+  function setStatus(msg, ok) {
+    var s = $('status');
+    s.textContent = msg;
+    s.className = ok ? 'status ok' : 'status err';
+  }
+
+  function labelOf(token) {
+    switch (token.toLowerCase()) {
+      case '1': case 'true': case 'yes': case 'positive': return 1;
+      case '0': case 'false': case 'no': case 'negative': return 0;
+      default: return null;
+    }
+  }
+
+  function parse(text) {
+    var lines = text.split(/\r?\n/), rows = [], skipped = 0, header = false, first = true;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) continue;
+      var parts = line.split(/[,\t ]+/), y = null, s = NaN;
+      if (parts.length === 2) {
+        y = labelOf(parts[0]);
+        s = Number(parts[1]);
+      }
+      if (y !== null && isFinite(s)) {
+        rows.push({ y: y, s: s });
+      } else if (first) {
+        header = true;
+      } else {
+        skipped++;
+      }
+      first = false;
+    }
+    return { rows: rows, skipped: skipped, header: header };
+  }
+
+  function compute(rows) {
+    var P = 0, N = 0, i, k;
+    for (i = 0; i < rows.length; i++) { if (rows[i].y) P++; else N++; }
+    rows.sort(function (a, b) { return b.s - a.s; });
+
+    // Start at (0, 0): nothing predicted positive yet.
+    var pts = [{ fpr: 0, tpr: 0, thr: null, tp: 0, fp: 0 }];
+    var tp = 0, fp = 0;
+    i = 0;
+    while (i < rows.length) {
+      var score = rows[i].s;
+      while (i < rows.length && rows[i].s === score) {
+        if (rows[i].y) tp++; else fp++;
+        i++;
+      }
+      pts.push({ fpr: fp / N, tpr: tp / P, thr: score, tp: tp, fp: fp });
+    }
+
+    // Trapezoid rule over the curve.
+    var auc = 0;
+    for (k = 1; k < pts.length; k++) {
+      auc += (pts[k].fpr - pts[k - 1].fpr) * (pts[k].tpr + pts[k - 1].tpr) / 2;
+    }
+
+    // Best threshold: maximum Youden's J = TPR - FPR (first one wins on ties).
+    var bi = 1, bestJ = pts[1].tpr - pts[1].fpr;
+    for (k = 2; k < pts.length; k++) {
+      var j = pts[k].tpr - pts[k].fpr;
+      if (j > bestJ) { bestJ = j; bi = k; }
+    }
+    var b = pts[bi];
+    var precision = (b.tp + b.fp) > 0 ? b.tp / (b.tp + b.fp) : null;
+    var accuracy = (b.tp + (N - b.fp)) / (P + N);
+
+    return { pts: pts, P: P, N: N, auc: auc, bi: bi, bestJ: bestJ, precision: precision, accuracy: accuracy };
+  }
+
+  function fmt(x) { return x === null || !isFinite(x) ? 'n/a' : x.toFixed(4); }
+
+  function addStat(box, value, label) {
+    var d = document.createElement('div');
+    d.className = 'stat';
+    var b = document.createElement('b');
+    b.textContent = value;
+    var sp = document.createElement('span');
+    sp.textContent = label;
+    d.appendChild(b);
+    d.appendChild(sp);
+    box.appendChild(d);
+  }
+
+  function showResults(r) {
+    var box = $('results');
+    box.innerHTML = '';
+    var b = r.pts[r.bi];
+    addStat(box, fmt(r.auc), 'AUC');
+    addStat(box, String(r.P), 'Positives');
+    addStat(box, String(r.N), 'Negatives');
+    addStat(box, String(b.thr), 'Best threshold');
+    addStat(box, fmt(b.tpr), 'TPR there');
+    addStat(box, fmt(b.fpr), 'FPR there');
+    addStat(box, fmt(r.precision), 'Precision there');
+    addStat(box, fmt(r.accuracy), 'Accuracy there');
+
+    var body = $('points').tBodies[0];
+    body.innerHTML = '';
+    for (var k = 1; k < r.pts.length; k++) {
+      var p = r.pts[k], tr = document.createElement('tr');
+      [String(p.thr), fmt(p.tpr), fmt(p.fpr)].forEach(function (text) {
+        var td = document.createElement('td');
+        td.textContent = text;
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    }
+  }
+
+  function draw(pts, bi) {
+    var c = $('roc'), ctx = c.getContext('2d');
+    var dpr = window.devicePixelRatio || 1;
+    var w = c.clientWidth || 300;
+    c.width = Math.round(w * dpr);
+    c.height = c.width;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, w);
+
+    var css = getComputedStyle(document.documentElement);
+    var col = function (name, fallback) { return css.getPropertyValue(name).trim() || fallback; };
+    var accent = col('--accent', '#2563eb'), text = col('--text', '#111827');
+    var muted = col('--muted', '#6b7280'), border = col('--border', '#d1d5db');
+
+    var m = 40, s = w - 2 * m;
+    var X = function (v) { return m + v * s; };
+    var Y = function (v) { return m + (1 - v) * s; };
+
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(m, m, s, s);
+
+    ctx.fillStyle = muted;
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    [0, 0.5, 1].forEach(function (t) { ctx.fillText(String(t), X(t), m + s + 16); });
+    ctx.textAlign = 'right';
+    [0, 0.5, 1].forEach(function (t) { ctx.fillText(String(t), m - 6, Y(t) + 4); });
+    ctx.textAlign = 'center';
+    ctx.fillText('False positive rate', m + s / 2, w - 6);
+    ctx.save();
+    ctx.translate(12, m + s / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('True positive rate', 0, 0);
+    ctx.restore();
+
+    ctx.strokeStyle = muted;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(0));
+    ctx.lineTo(X(1), Y(1));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(X(pts[0].fpr), Y(pts[0].tpr));
+    for (var k = 1; k < pts.length; k++) ctx.lineTo(X(pts[k].fpr), Y(pts[k].tpr));
+    ctx.stroke();
+
+    var p = pts[bi];
+    ctx.fillStyle = text;
+    ctx.beginPath();
+    ctx.arc(X(p.fpr), Y(p.tpr), 5, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+
+  function clearCanvas() {
+    var c = $('roc');
+    c.getContext('2d').clearRect(0, 0, c.width, c.height);
+  }
+
+  $('calc').onclick = function () {
+    var text = $('input').value;
+    if (!text.trim()) {
+      last = null;
+      $('results').innerHTML = '';
+      $('points').tBodies[0].innerHTML = '';
+      clearCanvas();
+      setStatus('Paste at least one label,score line to begin.', false);
+      return;
+    }
+    var parsed = parse(text);
+    if (parsed.rows.length === 0) {
+      last = null;
+      $('results').innerHTML = '';
+      $('points').tBodies[0].innerHTML = '';
+      clearCanvas();
+      setStatus('No valid rows found. Each line needs a label (0/1 or true/false) and a numeric score.', false);
+      return;
+    }
+    var r = compute(parsed.rows);
+    if (r.P === 0 || r.N === 0) {
+      last = null;
+      $('results').innerHTML = '';
+      $('points').tBodies[0].innerHTML = '';
+      clearCanvas();
+      setStatus('You need at least one positive and one negative row. Found ' + r.P + ' positive and ' + r.N + ' negative.', false);
+      return;
+    }
+    last = r;
+    showResults(r);
+    draw(r.pts, r.bi);
+    var notes = [];
+    if (parsed.skipped) notes.push(parsed.skipped + ' invalid line' + (parsed.skipped === 1 ? '' : 's') + ' skipped');
+    if (parsed.header) notes.push('header line skipped');
+    setStatus('Calculated from ' + parsed.rows.length + ' rows' + (notes.length ? ' (' + notes.join('; ') + ').' : '.'), true);
+  };
+
+  $('sample').onclick = function () {
+    $('input').value = SAMPLE;
+    $('calc').onclick();
+  };
+
+  $('clear').onclick = function () {
+    $('input').value = '';
+    last = null;
+    $('results').innerHTML = '';
+    $('points').tBodies[0].innerHTML = '';
+    clearCanvas();
+    setStatus('Cleared.', true);
+  };
+
+  window.addEventListener('resize', function () {
+    if (last) draw(last.pts, last.bi);
+  });
+})();
+</script>

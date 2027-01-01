@@ -4517,5 +4517,27 @@
         "a": "No, it only says some difference exists; follow up with a post-hoc test such as Tukey HSD."
       }
     ]
+  },
+  {
+    "slug": "roc-auc-calculator",
+    "name": "ROC Curve & AUC Calculator",
+    "title": "ROC Curve & AUC Calculator Online (Free)",
+    "description": "Free online ROC curve and AUC calculator. Paste labels and scores to get the ROC curve, AUC and best threshold. Runs in your browser, private.",
+    "category": "Data Science",
+    "added": "2027-01-01",
+    "faq": [
+      {
+        "q": "What is AUC?",
+        "a": "AUC is the area under the ROC curve. 0.5 is random ranking and 1.0 is perfect separation of the classes."
+      },
+      {
+        "q": "How is the best threshold chosen?",
+        "a": "It is the threshold that maximises Youden's J (TPR minus FPR)."
+      },
+      {
+        "q": "Does this upload my data?",
+        "a": "No. All calculation happens in your browser."
+      }
+    ]
   }
 ]
