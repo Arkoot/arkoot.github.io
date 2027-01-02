@@ -4561,5 +4561,27 @@
         "a": "No. Investigate first; an outlier may be a data error or a real, important observation."
       }
     ]
+  },
+  {
+    "slug": "moving-average-calculator",
+    "name": "Moving Average Calculator",
+    "title": "Moving Average Calculator (SMA, WMA, EMA) Online",
+    "description": "Free online moving average calculator: compute simple, weighted and exponential moving averages of a series with a chart. Private, runs in your browser.",
+    "category": "Data Science",
+    "added": "2027-01-02",
+    "faq": [
+      {
+        "q": "What is the difference between SMA, WMA and EMA?",
+        "a": "SMA weights all values in the window equally, WMA weights recent values more linearly, and EMA weights recent values exponentially using a smoothing factor."
+      },
+      {
+        "q": "How do I choose the window size?",
+        "a": "A larger window smooths more but lags the data; a smaller one reacts faster but stays noisy."
+      },
+      {
+        "q": "What is the EMA smoothing factor?",
+        "a": "Commonly alpha = 2/(N+1) for window N; you can also enter a custom alpha between 0 and 1."
+      }
+    ]
   }
 ]

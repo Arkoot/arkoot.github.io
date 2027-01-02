@@ -1,0 +1,300 @@
+<div class="tool">
+  <label for="ma-data">Numbers in series order (separated by commas, spaces or new lines)</label>
+  <textarea id="ma-data" rows="5" placeholder="e.g. 12, 15, 14, 18, 21, 19, 24, 26"></textarea>
+  <div class="row">
+    <label for="ma-type">Type</label>
+    <select id="ma-type">
+      <option value="sma">SMA (simple)</option>
+      <option value="wma">WMA (weighted)</option>
+      <option value="ema">EMA (exponential)</option>
+    </select>
+    <label for="ma-window">Window size N</label>
+    <input type="number" id="ma-window" value="3" min="1" step="1" style="max-width:110px">
+    <label for="ma-alpha">EMA alpha (0 to 1)</label>
+    <input type="number" id="ma-alpha" min="0" max="1" step="any" placeholder="blank = 2/(N+1)" style="max-width:170px">
+  </div>
+  <div class="row">
+    <button class="primary" id="ma-calc">Calculate</button>
+    <button id="ma-copy">Copy results</button>
+  </div>
+  <div id="ma-error" class="status" role="alert"></div>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <canvas id="ma-chart" aria-label="Line chart of the data values and their moving average" style="width:100%;height:260px;display:block"></canvas>
+  <table>
+    <thead>
+      <tr><th>Index</th><th>Value</th><th>Moving average</th></tr>
+    </thead>
+    <tbody id="ma-rows"></tbody>
+  </table>
+</div>
+
+<section class="content">
+<h2>What is a moving average?</h2>
+<p>A moving average is a series of averages calculated over a sliding window. You pick a window size N, take the first N values, compute their average, then slide the window one position forward and repeat. The result smooths out short-term noise so the underlying trend is easier to see. This tool reads a list of numbers, computes the moving average you choose, and draws both the raw data and the average on a chart. To use it, paste or type your numbers into the box, choose a type, set the window size and press <b>Calculate</b>. The results update as you type, and the table lists each value next to its average. The first N minus 1 rows have no average because a full window does not exist yet.</p>
+
+<h2>SMA vs WMA vs EMA</h2>
+<p>The simple moving average (SMA) gives every value in the window the same weight. It is the plain arithmetic mean of the last N values. The weighted moving average (WMA) gives more weight to recent values. Here the newest value has weight N, the one before it has weight N minus 1, and so on down to weight 1. The sum is divided by N(N+1)/2, so the weights add up to one. The exponential moving average (EMA) also favours recent values, but it uses all past data through a smoothing factor called alpha. The calculator starts the EMA with the SMA of the first N values, then applies the formula EMA = alpha times the new value plus (1 minus alpha) times the previous EMA. If you leave alpha blank, the common choice 2/(N+1) is used. A custom alpha must be greater than 0 and at most 1.</p>
+
+<h2>Choosing a window size</h2>
+<p>The window size controls the trade-off between smoothness and responsiveness. A large window produces a smooth line that ignores small swings, but it reacts slowly when the data really changes direction, so it lags behind. A small window follows the data closely and reacts quickly, but it keeps much of the noise. A common starting point is a window that covers one natural cycle of your data, such as 7 values for daily data with a weekly pattern. Try a few sizes and compare the charts. The window must be a whole number from 1 up to the number of values you entered. A window of 1 returns the data unchanged.</p>
+
+<h2>Limits and common uses</h2>
+<p>A moving average describes past data. It does not forecast the future, and it cannot predict sudden jumps. All three types lag the data to some degree, and the lag grows with the window size. The EMA lags less than an SMA of the same window for most data, but it still responds after the change happens. Moving averages are widely used to smooth sensor readings, track sales or website traffic, and study price or performance trends. They are also used in quality control and in many statistics and data science courses. Check the results against your own data before drawing conclusions. All calculations run in your browser, so the numbers you enter are never uploaded.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var data = $('ma-data'), type = $('ma-type'), win = $('ma-window'), alpha = $('ma-alpha');
+  var calc = $('ma-calc'), copy = $('ma-copy'), rows = $('ma-rows'), canvas = $('ma-chart');
+  var errLine = $('ma-error'), statusLine = $('status');
+  var names = { sma: 'Simple moving average (SMA)', wma: 'Weighted moving average (WMA)', ema: 'Exponential moving average (EMA)' };
+  var last = null;
+  var NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
+
+  function css(name, fallback) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback;
+  }
+
+  function setError(msg) {
+    errLine.textContent = msg;
+    errLine.className = 'status err';
+    statusLine.textContent = '';
+    statusLine.className = 'status';
+  }
+
+  function setOk(msg) {
+    errLine.textContent = '';
+    errLine.className = 'status';
+    statusLine.textContent = msg;
+    statusLine.className = 'status ok';
+  }
+
+  function clearOutput() {
+    last = null;
+    rows.innerHTML = '';
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function parseValues(text) {
+    var tokens = text.split(/[\s,]+/), out = [];
+    for (var i = 0; i < tokens.length; i++) {
+      var t = tokens[i];
+      if (t === '') continue;
+      if (!NUMBER.test(t)) throw new Error('"' + t + '" is not a number. Use only digits, a decimal point and an optional sign.');
+      out.push(Number(t));
+    }
+    return out;
+  }
+
+  function sma(x, n) {
+    var out = [];
+    for (var i = 0; i < x.length; i++) {
+      if (i < n - 1) { out.push(null); continue; }
+      var sum = 0;
+      for (var j = i - n + 1; j <= i; j++) sum += x[j];
+      out.push(sum / n);
+    }
+    return out;
+  }
+
+  function wma(x, n) {
+    var denom = n * (n + 1) / 2, out = [];
+    for (var i = 0; i < x.length; i++) {
+      if (i < n - 1) { out.push(null); continue; }
+      var sum = 0;
+      for (var k = 0; k < n; k++) sum += (k + 1) * x[i - n + 1 + k];
+      out.push(sum / denom);
+    }
+    return out;
+  }
+
+  function ema(x, n, a) {
+    var out = [], seed = 0, i;
+    for (i = 0; i < x.length; i++) {
+      if (i < n - 1) { out.push(null); continue; }
+      if (i === n - 1) {
+        for (var j = 0; j < n; j++) seed += x[j];
+        out.push(seed / n);
+        continue;
+      }
+      out.push(a * x[i] + (1 - a) * out[i - 1]);
+    }
+    return out;
+  }
+
+  function fmt(v) {
+    return v === null ? '' : v.toFixed(4);
+  }
+
+  function drawChart(values, avg) {
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth || 600, h = 260;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    var min = Infinity, max = -Infinity, i;
+    for (i = 0; i < values.length; i++) {
+      min = Math.min(min, values[i]);
+      max = Math.max(max, values[i]);
+      if (avg[i] !== null) { min = Math.min(min, avg[i]); max = Math.max(max, avg[i]); }
+    }
+    if (max === min) { max += 1; min -= 1; }
+
+    var pad = 40, pw = w - pad * 2, ph = h - pad * 2;
+    var xAt = function (idx) { return pad + idx * pw / (values.length - 1); };
+    var yAt = function (v) { return pad + (max - v) * ph / (max - min); };
+
+    var border = css('--border', '#cccccc'), muted = css('--muted', '#777777');
+    var accent = css('--accent', '#2563eb'), text = css('--text', '#111111');
+
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad, pad);
+    ctx.lineTo(pad, pad + ph);
+    ctx.lineTo(pad + pw, pad + ph);
+    ctx.stroke();
+
+    ctx.fillStyle = muted;
+    ctx.font = '12px sans-serif';
+    ctx.fillText(max.toFixed(4), 4, pad + 4);
+    ctx.fillText(min.toFixed(4), 4, pad + ph);
+
+    function series(arr, color) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      var started = false;
+      for (var k = 0; k < arr.length; k++) {
+        if (arr[k] === null) { started = false; continue; }
+        if (!started) { ctx.moveTo(xAt(k), yAt(arr[k])); started = true; }
+        else ctx.lineTo(xAt(k), yAt(arr[k]));
+      }
+      ctx.stroke();
+    }
+    series(values, muted);
+    series(avg, accent);
+
+    ctx.fillStyle = muted;
+    ctx.fillText('Data', pad, 16);
+    ctx.fillStyle = text;
+    ctx.fillText('Data (grey) and moving average (blue)', pad + 50, 16);
+  }
+
+  function compute() {
+    var values;
+    try {
+      values = parseValues(data.value);
+    } catch (e) {
+      setError(e.message);
+      clearOutput();
+      return;
+    }
+    if (values.length === 0) {
+      errLine.textContent = '';
+      errLine.className = 'status';
+      statusLine.textContent = 'Enter at least two numbers to see a moving average.';
+      statusLine.className = 'status';
+      clearOutput();
+      return;
+    }
+    if (values.length < 2) {
+      setError('Enter at least two numbers.');
+      clearOutput();
+      return;
+    }
+
+    var raw = win.value.trim();
+    var n = Number(raw);
+    if (!/^\d+$/.test(raw) || n < 1 || n > values.length) {
+      setError('Window size must be a whole number from 1 to ' + values.length + ' (the number of values).');
+      clearOutput();
+      return;
+    }
+
+    var kind = type.value, avg, a = null;
+    if (kind === 'ema') {
+      var aRaw = alpha.value.trim();
+      if (aRaw === '') {
+        a = 2 / (n + 1);
+      } else {
+        a = NUMBER.test(aRaw) ? Number(aRaw) : NaN;
+        if (!(a > 0 && a <= 1)) {
+          setError('Alpha must be a number greater than 0 and at most 1. Leave it blank to use 2/(N+1).');
+          clearOutput();
+          return;
+        }
+      }
+      avg = ema(values, n, a);
+    } else if (kind === 'wma') {
+      avg = wma(values, n);
+    } else {
+      avg = sma(values, n);
+    }
+
+    for (var k = 0; k < avg.length; k++) {
+      if (avg[k] !== null && !isFinite(avg[k])) {
+        setError('The result is too large to display.');
+        clearOutput();
+        return;
+      }
+    }
+
+    last = { values: values, avg: avg };
+    rows.innerHTML = '';
+    for (var r = 0; r < values.length; r++) {
+      var tr = document.createElement('tr');
+      var cells = [String(r + 1), values[r].toFixed(4), fmt(avg[r])];
+      for (var c = 0; c < cells.length; c++) {
+        var td = document.createElement('td');
+        td.textContent = cells[c];
+        tr.appendChild(td);
+      }
+      rows.appendChild(tr);
+    }
+    drawChart(values, avg);
+
+    var summary = names[kind] + ', window ' + n + ', ' + values.length + ' values';
+    if (kind === 'ema') summary += ', alpha ' + a.toFixed(4);
+    setOk(summary + '. Averages start at index ' + n + '.');
+  }
+
+  copy.onclick = function () {
+    if (!last) {
+      setError('Nothing to copy yet. Calculate a moving average first.');
+      return;
+    }
+    var lines = ['Index\tValue\tMoving average'];
+    for (var i = 0; i < last.values.length; i++) {
+      lines.push((i + 1) + '\t' + last.values[i].toFixed(4) + '\t' + fmt(last.avg[i]));
+    }
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      setError('Clipboard access is not available in this browser. Select the table and copy it instead.');
+      return;
+    }
+    navigator.clipboard.writeText(lines.join('\n')).then(function () {
+      setOk('Results copied to the clipboard.');
+    }, function () {
+      setError('Could not copy the results. Select the table and copy it instead.');
+    });
+  };
+
+  calc.onclick = compute;
+  data.addEventListener('input', compute);
+  type.addEventListener('change', compute);
+  win.addEventListener('input', compute);
+  alpha.addEventListener('input', compute);
+  window.addEventListener('resize', function () {
+    if (last) drawChart(last.values, last.avg);
+  });
+
+  compute();
+})();
+</script>
