@@ -4539,5 +4539,27 @@
         "a": "No. All calculation happens in your browser."
       }
     ]
+  },
+  {
+    "slug": "outlier-detector",
+    "name": "Outlier Detector (IQR & Z-Score)",
+    "title": "Outlier Detector Online - IQR & Z-Score Calculator",
+    "description": "Free outlier detection calculator. Paste numbers, flag outliers by IQR fences or z-score, in your browser. Private, nothing is uploaded.",
+    "category": "Data Science",
+    "added": "2027-01-02",
+    "faq": [
+      {
+        "q": "How do I detect outliers with the IQR method?",
+        "a": "Compute Q1 and Q3, then IQR = Q3 - Q1. Values below Q1 - 1.5*IQR or above Q3 + 1.5*IQR are outliers."
+      },
+      {
+        "q": "What z-score counts as an outlier?",
+        "a": "A common cutoff is an absolute z-score above 3, though 2.5 or 2 is used for small samples."
+      },
+      {
+        "q": "Should I always remove outliers?",
+        "a": "No. Investigate first; an outlier may be a data error or a real, important observation."
+      }
+    ]
   }
 ]

@@ -1,0 +1,210 @@
+<div class="tool">
+  <label for="data">Your numbers</label>
+  <textarea id="data" rows="6" placeholder="12, 14, 15, 13, 98, 16, 14, 15, 13" aria-describedby="hint"></textarea>
+  <p id="hint">Separate values with commas, spaces, semicolons or new lines. At least 4 numeric values are needed.</p>
+  <div class="row">
+    <label for="method">Method</label>
+    <select id="method">
+      <option value="iqr">IQR (Tukey fences)</option>
+      <option value="zscore">Z-score</option>
+      <option value="both">Both</option>
+    </select>
+    <label for="k">IQR multiplier k</label>
+    <input type="number" id="k" value="1.5" min="0" step="0.1" style="max-width:110px">
+    <label for="z">Z-score threshold</label>
+    <input type="number" id="z" value="3" min="0.01" step="0.1" style="max-width:110px">
+    <button class="primary" id="run">Detect outliers</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div id="result"></div>
+  <label for="cleaned">Cleaned data (flagged values removed)</label>
+  <textarea id="cleaned" rows="5" readonly></textarea>
+  <div class="row">
+    <button id="copy" disabled>Copy cleaned data</button>
+  </div>
+</div>
+
+<section class="content">
+<p>Paste your numbers, choose a method and read the results. Results update as you type, and the Detect outliers button runs the check again. Everything is calculated in your browser, so your numbers are never uploaded.</p>
+
+<h2>What is an outlier?</h2>
+<p>An outlier is a value that sits far away from the bulk of the data. It may come from a typing mistake, a faulty sensor, a unit error or a failed measurement. It may also be a genuine and unusual observation. The calculator cannot tell these apart. It only flags values that fall outside a rule you choose, so that you can look at them more closely before deciding what to do with them.</p>
+
+<h2>The IQR (Tukey fence) method</h2>
+<p>The interquartile range, or IQR, is the distance between the first quartile Q1 and the third quartile Q3. Those two points bracket the middle half of the sorted data. The method places fences a multiple k of the IQR beyond each quartile: the lower fence is Q1 - k x IQR and the upper fence is Q3 + k x IQR. Any value below the lower fence or above the upper fence is flagged. The conventional value of k is 1.5, which is the rule used for the whiskers of box plots. A larger k makes the rule more lenient, and a smaller k flags more values. Quartiles are calculated by linear interpolation between sorted values, which is the same default used by the percentile function in NumPy.</p>
+
+<h2>The z-score method</h2>
+<p>A z-score tells you how many standard deviations a value lies from the mean. It is calculated as z = (x - mean) / s, where s is the sample standard deviation. This calculator divides the sum of squared differences by n - 1, which is the usual choice when your values are a sample. A value is flagged when the absolute value of its z-score is greater than the threshold, which is 3 by default. Many guides suggest 2.5 or 2 for small samples, because a few extreme values can pull the mean and standard deviation toward themselves and hide the outliers. If every value is identical, the standard deviation is zero, all z-scores are zero and no z-score outliers are reported.</p>
+
+<h2>Choosing a method and handling outliers</h2>
+<p>The IQR method is more robust when the data is skewed or contains several extreme values, because quartiles change much less than the mean and standard deviation when a few values move. The z-score method suits data that is roughly bell-shaped with few unusual points. Choosing both flags a value that either rule catches and labels which rule flagged it. Before you remove anything, investigate. Check where the value came from, look for a data-entry error and ask whether the value is plausible. Removing a real observation can hide the very effect you are trying to study. If you do remove values, report how many were removed, which method you used and why.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var NUM = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+  var cleanedText = '';
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function fmt(x) {
+    if (!isFinite(x)) return 'n/a';
+    if (x !== 0 && (Math.abs(x) >= 1e7 || Math.abs(x) < 1e-4)) return x.toExponential(4);
+    return String(Math.round(x * 10000) / 10000);
+  }
+
+  function setStatus(msg, cls) {
+    var s = $('status');
+    s.textContent = msg;
+    s.className = cls || 'status';
+  }
+
+  function quantile(sorted, p) {
+    var pos = p * (sorted.length - 1), lo = Math.floor(pos), hi = Math.ceil(pos);
+    return sorted[lo] + (pos - lo) * (sorted[hi] - sorted[lo]);
+  }
+
+  function parseNumbers(text) {
+    var tokens = text.split(/[\s,;]+/), values = [], ignored = 0, i, n;
+    for (i = 0; i < tokens.length; i++) {
+      if (tokens[i] === '') continue;
+      n = NUM.test(tokens[i]) ? Number(tokens[i]) : NaN;
+      if (isFinite(n)) values.push(n); else ignored++;
+    }
+    return { values: values, ignored: ignored };
+  }
+
+  function readNumber(id, label, ok) {
+    var raw = $(id).value.trim(), n = raw === '' ? NaN : Number(raw);
+    if (!isFinite(n) || !ok(n)) throw new Error('Enter a valid ' + label + '.');
+    return n;
+  }
+
+  function run() {
+    var raw = $('data').value, out = $('result'), method = $('method').value;
+    var parsed, xs, ign, k, zt, ignoredNote, n, sum, mean, ss, sd, sorted, q1, med, q3, iqr, lower, upper;
+    var flagged = [], kept = [], i, x, z, byIqr, byZ, hit, label, html, stats;
+
+    out.innerHTML = '';
+    $('cleaned').value = '';
+    $('copy').disabled = true;
+    cleanedText = '';
+
+    if (raw.trim() === '') {
+      setStatus('Paste at least 4 numbers to begin.', 'status');
+      return;
+    }
+
+    parsed = parseNumbers(raw);
+    xs = parsed.values;
+    ign = parsed.ignored;
+    ignoredNote = ign ? ' Ignored ' + ign + ' non-numeric ' + (ign === 1 ? 'token' : 'tokens') + '.' : '';
+
+    try {
+      k = readNumber('k', 'IQR multiplier k (0 or more)', function (v) { return v >= 0; });
+      zt = readNumber('z', 'z-score threshold (greater than 0)', function (v) { return v > 0; });
+    } catch (e) {
+      setStatus(e.message, 'status err');
+      return;
+    }
+
+    if (xs.length < 4) {
+      setStatus('Found ' + xs.length + ' numeric value' + (xs.length === 1 ? '' : 's') + '. At least 4 are needed.' + ignoredNote, 'status err');
+      return;
+    }
+
+    n = xs.length;
+    sum = 0;
+    for (i = 0; i < n; i++) sum += xs[i];
+    mean = sum / n;
+    ss = 0;
+    for (i = 0; i < n; i++) ss += (xs[i] - mean) * (xs[i] - mean);
+    sd = Math.sqrt(ss / (n - 1));
+
+    sorted = xs.slice().sort(function (a, b) { return a - b; });
+    q1 = quantile(sorted, 0.25);
+    med = quantile(sorted, 0.5);
+    q3 = quantile(sorted, 0.75);
+    iqr = q3 - q1;
+    lower = q1 - k * iqr;
+    upper = q3 + k * iqr;
+
+    for (i = 0; i < n; i++) {
+      x = xs[i];
+      z = sd === 0 ? 0 : (x - mean) / sd;
+      byIqr = x < lower || x > upper;
+      byZ = sd !== 0 && Math.abs(z) > zt;
+      hit = method === 'iqr' ? byIqr : (method === 'zscore' ? byZ : (byIqr || byZ));
+      if (hit) {
+        label = method === 'iqr' ? 'IQR' : (method === 'zscore' ? 'z-score' : (byIqr && byZ ? 'IQR and z-score' : (byIqr ? 'IQR' : 'z-score')));
+        flagged.push({ index: i + 1, value: x, z: z, label: label });
+      } else {
+        kept.push(x);
+      }
+    }
+
+    stats = [
+      ['Count', String(n)],
+      ['Mean', fmt(mean)],
+      ['Standard deviation (sample, n-1)', fmt(sd)],
+      ['Q1 (25th percentile)', fmt(q1)],
+      ['Median', fmt(med)],
+      ['Q3 (75th percentile)', fmt(q3)],
+      ['IQR (Q3 - Q1)', fmt(iqr)],
+      ['Lower fence (Q1 - k x IQR)', fmt(lower)],
+      ['Upper fence (Q3 + k x IQR)', fmt(upper)]
+    ];
+
+    html = '<h3>Summary statistics</h3><table><tbody>';
+    for (i = 0; i < stats.length; i++) {
+      html += '<tr><th scope="row">' + esc(stats[i][0]) + '</th><td>' + esc(stats[i][1]) + '</td></tr>';
+    }
+    html += '</tbody></table>';
+
+    html += '<h3>Outliers (' + flagged.length + ')</h3>';
+    if (flagged.length === 0) {
+      html += '<p>No outliers found with these settings.</p>';
+    } else {
+      html += '<table><thead><tr><th scope="col">Position</th><th scope="col">Value</th><th scope="col">Z-score</th><th scope="col">Flagged by</th></tr></thead><tbody>';
+      for (i = 0; i < flagged.length; i++) {
+        html += '<tr><td>' + esc(flagged[i].index) + '</td><td>' + esc(fmt(flagged[i].value)) + '</td><td>' + esc(fmt(flagged[i].z)) + '</td><td>' + esc(flagged[i].label) + '</td></tr>';
+      }
+      html += '</tbody></table>';
+    }
+    if (sd === 0) {
+      html += '<p>All values are identical, so the standard deviation is 0 and no z-score outliers are possible.</p>';
+    }
+    out.innerHTML = html;
+
+    cleanedText = kept.join('\n');
+    $('cleaned').value = cleanedText;
+    $('copy').disabled = kept.length === 0;
+
+    setStatus('Analyzed ' + n + ' values. Flagged ' + flagged.length + ' outlier' + (flagged.length === 1 ? '' : 's') + '.' + ignoredNote, 'status ok');
+  }
+
+  function copy() {
+    if (!cleanedText) return;
+    if (!navigator.clipboard) {
+      setStatus('Copying is not available in this browser. Select the cleaned data and copy it manually.', 'status err');
+      return;
+    }
+    navigator.clipboard.writeText(cleanedText).then(function () {
+      setStatus('Cleaned data copied to the clipboard.', 'status ok');
+    }, function () {
+      setStatus('Could not copy. Select the cleaned data and copy it manually.', 'status err');
+    });
+  }
+
+  $('run').onclick = run;
+  $('copy').onclick = copy;
+  ['data', 'method', 'k', 'z'].forEach(function (id) {
+    $(id).addEventListener('input', run);
+    $(id).addEventListener('change', run);
+  });
+  run();
+})();
+</script>
